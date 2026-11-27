@@ -1,0 +1,198 @@
+{
+  "meta": {
+    "at": "2026-11-25T21:41:39+00:00",
+    "data": null,
+    "runs": 5,
+    "fuzz": false,
+    "reference": "lakeserve",
+    "prices_usd_per_hour": {
+      "lakeserve": "3.87"
+    },
+    "engines": {
+      "lakeserve": {
+        "version": null,
+        "warehouse_size": null,
+        "reuse": "off",
+        "label": "main11 with LAKESERVE_MESH__COMPRESSION=lz4, reuse=off, coordinator m8gd.large + 4x m8gd.4xlarge"
+      }
+    }
+  },
+  "queries": {
+    "q01_filter_one_cve": {
+      "lakeserve": {
+        "ms": [
+          281.0,
+          287.3,
+          286.1,
+          275.2,
+          283.2
+        ],
+        "match": true,
+        "first_ms": 561.1,
+        "rows": 13,
+        "median_ms": 283.2,
+        "usd": 0.0003
+      }
+    },
+    "q02_filter_many_columns": {
+      "lakeserve": {
+        "ms": [
+          1670.9,
+          1675.5,
+          1789.5,
+          1672.8,
+          1661.0
+        ],
+        "match": true,
+        "first_ms": 1905.2,
+        "rows": 156,
+        "median_ms": 1672.8,
+        "usd": 0.0018
+      }
+    },
+    "q03_filter_text_search": {
+      "lakeserve": {
+        "ms": [
+          1689.4,
+          1694.1,
+          1693.8,
+          1693.7,
+          1699.5
+        ],
+        "match": true,
+        "first_ms": 2027.7,
+        "rows": 20,
+        "median_ms": 1693.8,
+        "usd": 0.0018
+      }
+    },
+    "q04_filter_ranges": {
+      "lakeserve": {
+        "ms": [
+          3086.7,
+          2975.4,
+          3021.1,
+          3019.2,
+          3039.0
+        ],
+        "match": true,
+        "first_ms": 3187.0,
+        "rows": 3,
+        "median_ms": 3021.1,
+        "usd": 0.0032
+      }
+    },
+    "q05_join_basic": {
+      "lakeserve": {
+        "ms": [
+          2574.0,
+          2597.7,
+          2590.1,
+          2529.1,
+          2587.5
+        ],
+        "match": true,
+        "first_ms": 2703.1,
+        "rows": 18,
+        "median_ms": 2587.5,
+        "usd": 0.0028
+      }
+    },
+    "q06_join_weekly_trend_dedup": {
+      "lakeserve": {
+        "ms": [
+          5947.0,
+          6159.2,
+          6193.3,
+          6547.1,
+          6322.8
+        ],
+        "match": true,
+        "first_ms": 6377.4,
+        "rows": 117,
+        "median_ms": 6193.3,
+        "usd": 0.0067
+      }
+    },
+    "q07_four_joins_kev": {
+      "lakeserve": {
+        "ms": [
+          648.8,
+          652.4,
+          682.1,
+          633.9,
+          653.8
+        ],
+        "match": true,
+        "first_ms": 831.2,
+        "rows": 25,
+        "median_ms": 652.4,
+        "usd": 0.0007
+      }
+    },
+    "q08_six_joins_compliance": {
+      "lakeserve": {
+        "ms": [
+          3058.8,
+          3010.4,
+          3243.9,
+          2940.7,
+          2996.0
+        ],
+        "match": true,
+        "first_ms": 3427.2,
+        "rows": 160,
+        "median_ms": 3010.4,
+        "usd": 0.0032
+      }
+    },
+    "q09_snapshot_on_snapshot": {
+      "lakeserve": {
+        "ms": [
+          2526.6,
+          2598.7,
+          2506.6,
+          2661.7,
+          2501.0
+        ],
+        "match": true,
+        "first_ms": 2582.2,
+        "rows": 20,
+        "median_ms": 2526.6,
+        "usd": 0.0027
+      }
+    },
+    "q10_history_join_history": {
+      "lakeserve": {
+        "ms": [
+          2483.0,
+          2554.0,
+          2443.8,
+          2519.4,
+          2531.4
+        ],
+        "match": true,
+        "first_ms": 2749.9,
+        "rows": 65,
+        "median_ms": 2519.4,
+        "usd": 0.0027
+      }
+    },
+    "q11_rollup_cube": {
+      "lakeserve": {
+        "ms": [
+          3306.6,
+          3338.3,
+          3528.7,
+          3490.6,
+          3429.2
+        ],
+        "match": true,
+        "first_ms": 3170.4,
+        "rows": 421,
+        "median_ms": 3429.2,
+        "usd": 0.0037
+      }
+    }
+  }
+}

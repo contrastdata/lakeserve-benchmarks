@@ -1,0 +1,9 @@
+.dbxp-secret
+.dbx-token
+.dbxp-token
+.cred.json
+*.env
+secret
+__pycache__/
+results/
+res/

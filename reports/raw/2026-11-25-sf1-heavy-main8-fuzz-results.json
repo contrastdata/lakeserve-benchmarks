@@ -1,0 +1,331 @@
+{
+  "meta": {
+    "at": "2026-11-25T01:34:48+00:00",
+    "data": null,
+    "runs": 5,
+    "fuzz": true,
+    "reference": "lakeserve",
+    "prices_usd_per_hour": {
+      "snowflake": "24",
+      "lakeserve": "3.87"
+    },
+    "engines": {
+      "lakeserve": {
+        "version": null,
+        "warehouse_size": null,
+        "label": "Lakeserve main8 (m8gd.large + 4x m8gd.4xlarge)"
+      },
+      "snowflake": {
+        "version": "10.42.104",
+        "warehouse_size": "Large",
+        "label": "Snowflake Large"
+      }
+    }
+  },
+  "queries": {
+    "h01_exposure_history_wide": {
+      "lakeserve": {
+        "ms": [
+          47036.6,
+          13029.3,
+          26528.0,
+          10952.2,
+          28585.8
+        ],
+        "match": true,
+        "first_ms": 12021.9,
+        "rows": 260,
+        "median_ms": 26528.0,
+        "usd": 0.0285
+      },
+      "snowflake": {
+        "ms": [
+          50668.3,
+          11628.5,
+          54718.1,
+          10170.0,
+          61066.4
+        ],
+        "match": true,
+        "first_ms": 10518.9,
+        "rows": 260,
+        "query_ids": [
+          "01c8a310-010d-9162-002c-ab4b00e5f5ce",
+          "01c8a312-010d-ac4c-002c-ab4b00e6058a",
+          "01c8a315-010d-ac4c-002c-ab4b00e605aa",
+          "01c8a316-010d-9162-002c-ab4b00e5f62e",
+          "01c8a319-010d-9162-002c-ab4b00e5f642",
+          "01c8a31c-010d-9162-002c-ab4b00e5f6e6"
+        ],
+        "median_ms": 50668.3,
+        "usd": 0.3378
+      }
+    },
+    "h02_remediation_age": {
+      "lakeserve": {
+        "ms": [
+          22046.0,
+          5373.0,
+          21398.7,
+          9431.8,
+          16924.0
+        ],
+        "match": true,
+        "first_ms": 15068.4,
+        "rows": 8,
+        "median_ms": 16924.0,
+        "usd": 0.0182
+      },
+      "snowflake": {
+        "ms": [
+          13132.8,
+          8758.2,
+          15652.1,
+          16567.2,
+          7651.1
+        ],
+        "match": true,
+        "first_ms": 12508.6,
+        "rows": 8,
+        "query_ids": [
+          "01c8a310-010d-ac4c-002c-ab4b00e60536",
+          "01c8a313-010d-9162-002c-ab4b00e5f602",
+          "01c8a315-010d-ac4c-002c-ab4b00e605ae",
+          "01c8a317-010d-9162-002c-ab4b00e5f632",
+          "01c8a319-010d-9162-002c-ab4b00e5f646",
+          "01c8a31d-010d-9162-002c-ab4b00e5f6ea"
+        ],
+        "median_ms": 13132.8,
+        "usd": 0.0876
+      }
+    },
+    "h03_top_cves_per_team": {
+      "lakeserve": {
+        "ms": [
+          8450.1,
+          1945.7,
+          6931.9,
+          8776.8,
+          1480.6
+        ],
+        "match": true,
+        "first_ms": 7748.0,
+        "rows": 2000,
+        "median_ms": 6931.9,
+        "usd": 0.0075
+      },
+      "snowflake": {
+        "ms": [
+          12627.8,
+          3137.2,
+          10186.7,
+          12736.1,
+          2816.6
+        ],
+        "match": true,
+        "first_ms": 12055.8,
+        "rows": 2000,
+        "query_ids": [
+          "01c8a310-010d-ac4c-002c-ab4b00e6053e",
+          "01c8a313-010d-9162-002c-ab4b00e5f606",
+          "01c8a315-010d-ac4c-002c-ab4b00e605b2",
+          "01c8a317-010d-9162-002c-ab4b00e5f636",
+          "01c8a31a-010d-9162-002c-ab4b00e5f64a",
+          "01c8a31d-010d-9162-002c-ab4b00e5f6f2"
+        ],
+        "median_ms": 10186.7,
+        "usd": 0.0679
+      }
+    },
+    "h04_weekly_churn": {
+      "lakeserve": {
+        "ms": [
+          15083.4,
+          9590.8,
+          29606.7,
+          24706.6,
+          12756.3
+        ],
+        "match": true,
+        "first_ms": 19700.3,
+        "rows": 14,
+        "median_ms": 15083.4,
+        "usd": 0.0162
+      },
+      "snowflake": {
+        "ms": [
+          19426.9,
+          11472.2,
+          33688.4,
+          23855.0,
+          15430.8
+        ],
+        "match": true,
+        "first_ms": 25233.0,
+        "rows": 14,
+        "query_ids": [
+          "01c8a310-010d-ac4c-002c-ab4b00e60542",
+          "01c8a313-010d-9162-002c-ab4b00e5f60a",
+          "01c8a315-010d-ac4c-002c-ab4b00e605b6",
+          "01c8a317-010d-ac4c-002c-ab4b00e605c2",
+          "01c8a31a-010d-ac4c-002c-ab4b00e605ce",
+          "01c8a31d-010d-ac4c-002c-ab4b00e6064e"
+        ],
+        "median_ms": 19426.9,
+        "usd": 0.1295
+      }
+    },
+    "h05_file_path_search": {
+      "lakeserve": {
+        "ms": [
+          5337.9,
+          9242.0,
+          6128.2,
+          6299.5,
+          6171.0
+        ],
+        "match": true,
+        "first_ms": 5774.0,
+        "rows": 50,
+        "median_ms": 6171.0,
+        "usd": 0.0066
+      },
+      "snowflake": {
+        "ms": [
+          9939.1,
+          12175.2,
+          12184.6,
+          11180.5,
+          11140.7
+        ],
+        "match": true,
+        "first_ms": 10432.0,
+        "rows": 50,
+        "query_ids": [
+          "01c8a311-010d-ac4c-002c-ab4b00e60546",
+          "01c8a314-010d-9162-002c-ab4b00e5f60e",
+          "01c8a315-010d-ac4c-002c-ab4b00e605ba",
+          "01c8a318-010d-ac4c-002c-ab4b00e605c6",
+          "01c8a31a-010d-9162-002c-ab4b00e5f64e",
+          "01c8a31e-010d-ac4c-002c-ab4b00e60652"
+        ],
+        "median_ms": 11180.5,
+        "usd": 0.0745
+      }
+    },
+    "h06_account_exposure": {
+      "lakeserve": {
+        "ms": [
+          10890.1,
+          11426.6,
+          10256.4,
+          14583.8,
+          11816.0
+        ],
+        "match": true,
+        "first_ms": 18254.7,
+        "rows": 240,
+        "median_ms": 11426.6,
+        "usd": 0.0123
+      },
+      "snowflake": {
+        "ms": [
+          17888.6,
+          18512.8,
+          16167.2,
+          22689.2,
+          20085.3
+        ],
+        "match": true,
+        "first_ms": 34677.2,
+        "rows": 240,
+        "query_ids": [
+          "01c8a311-010d-9162-002c-ab4b00e5f5d2",
+          "01c8a314-010d-9162-002c-ab4b00e5f612",
+          "01c8a316-010d-ac4c-002c-ab4b00e605be",
+          "01c8a318-010d-9162-002c-ab4b00e5f63a",
+          "01c8a31a-010d-ac4c-002c-ab4b00e605d2",
+          "01c8a31e-010d-9162-002c-ab4b00e5f6f6"
+        ],
+        "median_ms": 18512.8,
+        "usd": 0.1234
+      }
+    },
+    "h07_cube_two_weeks": {
+      "lakeserve": {
+        "ms": [
+          13450.6,
+          2212.9,
+          15681.7,
+          15600.2,
+          2346.7
+        ],
+        "match": true,
+        "first_ms": 15416.4,
+        "rows": 525,
+        "median_ms": 13450.6,
+        "usd": 0.0145
+      },
+      "snowflake": {
+        "ms": [
+          31842.1,
+          4119.5,
+          30000.0,
+          29755.4,
+          3791.9
+        ],
+        "match": true,
+        "first_ms": 32359.6,
+        "rows": 525,
+        "query_ids": [
+          "01c8a311-010d-9162-002c-ab4b00e5f5d6",
+          "01c8a314-010d-ac4c-002c-ab4b00e6058e",
+          "01c8a316-010d-9162-002c-ab4b00e5f626",
+          "01c8a318-010d-ac4c-002c-ab4b00e605ca",
+          "01c8a31b-010d-ac4c-002c-ab4b00e6064a",
+          "01c8a31e-010d-ac4c-002c-ab4b00e60656"
+        ],
+        "median_ms": 29755.4,
+        "usd": 0.1984
+      }
+    },
+    "h08_scanner_overlap": {
+      "lakeserve": {
+        "ms": [
+          6444.2,
+          7069.9,
+          7617.8,
+          18696.5,
+          5505.2
+        ],
+        "match": true,
+        "first_ms": 4151.0,
+        "rows": 65,
+        "median_ms": 7069.9,
+        "usd": 0.0076
+      },
+      "snowflake": {
+        "ms": [
+          8863.7,
+          9955.2,
+          11530.9,
+          55959.5,
+          4394.2
+        ],
+        "match": true,
+        "first_ms": 7112.3,
+        "rows": 65,
+        "query_ids": [
+          "01c8a312-010d-ac4c-002c-ab4b00e60586",
+          "01c8a315-010d-ac4c-002c-ab4b00e605a6",
+          "01c8a316-010d-9162-002c-ab4b00e5f62a",
+          "01c8a319-010d-9162-002c-ab4b00e5f63e",
+          "01c8a31b-010d-9162-002c-ab4b00e5f6e2",
+          "01c8a31e-010d-ac4c-002c-ab4b00e6065a"
+        ],
+        "median_ms": 9955.2,
+        "usd": 0.0664
+      }
+    }
+  }
+}

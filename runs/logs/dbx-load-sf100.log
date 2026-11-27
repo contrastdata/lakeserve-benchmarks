@@ -1,0 +1,75 @@
+[2026-11-27T05:29:29Z] load sf100 on 4520a67fb34d9e6a
+SUCCEEDED  null
+[2026-11-27T05:29:34Z] ctas call_center 5s
+[2026-11-27T05:29:38Z] ctas catalog_page 4s
+[2026-11-27T05:29:44Z] ctas catalog_returns 6s
+[2026-11-27T05:29:57Z] ctas catalog_sales 13s
+[2026-11-27T05:30:01Z] ctas customer 4s
+[2026-11-27T05:30:05Z] ctas customer_address 4s
+[2026-11-27T05:30:08Z] ctas customer_demographics 3s
+[2026-11-27T05:30:12Z] ctas date_dim 4s
+[2026-11-27T05:30:15Z] ctas household_demographics 3s
+[2026-11-27T05:30:19Z] ctas income_band 4s
+[2026-11-27T05:30:24Z] ctas inventory 5s
+[2026-11-27T05:30:28Z] ctas item 4s
+[2026-11-27T05:30:30Z] ctas promotion 2s
+[2026-11-27T05:30:33Z] ctas reason 3s
+[2026-11-27T05:30:35Z] ctas ship_mode 2s
+[2026-11-27T05:30:38Z] ctas store 3s
+[2026-11-27T05:30:43Z] ctas store_returns 5s
+[2026-11-27T05:30:54Z] ctas store_sales 11s
+[2026-11-27T05:30:57Z] ctas time_dim 3s
+[2026-11-27T05:30:59Z] ctas warehouse 2s
+[2026-11-27T05:31:02Z] ctas web_page 3s
+[2026-11-27T05:31:06Z] ctas web_returns 4s
+[2026-11-27T05:31:15Z] ctas web_sales 9s
+[2026-11-27T05:31:18Z] ctas web_site 3s
+[2026-11-27T05:31:21Z] analyze call_center
+[2026-11-27T05:31:23Z] analyze catalog_page
+[2026-11-27T05:31:25Z] analyze catalog_returns
+[2026-11-27T05:31:29Z] analyze catalog_sales
+[2026-11-27T05:31:32Z] analyze customer
+[2026-11-27T05:31:34Z] analyze customer_address
+[2026-11-27T05:31:36Z] analyze customer_demographics
+[2026-11-27T05:31:37Z] analyze date_dim
+[2026-11-27T05:31:39Z] analyze household_demographics
+[2026-11-27T05:31:40Z] analyze income_band
+[2026-11-27T05:31:43Z] analyze inventory
+[2026-11-27T05:31:45Z] analyze item
+[2026-11-27T05:31:46Z] analyze promotion
+[2026-11-27T05:31:48Z] analyze reason
+[2026-11-27T05:31:49Z] analyze ship_mode
+[2026-11-27T05:31:51Z] analyze store
+[2026-11-27T05:31:53Z] analyze store_returns
+[2026-11-27T05:31:58Z] analyze store_sales
+[2026-11-27T05:32:00Z] analyze time_dim
+[2026-11-27T05:32:01Z] analyze warehouse
+[2026-11-27T05:32:02Z] analyze web_page
+[2026-11-27T05:32:05Z] analyze web_returns
+[2026-11-27T05:32:08Z] analyze web_sales
+[2026-11-27T05:32:09Z] analyze web_site
+ok call_center 30
+ok catalog_page 20400
+ok catalog_returns 14404374
+ok catalog_sales 143997065
+ok customer 2000000
+ok customer_address 1000000
+ok customer_demographics 1920800
+ok date_dim 73049
+ok household_demographics 7200
+ok income_band 20
+ok inventory 399330000
+ok item 204000
+ok promotion 1000
+ok reason 55
+ok ship_mode 20
+ok store 402
+ok store_returns 28795080
+ok store_sales 287997024
+ok time_dim 86400
+ok warehouse 15
+ok web_page 2040
+ok web_returns 7197670
+ok web_sales 72001237
+ok web_site 24
+[2026-11-27T05:32:30Z] load sf100 done bad=0

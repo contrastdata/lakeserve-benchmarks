@@ -1,0 +1,445 @@
+{
+  "meta": {
+    "at": "2026-11-25T02:02:20+00:00",
+    "data": null,
+    "runs": 5,
+    "fuzz": true,
+    "reference": "lakeserve",
+    "prices_usd_per_hour": {
+      "snowflake": "24",
+      "lakeserve": "3.87"
+    },
+    "engines": {
+      "lakeserve": {
+        "version": null,
+        "warehouse_size": null,
+        "label": "Lakeserve main9 (m8gd.large + 4x m8gd.4xlarge)"
+      },
+      "snowflake": {
+        "version": "10.42.104",
+        "warehouse_size": "Large",
+        "label": "Snowflake Large"
+      }
+    }
+  },
+  "queries": {
+    "q01_filter_one_cve": {
+      "lakeserve": {
+        "ms": [
+          473.7,
+          442.9,
+          420.6,
+          372.4,
+          475.6
+        ],
+        "match": true,
+        "first_ms": 940.1,
+        "rows": 13,
+        "median_ms": 442.9,
+        "usd": 0.0005
+      },
+      "snowflake": {
+        "ms": [
+          1578.0,
+          1048.5,
+          1444.0,
+          718.3,
+          656.9
+        ],
+        "match": true,
+        "first_ms": 4042.3,
+        "rows": 13,
+        "query_ids": [
+          "01c8a334-010d-ac4c-002c-ab4b00e60ac2",
+          "01c8a335-010d-ac4c-002c-ab4b00e60aee",
+          "01c8a336-010d-ac4c-002c-ab4b00e60b1a",
+          "01c8a337-010d-ac4c-002c-ab4b00e60b46",
+          "01c8a338-010d-ac4c-002c-ab4b00e60b72",
+          "01c8a339-010d-ac4c-002c-ab4b00e60bba"
+        ],
+        "median_ms": 1048.5,
+        "usd": 0.007
+      }
+    },
+    "q02_filter_many_columns": {
+      "lakeserve": {
+        "ms": [
+          1900.8,
+          1603.9,
+          1998.0,
+          1704.1,
+          1653.5
+        ],
+        "match": true,
+        "first_ms": 2099.8,
+        "rows": 156,
+        "median_ms": 1704.1,
+        "usd": 0.0018
+      },
+      "snowflake": {
+        "ms": [
+          2262.0,
+          1977.2,
+          2087.4,
+          2069.0,
+          1907.3
+        ],
+        "match": true,
+        "first_ms": 2756.9,
+        "rows": 156,
+        "query_ids": [
+          "01c8a334-010d-ac4c-002c-ab4b00e60ac6",
+          "01c8a335-010d-ac4c-002c-ab4b00e60af2",
+          "01c8a336-010d-ac4c-002c-ab4b00e60b1e",
+          "01c8a337-010d-ac4c-002c-ab4b00e60b4a",
+          "01c8a338-010d-ac4c-002c-ab4b00e60b76",
+          "01c8a339-010d-ac4c-002c-ab4b00e60bc2"
+        ],
+        "median_ms": 2069.0,
+        "usd": 0.0138
+      }
+    },
+    "q03_filter_text_search": {
+      "lakeserve": {
+        "ms": [
+          2247.2,
+          1810.8,
+          2117.3,
+          1953.5,
+          2207.8
+        ],
+        "match": true,
+        "first_ms": 2173.4,
+        "rows": 20,
+        "median_ms": 2117.3,
+        "usd": 0.0023
+      },
+      "snowflake": {
+        "ms": [
+          4872.5,
+          4216.6,
+          4106.1,
+          3865.7,
+          4088.5
+        ],
+        "match": true,
+        "first_ms": 4095.0,
+        "rows": 20,
+        "query_ids": [
+          "01c8a334-010d-ac4c-002c-ab4b00e60aca",
+          "01c8a335-010d-ac4c-002c-ab4b00e60af6",
+          "01c8a336-010d-ac4c-002c-ab4b00e60b22",
+          "01c8a337-010d-ac4c-002c-ab4b00e60b4e",
+          "01c8a338-010d-ac4c-002c-ab4b00e60b7a",
+          "01c8a339-010d-ac4c-002c-ab4b00e60bca"
+        ],
+        "median_ms": 4106.1,
+        "usd": 0.0274
+      }
+    },
+    "q04_filter_ranges": {
+      "lakeserve": {
+        "ms": [
+          2087.8,
+          3407.7,
+          3360.8,
+          3988.0,
+          4253.4
+        ],
+        "match": true,
+        "first_ms": 3139.2,
+        "rows": 3,
+        "median_ms": 3407.7,
+        "usd": 0.0037
+      },
+      "snowflake": {
+        "ms": [
+          3184.2,
+          4753.9,
+          5036.4,
+          5010.8,
+          5843.6
+        ],
+        "match": true,
+        "first_ms": 4696.7,
+        "rows": 3,
+        "query_ids": [
+          "01c8a334-010d-ac4c-002c-ab4b00e60ace",
+          "01c8a335-010d-ac4c-002c-ab4b00e60afa",
+          "01c8a336-010d-ac4c-002c-ab4b00e60b26",
+          "01c8a337-010d-ac4c-002c-ab4b00e60b52",
+          "01c8a338-010d-ac4c-002c-ab4b00e60b7e",
+          "01c8a339-010d-ac4c-002c-ab4b00e60c1a"
+        ],
+        "median_ms": 5010.8,
+        "usd": 0.0334
+      }
+    },
+    "q05_join_basic": {
+      "lakeserve": {
+        "ms": [
+          1657.5,
+          14459.2,
+          2456.3,
+          1293.5,
+          2609.1
+        ],
+        "match": true,
+        "first_ms": 2663.8,
+        "rows": 18,
+        "median_ms": 2456.3,
+        "usd": 0.0026
+      },
+      "snowflake": {
+        "ms": [
+          2677.7,
+          3896.4,
+          2474.3,
+          1725.0,
+          3204.6
+        ],
+        "match": true,
+        "first_ms": 3827.0,
+        "rows": 18,
+        "query_ids": [
+          "01c8a334-010d-ac4c-002c-ab4b00e60ad2",
+          "01c8a335-010d-ac4c-002c-ab4b00e60afe",
+          "01c8a336-010d-ac4c-002c-ab4b00e60b2a",
+          "01c8a337-010d-ac4c-002c-ab4b00e60b56",
+          "01c8a338-010d-ac4c-002c-ab4b00e60b82",
+          "01c8a339-010d-ac4c-002c-ab4b00e60c7a"
+        ],
+        "median_ms": 2677.7,
+        "usd": 0.0179
+      }
+    },
+    "q06_join_weekly_trend_dedup": {
+      "lakeserve": {
+        "ms": [
+          4239.3,
+          10330.9,
+          2733.4,
+          1632.6,
+          13271.9
+        ],
+        "match": true,
+        "first_ms": 6434.3,
+        "rows": 117,
+        "median_ms": 4239.3,
+        "usd": 0.0046
+      },
+      "snowflake": {
+        "ms": [
+          7145.5,
+          19239.7,
+          3098.9,
+          3762.6,
+          30032.1
+        ],
+        "match": true,
+        "first_ms": 15626.4,
+        "rows": 117,
+        "query_ids": [
+          "01c8a334-010d-ac4c-002c-ab4b00e60ad6",
+          "01c8a335-010d-ac4c-002c-ab4b00e60b02",
+          "01c8a336-010d-ac4c-002c-ab4b00e60b2e",
+          "01c8a337-010d-ac4c-002c-ab4b00e60b5a",
+          "01c8a338-010d-ac4c-002c-ab4b00e60b86",
+          "01c8a339-010d-ac4c-002c-ab4b00e60cb6"
+        ],
+        "median_ms": 7145.5,
+        "usd": 0.0476
+      }
+    },
+    "q07_four_joins_kev": {
+      "lakeserve": {
+        "ms": [
+          635.3,
+          590.4,
+          846.5,
+          397.8,
+          1020.2
+        ],
+        "match": true,
+        "first_ms": 855.6,
+        "rows": 25,
+        "median_ms": 635.3,
+        "usd": 0.0007
+      },
+      "snowflake": {
+        "ms": [
+          2799.4,
+          2981.8,
+          2514.4,
+          2564.8,
+          3154.3
+        ],
+        "match": true,
+        "first_ms": 3947.3,
+        "rows": 25,
+        "query_ids": [
+          "01c8a335-010d-ac4c-002c-ab4b00e60ada",
+          "01c8a335-010d-ac4c-002c-ab4b00e60b06",
+          "01c8a336-010d-ac4c-002c-ab4b00e60b32",
+          "01c8a337-010d-ac4c-002c-ab4b00e60b5e",
+          "01c8a338-010d-ac4c-002c-ab4b00e60b8a",
+          "01c8a339-010d-ac4c-002c-ab4b00e60cde"
+        ],
+        "median_ms": 2799.4,
+        "usd": 0.0187
+      }
+    },
+    "q08_six_joins_compliance": {
+      "lakeserve": {
+        "ms": [
+          2538.2,
+          2017.7,
+          2682.4,
+          2259.6,
+          2363.9
+        ],
+        "match": true,
+        "first_ms": 3552.9,
+        "rows": 160,
+        "median_ms": 2363.9,
+        "usd": 0.0025
+      },
+      "snowflake": {
+        "ms": [
+          4175.2,
+          3801.9,
+          6136.5,
+          4345.5,
+          4206.9
+        ],
+        "match": true,
+        "first_ms": 7250.4,
+        "rows": 160,
+        "query_ids": [
+          "01c8a335-010d-ac4c-002c-ab4b00e60ade",
+          "01c8a335-010d-ac4c-002c-ab4b00e60b0a",
+          "01c8a336-010d-ac4c-002c-ab4b00e60b36",
+          "01c8a337-010d-ac4c-002c-ab4b00e60b62",
+          "01c8a338-010d-ac4c-002c-ab4b00e60b8e",
+          "01c8a339-010d-ac4c-002c-ab4b00e60ce2"
+        ],
+        "median_ms": 4206.9,
+        "usd": 0.028
+      }
+    },
+    "q09_snapshot_on_snapshot": {
+      "lakeserve": {
+        "ms": [
+          2190.7,
+          2399.4,
+          2458.9,
+          2370.2,
+          2433.2
+        ],
+        "match": true,
+        "first_ms": 2406.6,
+        "rows": 20,
+        "median_ms": 2399.4,
+        "usd": 0.0026
+      },
+      "snowflake": {
+        "ms": [
+          5224.5,
+          7774.3,
+          8274.2,
+          7948.6,
+          7689.6
+        ],
+        "match": true,
+        "first_ms": 7335.5,
+        "rows": 20,
+        "query_ids": [
+          "01c8a335-010d-ac4c-002c-ab4b00e60ae2",
+          "01c8a336-010d-ac4c-002c-ab4b00e60b0e",
+          "01c8a337-010d-ac4c-002c-ab4b00e60b3a",
+          "01c8a337-010d-ac4c-002c-ab4b00e60b66",
+          "01c8a338-010d-ac4c-002c-ab4b00e60b92",
+          "01c8a33a-010d-ac4c-002c-ab4b00e60ce6"
+        ],
+        "median_ms": 7774.3,
+        "usd": 0.0518
+      }
+    },
+    "q10_history_join_history": {
+      "lakeserve": {
+        "ms": [
+          2711.3,
+          5914.1,
+          3404.7,
+          6480.2,
+          1630.3
+        ],
+        "match": true,
+        "first_ms": 2498.4,
+        "rows": 65,
+        "median_ms": 3404.7,
+        "usd": 0.0037
+      },
+      "snowflake": {
+        "ms": [
+          8029.5,
+          8854.3,
+          9463.9,
+          11636.1,
+          2480.0
+        ],
+        "match": true,
+        "first_ms": 6182.7,
+        "rows": 65,
+        "query_ids": [
+          "01c8a335-010d-ac4c-002c-ab4b00e60ae6",
+          "01c8a336-010d-ac4c-002c-ab4b00e60b12",
+          "01c8a337-010d-ac4c-002c-ab4b00e60b3e",
+          "01c8a338-010d-ac4c-002c-ab4b00e60b6a",
+          "01c8a338-010d-ac4c-002c-ab4b00e60b96",
+          "01c8a33a-010d-ac4c-002c-ab4b00e60cea"
+        ],
+        "median_ms": 8854.3,
+        "usd": 0.059
+      }
+    },
+    "q11_rollup_cube": {
+      "lakeserve": {
+        "ms": [
+          4189.8,
+          4420.3,
+          4131.0,
+          4587.5,
+          3963.7
+        ],
+        "match": true,
+        "first_ms": 4492.9,
+        "rows": 421,
+        "median_ms": 4189.8,
+        "usd": 0.0045
+      },
+      "snowflake": {
+        "ms": [
+          7261.5,
+          7045.0,
+          7151.4,
+          6671.6,
+          7567.8
+        ],
+        "match": true,
+        "first_ms": 7541.3,
+        "rows": 421,
+        "query_ids": [
+          "01c8a335-010d-ac4c-002c-ab4b00e60aea",
+          "01c8a336-010d-ac4c-002c-ab4b00e60b16",
+          "01c8a337-010d-ac4c-002c-ab4b00e60b42",
+          "01c8a338-010d-ac4c-002c-ab4b00e60b6e",
+          "01c8a339-010d-ac4c-002c-ab4b00e60b9e",
+          "01c8a33a-010d-ac4c-002c-ab4b00e60cee"
+        ],
+        "median_ms": 7151.4,
+        "usd": 0.0477
+      }
+    }
+  }
+}

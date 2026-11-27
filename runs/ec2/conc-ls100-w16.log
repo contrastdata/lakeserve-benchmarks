@@ -1,0 +1,4 @@
+lakeserve sf100 fix1-w16 users=1 done in 360s
+lakeserve sf100 fix1-w16 users=16 done in 361s
+lakeserve sf100 fix1-w16 users=32 done in 361s
+lakeserve sf100 fix1-w16 users=64 done in 362s

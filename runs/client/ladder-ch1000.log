@@ -1,0 +1,522 @@
+grep: sf1000: No such file or directory
+grep: done: No such file or directory
+[2026-11-26T04:41:28Z] start clickhouse sf1000 m8gd16 cold,warm,fuzz
+Warning: The unit file, source configuration file or drop-ins of clickhouse-server.service changed on disk. Run 'systemctl daemon-reload' to reload units.
+Warning: The unit file, source configuration file or drop-ins of clickhouse-server.service changed on disk. Run 'systemctl daemon-reload' to reload units.
+[2026-11-26T04:41:46Z] reset done
+clickhouse sf1000 cold p0 qual q01 0.74s 100 
+clickhouse sf1000 cold p0 qual q02 1.82s 2513 
+clickhouse sf1000 cold p0 qual q03 0.09s 100 
+clickhouse sf1000 cold p0 qual q04 38.91s 100 
+clickhouse sf1000 cold p0 qual q05 4.05s 100 
+clickhouse sf1000 cold p0 qual q06 1.22s 52 
+clickhouse sf1000 cold p0 qual q07 4.01s 100 
+clickhouse sf1000 cold p0 qual q08 2.80s 10 
+clickhouse sf1000 cold p0 qual q09 10.18s 1 
+clickhouse sf1000 cold p0 qual q10 2.01s 100 
+clickhouse sf1000 cold p0 qual q11 19.35s 100 
+clickhouse sf1000 cold p0 qual q12 0.31s 100 
+clickhouse sf1000 cold p0 qual q13 8.60s 1 
+clickhouse sf1000 cold p0 qual q14a 0.02s ERR Code: 206. DB::Exception: JOIN , ... no alias for subquery or table function (SELECT iss.i_brand_id AS brand_id, iss.i_c
+clickhouse sf1000 cold p0 qual q14b 1292.85s 100 
+clickhouse sf1000 cold p0 qual q15 0.71s 100 
+clickhouse sf1000 cold p0 qual q16 1.90s 1 
+clickhouse sf1000 cold p0 qual q17 4.28s 100 
+clickhouse sf1000 cold p0 qual q18 7.65s 100 
+clickhouse sf1000 cold p0 qual q19 0.54s 100 
+clickhouse sf1000 cold p0 qual q20 0.26s 100 
+clickhouse sf1000 cold p0 qual q21 0.07s 100 
+clickhouse sf1000 cold p0 qual q22 0.61s 100 
+clickhouse sf1000 cold p0 qual q23a 31.63s 1 
+clickhouse sf1000 cold p0 qual q23b 30.44s 100 
+clickhouse sf1000 cold p0 qual q24a 3.37s 14 
+clickhouse sf1000 cold p0 qual q24b 3.03s 16 
+clickhouse sf1000 cold p0 qual q25 3.74s 100 
+clickhouse sf1000 cold p0 qual q26 1.96s 100 
+clickhouse sf1000 cold p0 qual q27 4.58s 100 
+clickhouse sf1000 cold p0 qual q28 8.54s 1 
+clickhouse sf1000 cold p0 qual q29 6.29s 100 
+clickhouse sf1000 cold p0 qual q30 0.45s 100 
+clickhouse sf1000 cold p0 qual q31 8.64s 251 
+clickhouse sf1000 cold p0 qual q32 0.12s 1 
+clickhouse sf1000 cold p0 qual q33 0.02s ERR Code: 215. DB::Exception: Column 'tmp1.total_sales' is not under aggregate function and not in GROUP BY keys. In query W
+clickhouse sf1000 cold p0 qual q34 3.09s 142659 
+clickhouse sf1000 cold p0 qual q35 2.67s 100 
+clickhouse sf1000 cold p0 qual q36 2.17s 100 
+clickhouse sf1000 cold p0 qual q37 0.08s 6 
+clickhouse sf1000 cold p0 qual q38 15.09s 1 
+clickhouse sf1000 cold p0 qual q39a 0.23s 10009 
+clickhouse sf1000 cold p0 qual q39b 0.19s 233 
+clickhouse sf1000 cold p0 qual q40 0.90s 100 
+clickhouse sf1000 cold p0 qual q41 0.04s 91 
+clickhouse sf1000 cold p0 qual q42 0.29s 13 
+clickhouse sf1000 cold p0 qual q43 2.05s 100 
+clickhouse sf1000 cold p0 qual q44 2.51s 10 
+clickhouse sf1000 cold p0 qual q45 0.50s 100 
+clickhouse sf1000 cold p0 qual q46 4.27s 100 
+clickhouse sf1000 cold p0 qual q47 0.02s ERR Code: 47. DB::Exception: Unknown expression or function identifier `d_year`. In scope WITH v1 AS (SELECT i_category, i_b
+clickhouse sf1000 cold p0 qual q48 4.52s 1 
+clickhouse sf1000 cold p0 qual q49 4.30s 100 
+clickhouse sf1000 cold p0 qual q50 5.33s 100 
+clickhouse sf1000 cold p0 qual q51 4.36s 100 
+clickhouse sf1000 cold p0 qual q52 0.31s 100 
+clickhouse sf1000 cold p0 qual q53 1.84s 100 
+clickhouse sf1000 cold p0 qual q54 2.14s 100 
+clickhouse sf1000 cold p0 qual q55 0.12s 100 
+clickhouse sf1000 cold p0 qual q56 0.01s ERR Code: 215. DB::Exception: Column 'tmp1.total_sales' is not under aggregate function and not in GROUP BY keys. In query W
+clickhouse sf1000 cold p0 qual q57 0.01s ERR Code: 47. DB::Exception: Unknown expression or function identifier `d_year`. In scope WITH v1 AS (SELECT i_category, i_b
+clickhouse sf1000 cold p0 qual q58 0.01s ERR Code: 207. DB::Exception: JOIN , ... ambiguous identifier 'item_id'. In scope WITH ss_items AS (SELECT i_item_id AS item
+clickhouse sf1000 cold p0 qual q59 6.48s 100 
+clickhouse sf1000 cold p0 qual q60 0.01s ERR Code: 215. DB::Exception: Column 'tmp1.total_sales' is not under aggregate function and not in GROUP BY keys. In query W
+clickhouse sf1000 cold p0 qual q61 4.97s 1 
+clickhouse sf1000 cold p0 qual q62 1.82s 100 
+clickhouse sf1000 cold p0 qual q63 1.96s 100 
+clickhouse sf1000 cold p0 qual q64 0.80s 3024 
+clickhouse sf1000 cold p0 qual q65 5.83s 100 
+clickhouse sf1000 cold p0 qual q66 2.66s 20 
+clickhouse sf1000 cold p0 qual q67 433.73s 100 
+clickhouse sf1000 cold p0 qual q68 6.60s 100 
+clickhouse sf1000 cold p0 qual q69 2.72s 100 
+clickhouse sf1000 cold p0 qual q70 3.79s 52 
+clickhouse sf1000 cold p0 qual q71 0.01s ERR Code: 215. DB::Exception: Column 'tmp.ext_price' is not under aggregate function and not in GROUP BY keys. In query SELE
+clickhouse sf1000 cold p0 qual q72 23.71s 100 
+clickhouse sf1000 cold p0 qual q73 2.90s 543 
+clickhouse sf1000 cold p0 qual q74 11.24s 100 
+clickhouse sf1000 cold p0 qual q75 0.04s ERR Code: 43. DB::Exception: Illegal type Variant(Decimal(9, 2), Float64) of argument for aggregate function sum: the altern
+clickhouse sf1000 cold p0 qual q76 2.69s 100 
+clickhouse sf1000 cold p0 qual q77 3.31s 100 
+clickhouse sf1000 cold p0 qual q78 21.40s 100 
+clickhouse sf1000 cold p0 qual q79 4.47s 100 
+clickhouse sf1000 cold p0 qual q80 5.72s 100 
+clickhouse sf1000 cold p0 qual q81 0.68s 100 
+clickhouse sf1000 cold p0 qual q82 0.16s 25 
+clickhouse sf1000 cold p0 qual q83 0.30s 100 
+clickhouse sf1000 cold p0 qual q84 0.19s 100 
+clickhouse sf1000 cold p0 qual q85 1.16s 64 
+clickhouse sf1000 cold p0 qual q86 0.40s 100 
+clickhouse sf1000 cold p0 qual q87 14.95s 1 
+clickhouse sf1000 cold p0 qual q88 13.58s 1 
+clickhouse sf1000 cold p0 qual q89 1.96s 100 
+clickhouse sf1000 cold p0 qual q90 0.86s 1 
+clickhouse sf1000 cold p0 qual q91 0.15s 42 
+clickhouse sf1000 cold p0 qual q92 0.07s 1 
+clickhouse sf1000 cold p0 qual q93 4.02s 100 
+clickhouse sf1000 cold p0 qual q94 1.21s 1 
+clickhouse sf1000 cold p0 qual q95 603.29s 1 
+clickhouse sf1000 cold p0 qual q96 1.66s 1 
+clickhouse sf1000 cold p0 qual q97 6.82s 1 
+clickhouse sf1000 cold p0 qual q98 1.11s 45016 
+clickhouse sf1000 cold p0 qual q99 1.89s 100 
+clickhouse sf1000 warm p0 qual q01 0.70s 100 
+clickhouse sf1000 warm p0 qual q02 1.76s 2513 
+clickhouse sf1000 warm p0 qual q03 0.07s 100 
+clickhouse sf1000 warm p0 qual q04 31.65s 100 
+clickhouse sf1000 warm p0 qual q05 4.03s 100 
+clickhouse sf1000 warm p0 qual q06 1.23s 52 
+clickhouse sf1000 warm p0 qual q07 4.80s 100 
+clickhouse sf1000 warm p0 qual q08 1.49s 10 
+clickhouse sf1000 warm p0 qual q09 10.02s 1 
+clickhouse sf1000 warm p0 qual q10 2.14s 100 
+clickhouse sf1000 warm p0 qual q11 19.32s 100 
+clickhouse sf1000 warm p0 qual q12 0.31s 100 
+clickhouse sf1000 warm p0 qual q13 6.43s 1 
+clickhouse sf1000 warm p0 qual q14a 0.02s ERR Code: 206. DB::Exception: JOIN , ... no alias for subquery or table function (SELECT iss.i_brand_id AS brand_id, iss.i_c
+clickhouse sf1000 warm p0 qual q14b 1495.35s 100 
+clickhouse sf1000 warm p0 qual q15 0.69s 100 
+clickhouse sf1000 warm p0 qual q16 1.96s 1 
+clickhouse sf1000 warm p0 qual q17 4.12s 100 
+clickhouse sf1000 warm p0 qual q18 6.48s 100 
+clickhouse sf1000 warm p0 qual q19 0.53s 100 
+clickhouse sf1000 warm p0 qual q20 0.37s 100 
+clickhouse sf1000 warm p0 qual q21 0.07s 100 
+clickhouse sf1000 warm p0 qual q22 0.57s 100 
+clickhouse sf1000 warm p0 qual q23a 31.09s 1 
+clickhouse sf1000 warm p0 qual q23b 29.82s 100 
+clickhouse sf1000 warm p0 qual q24a 3.14s 14 
+clickhouse sf1000 warm p0 qual q24b 2.97s 16 
+clickhouse sf1000 warm p0 qual q25 3.70s 100 
+clickhouse sf1000 warm p0 qual q26 1.72s 100 
+clickhouse sf1000 warm p0 qual q27 4.56s 100 
+clickhouse sf1000 warm p0 qual q28 8.44s 1 
+clickhouse sf1000 warm p0 qual q29 4.23s 100 
+clickhouse sf1000 warm p0 qual q30 0.44s 100 
+clickhouse sf1000 warm p0 qual q31 6.03s 251 
+clickhouse sf1000 warm p0 qual q32 0.12s 1 
+clickhouse sf1000 warm p0 qual q33 0.01s ERR Code: 215. DB::Exception: Column 'tmp1.total_sales' is not under aggregate function and not in GROUP BY keys. In query W
+clickhouse sf1000 warm p0 qual q34 3.07s 142659 
+clickhouse sf1000 warm p0 qual q35 2.62s 100 
+clickhouse sf1000 warm p0 qual q36 2.16s 100 
+clickhouse sf1000 warm p0 qual q37 0.09s 6 
+clickhouse sf1000 warm p0 qual q38 15.09s 1 
+clickhouse sf1000 warm p0 qual q39a 0.23s 10009 
+clickhouse sf1000 warm p0 qual q39b 0.19s 233 
+clickhouse sf1000 warm p0 qual q40 0.89s 100 
+clickhouse sf1000 warm p0 qual q41 0.04s 91 
+clickhouse sf1000 warm p0 qual q42 0.29s 13 
+clickhouse sf1000 warm p0 qual q43 2.06s 100 
+clickhouse sf1000 warm p0 qual q44 2.19s 10 
+clickhouse sf1000 warm p0 qual q45 0.53s 100 
+clickhouse sf1000 warm p0 qual q46 4.29s 100 
+clickhouse sf1000 warm p0 qual q47 0.02s ERR Code: 47. DB::Exception: Unknown expression or function identifier `d_year`. In scope WITH v1 AS (SELECT i_category, i_b
+clickhouse sf1000 warm p0 qual q48 4.50s 1 
+clickhouse sf1000 warm p0 qual q49 4.50s 100 
+clickhouse sf1000 warm p0 qual q50 5.75s 100 
+clickhouse sf1000 warm p0 qual q51 3.64s 100 
+clickhouse sf1000 warm p0 qual q52 0.30s 100 
+clickhouse sf1000 warm p0 qual q53 1.83s 100 
+clickhouse sf1000 warm p0 qual q54 2.06s 100 
+clickhouse sf1000 warm p0 qual q55 0.12s 100 
+clickhouse sf1000 warm p0 qual q56 0.01s ERR Code: 215. DB::Exception: Column 'tmp1.total_sales' is not under aggregate function and not in GROUP BY keys. In query W
+clickhouse sf1000 warm p0 qual q57 0.01s ERR Code: 47. DB::Exception: Unknown expression or function identifier `d_year`. In scope WITH v1 AS (SELECT i_category, i_b
+clickhouse sf1000 warm p0 qual q58 0.01s ERR Code: 207. DB::Exception: JOIN , ... ambiguous identifier 'item_id'. In scope WITH ss_items AS (SELECT i_item_id AS item
+clickhouse sf1000 warm p0 qual q59 6.19s 100 
+clickhouse sf1000 warm p0 qual q60 0.02s ERR Code: 215. DB::Exception: Column 'tmp1.total_sales' is not under aggregate function and not in GROUP BY keys. In query W
+clickhouse sf1000 warm p0 qual q61 4.81s 1 
+clickhouse sf1000 warm p0 qual q62 0.98s 100 
+clickhouse sf1000 warm p0 qual q63 1.78s 100 
+clickhouse sf1000 warm p0 qual q64 0.82s 3024 
+clickhouse sf1000 warm p0 qual q65 5.25s 100 
+clickhouse sf1000 warm p0 qual q66 2.39s 20 
+clickhouse sf1000 warm p0 qual q67 431.45s 100 
+clickhouse sf1000 warm p0 qual q68 4.68s 100 
+clickhouse sf1000 warm p0 qual q69 2.05s 100 
+clickhouse sf1000 warm p0 qual q70 4.10s 52 
+clickhouse sf1000 warm p0 qual q71 0.01s ERR Code: 215. DB::Exception: Column 'tmp.ext_price' is not under aggregate function and not in GROUP BY keys. In query SELE
+clickhouse sf1000 warm p0 qual q72 23.55s 100 
+clickhouse sf1000 warm p0 qual q73 2.89s 543 
+clickhouse sf1000 warm p0 qual q74 15.31s 100 
+clickhouse sf1000 warm p0 qual q75 0.03s ERR Code: 43. DB::Exception: Illegal type Variant(Decimal(9, 2), Float64) of argument for aggregate function sum: the altern
+clickhouse sf1000 warm p0 qual q76 2.70s 100 
+clickhouse sf1000 warm p0 qual q77 3.17s 100 
+clickhouse sf1000 warm p0 qual q78 20.74s 100 
+clickhouse sf1000 warm p0 qual q79 4.64s 100 
+clickhouse sf1000 warm p0 qual q80 5.69s 100 
+clickhouse sf1000 warm p0 qual q81 0.67s 100 
+clickhouse sf1000 warm p0 qual q82 0.16s 25 
+clickhouse sf1000 warm p0 qual q83 0.30s 100 
+clickhouse sf1000 warm p0 qual q84 0.18s 100 
+clickhouse sf1000 warm p0 qual q85 1.13s 64 
+clickhouse sf1000 warm p0 qual q86 0.40s 100 
+clickhouse sf1000 warm p0 qual q87 15.06s 1 
+clickhouse sf1000 warm p0 qual q88 13.55s 1 
+clickhouse sf1000 warm p0 qual q89 1.98s 100 
+clickhouse sf1000 warm p0 qual q90 0.88s 1 
+clickhouse sf1000 warm p0 qual q91 0.15s 42 
+clickhouse sf1000 warm p0 qual q92 0.07s 1 
+clickhouse sf1000 warm p0 qual q93 4.03s 100 
+clickhouse sf1000 warm p0 qual q94 1.28s 1 
+clickhouse sf1000 warm p0 qual q95 612.04s 1 
+clickhouse sf1000 warm p0 qual q96 1.66s 1 
+clickhouse sf1000 warm p0 qual q97 6.49s 1 
+clickhouse sf1000 warm p0 qual q98 1.16s 45016 
+clickhouse sf1000 warm p0 qual q99 1.84s 100 
+clickhouse sf1000 warm p1 qual q01 0.73s 100 
+clickhouse sf1000 warm p1 qual q02 1.77s 2513 
+clickhouse sf1000 warm p1 qual q03 0.07s 100 
+clickhouse sf1000 warm p1 qual q04 33.26s 100 
+clickhouse sf1000 warm p1 qual q05 4.08s 100 
+clickhouse sf1000 warm p1 qual q06 1.22s 52 
+clickhouse sf1000 warm p1 qual q07 4.64s 100 
+clickhouse sf1000 warm p1 qual q08 1.52s 10 
+clickhouse sf1000 warm p1 qual q09 10.16s 1 
+clickhouse sf1000 warm p1 qual q10 2.03s 100 
+clickhouse sf1000 warm p1 qual q11 19.24s 100 
+clickhouse sf1000 warm p1 qual q12 0.31s 100 
+clickhouse sf1000 warm p1 qual q13 6.56s 1 
+clickhouse sf1000 warm p1 qual q14a 0.01s ERR Code: 206. DB::Exception: JOIN , ... no alias for subquery or table function (SELECT iss.i_brand_id AS brand_id, iss.i_c
+clickhouse sf1000 warm p1 qual q14b 1500.83s 100 
+clickhouse sf1000 warm p1 qual q15 0.69s 100 
+clickhouse sf1000 warm p1 qual q16 2.16s 1 
+clickhouse sf1000 warm p1 qual q17 4.50s 100 
+clickhouse sf1000 warm p1 qual q18 6.67s 100 
+clickhouse sf1000 warm p1 qual q19 0.53s 100 
+clickhouse sf1000 warm p1 qual q20 0.38s 100 
+clickhouse sf1000 warm p1 qual q21 0.07s 100 
+clickhouse sf1000 warm p1 qual q22 0.57s 100 
+clickhouse sf1000 warm p1 qual q23a 30.24s 1 
+clickhouse sf1000 warm p1 qual q23b 29.92s 100 
+clickhouse sf1000 warm p1 qual q24a 3.16s 14 
+clickhouse sf1000 warm p1 qual q24b 2.98s 16 
+clickhouse sf1000 warm p1 qual q25 3.76s 100 
+clickhouse sf1000 warm p1 qual q26 1.75s 100 
+clickhouse sf1000 warm p1 qual q27 4.87s 100 
+clickhouse sf1000 warm p1 qual q28 8.60s 1 
+clickhouse sf1000 warm p1 qual q29 4.26s 100 
+clickhouse sf1000 warm p1 qual q30 0.45s 100 
+clickhouse sf1000 warm p1 qual q31 6.09s 251 
+clickhouse sf1000 warm p1 qual q32 0.12s 1 
+clickhouse sf1000 warm p1 qual q33 0.01s ERR Code: 215. DB::Exception: Column 'tmp1.total_sales' is not under aggregate function and not in GROUP BY keys. In query W
+clickhouse sf1000 warm p1 qual q34 3.10s 142659 
+clickhouse sf1000 warm p1 qual q35 2.62s 100 
+clickhouse sf1000 warm p1 qual q36 2.17s 100 
+clickhouse sf1000 warm p1 qual q37 0.09s 6 
+clickhouse sf1000 warm p1 qual q38 15.23s 1 
+clickhouse sf1000 warm p1 qual q39a 0.23s 10009 
+clickhouse sf1000 warm p1 qual q39b 0.19s 233 
+clickhouse sf1000 warm p1 qual q40 0.92s 100 
+clickhouse sf1000 warm p1 qual q41 0.04s 91 
+clickhouse sf1000 warm p1 qual q42 0.29s 13 
+clickhouse sf1000 warm p1 qual q43 2.05s 100 
+clickhouse sf1000 warm p1 qual q44 2.20s 10 
+clickhouse sf1000 warm p1 qual q45 0.55s 100 
+clickhouse sf1000 warm p1 qual q46 4.30s 100 
+clickhouse sf1000 warm p1 qual q47 0.02s ERR Code: 47. DB::Exception: Unknown expression or function identifier `d_year`. In scope WITH v1 AS (SELECT i_category, i_b
+clickhouse sf1000 warm p1 qual q48 4.59s 1 
+clickhouse sf1000 warm p1 qual q49 5.13s 100 
+clickhouse sf1000 warm p1 qual q50 5.84s 100 
+clickhouse sf1000 warm p1 qual q51 3.69s 100 
+clickhouse sf1000 warm p1 qual q52 0.31s 100 
+clickhouse sf1000 warm p1 qual q53 1.82s 100 
+clickhouse sf1000 warm p1 qual q54 2.08s 100 
+clickhouse sf1000 warm p1 qual q55 0.11s 100 
+clickhouse sf1000 warm p1 qual q56 0.01s ERR Code: 215. DB::Exception: Column 'tmp1.total_sales' is not under aggregate function and not in GROUP BY keys. In query W
+clickhouse sf1000 warm p1 qual q57 0.01s ERR Code: 47. DB::Exception: Unknown expression or function identifier `d_year`. In scope WITH v1 AS (SELECT i_category, i_b
+clickhouse sf1000 warm p1 qual q58 0.01s ERR Code: 207. DB::Exception: JOIN , ... ambiguous identifier 'item_id'. In scope WITH ss_items AS (SELECT i_item_id AS item
+clickhouse sf1000 warm p1 qual q59 6.40s 100 
+clickhouse sf1000 warm p1 qual q60 0.02s ERR Code: 215. DB::Exception: Column 'tmp1.total_sales' is not under aggregate function and not in GROUP BY keys. In query W
+clickhouse sf1000 warm p1 qual q61 5.69s 1 
+clickhouse sf1000 warm p1 qual q62 1.39s 100 
+clickhouse sf1000 warm p1 qual q63 1.82s 100 
+clickhouse sf1000 warm p1 qual q64 0.83s 3024 
+clickhouse sf1000 warm p1 qual q65 5.16s 100 
+clickhouse sf1000 warm p1 qual q66 2.48s 20 
+clickhouse sf1000 warm p1 qual q67 432.06s 100 
+clickhouse sf1000 warm p1 qual q68 5.52s 100 
+clickhouse sf1000 warm p1 qual q69 2.16s 100 
+clickhouse sf1000 warm p1 qual q70 3.85s 52 
+clickhouse sf1000 warm p1 qual q71 0.01s ERR Code: 215. DB::Exception: Column 'tmp.ext_price' is not under aggregate function and not in GROUP BY keys. In query SELE
+clickhouse sf1000 warm p1 qual q72 23.58s 100 
+clickhouse sf1000 warm p1 qual q73 2.90s 543 
+clickhouse sf1000 warm p1 qual q74 11.34s 100 
+clickhouse sf1000 warm p1 qual q75 0.03s ERR Code: 43. DB::Exception: Illegal type Variant(Decimal(9, 2), Float64) of argument for aggregate function sum: the altern
+clickhouse sf1000 warm p1 qual q76 2.76s 100 
+clickhouse sf1000 warm p1 qual q77 3.53s 100 
+clickhouse sf1000 warm p1 qual q78 20.58s 100 
+clickhouse sf1000 warm p1 qual q79 4.61s 100 
+clickhouse sf1000 warm p1 qual q80 6.12s 100 
+clickhouse sf1000 warm p1 qual q81 0.70s 100 
+clickhouse sf1000 warm p1 qual q82 0.16s 25 
+clickhouse sf1000 warm p1 qual q83 0.28s 100 
+clickhouse sf1000 warm p1 qual q84 0.19s 100 
+clickhouse sf1000 warm p1 qual q85 1.17s 64 
+clickhouse sf1000 warm p1 qual q86 0.42s 100 
+clickhouse sf1000 warm p1 qual q87 15.38s 1 
+clickhouse sf1000 warm p1 qual q88 13.52s 1 
+clickhouse sf1000 warm p1 qual q89 1.98s 100 
+clickhouse sf1000 warm p1 qual q90 0.86s 1 
+clickhouse sf1000 warm p1 qual q91 0.15s 42 
+clickhouse sf1000 warm p1 qual q92 0.07s 1 
+clickhouse sf1000 warm p1 qual q93 4.05s 100 
+clickhouse sf1000 warm p1 qual q94 1.29s 1 
+clickhouse sf1000 warm p1 qual q95 606.89s 1 
+clickhouse sf1000 warm p1 qual q96 1.67s 1 
+clickhouse sf1000 warm p1 qual q97 6.41s 1 
+clickhouse sf1000 warm p1 qual q98 1.12s 45016 
+clickhouse sf1000 warm p1 qual q99 1.86s 100 
+clickhouse sf1000 fuzz p0 11 q01 0.70s 100 
+clickhouse sf1000 fuzz p0 11 q02 1.78s 2513 
+clickhouse sf1000 fuzz p0 11 q03 0.08s 100 
+clickhouse sf1000 fuzz p0 11 q04 32.41s 100 
+clickhouse sf1000 fuzz p0 11 q05 4.06s 100 
+clickhouse sf1000 fuzz p0 11 q06 1.21s 52 
+clickhouse sf1000 fuzz p0 11 q07 4.09s 100 
+clickhouse sf1000 fuzz p0 11 q08 2.24s 11 
+clickhouse sf1000 fuzz p0 11 q09 10.19s 1 
+clickhouse sf1000 fuzz p0 11 q10 2.03s 100 
+clickhouse sf1000 fuzz p0 11 q11 19.62s 100 
+clickhouse sf1000 fuzz p0 11 q12 0.31s 100 
+clickhouse sf1000 fuzz p0 11 q13 6.61s 1 
+clickhouse sf1000 fuzz p0 11 q14a 0.01s ERR Code: 206. DB::Exception: JOIN , ... no alias for subquery or table function (SELECT iss.i_brand_id AS brand_id, iss.i_c
+clickhouse sf1000 fuzz p0 11 q14b 1707.74s 100 
+clickhouse sf1000 fuzz p0 11 q15 0.80s 100 
+clickhouse sf1000 fuzz p0 11 q16 2.73s 1 
+clickhouse sf1000 fuzz p0 11 q17 4.34s 100 
+clickhouse sf1000 fuzz p0 11 q18 6.74s 100 
+clickhouse sf1000 fuzz p0 11 q19 0.62s 100 
+clickhouse sf1000 fuzz p0 11 q20 0.52s 100 
+clickhouse sf1000 fuzz p0 11 q21 0.08s 100 
+clickhouse sf1000 fuzz p0 11 q22 0.72s 100 
+clickhouse sf1000 fuzz p0 11 q23a 43.05s 1 
+clickhouse sf1000 fuzz p0 11 q23b 42.51s 100 
+clickhouse sf1000 fuzz p0 11 q24a 3.77s 448 
+clickhouse sf1000 fuzz p0 11 q24b 3.28s 163 
+clickhouse sf1000 fuzz p0 11 q25 3.77s 100 
+clickhouse sf1000 fuzz p0 11 q26 1.72s 100 
+clickhouse sf1000 fuzz p0 11 q27 4.64s 100 
+clickhouse sf1000 fuzz p0 11 q28 8.49s 1 
+clickhouse sf1000 fuzz p0 11 q29 4.23s 100 
+clickhouse sf1000 fuzz p0 11 q30 0.44s 100 
+clickhouse sf1000 fuzz p0 11 q31 6.49s 251 
+clickhouse sf1000 fuzz p0 11 q32 0.12s 1 
+clickhouse sf1000 fuzz p0 11 q33 0.01s ERR Code: 215. DB::Exception: Column 'tmp1.total_sales' is not under aggregate function and not in GROUP BY keys. In query W
+clickhouse sf1000 fuzz p0 11 q34 3.10s 144073 
+clickhouse sf1000 fuzz p0 11 q35 2.65s 100 
+clickhouse sf1000 fuzz p0 11 q36 2.21s 100 
+clickhouse sf1000 fuzz p0 11 q37 0.10s 12 
+clickhouse sf1000 fuzz p0 11 q38 14.98s 1 
+clickhouse sf1000 fuzz p0 11 q39a 0.24s 14642 
+clickhouse sf1000 fuzz p0 11 q39b 0.21s 551 
+clickhouse sf1000 fuzz p0 11 q40 0.90s 100 
+clickhouse sf1000 fuzz p0 11 q41 0.04s 100 
+clickhouse sf1000 fuzz p0 11 q42 0.29s 13 
+clickhouse sf1000 fuzz p0 11 q43 1.97s 100 
+clickhouse sf1000 fuzz p0 11 q44 2.54s 10 
+clickhouse sf1000 fuzz p0 11 q45 0.53s 100 
+clickhouse sf1000 fuzz p0 11 q46 4.28s 100 
+clickhouse sf1000 fuzz p0 11 q47 0.02s ERR Code: 47. DB::Exception: Unknown expression or function identifier `d_year`. In scope WITH v1 AS (SELECT i_category, i_b
+clickhouse sf1000 fuzz p0 11 q48 4.53s 1 
+clickhouse sf1000 fuzz p0 11 q49 5.10s 100 
+clickhouse sf1000 fuzz p0 11 q50 5.48s 100 
+clickhouse sf1000 fuzz p0 11 q51 3.67s 100 
+clickhouse sf1000 fuzz p0 11 q52 0.33s 100 
+clickhouse sf1000 fuzz p0 11 q53 1.82s 100 
+clickhouse sf1000 fuzz p0 11 q54 1.97s 100 
+clickhouse sf1000 fuzz p0 11 q55 0.12s 100 
+clickhouse sf1000 fuzz p0 11 q56 0.01s ERR Code: 215. DB::Exception: Column 'tmp1.total_sales' is not under aggregate function and not in GROUP BY keys. In query W
+clickhouse sf1000 fuzz p0 11 q57 0.01s ERR Code: 47. DB::Exception: Unknown expression or function identifier `d_year`. In scope WITH v1 AS (SELECT i_category, i_b
+clickhouse sf1000 fuzz p0 11 q58 0.01s ERR Code: 207. DB::Exception: JOIN , ... ambiguous identifier 'item_id'. In scope WITH ss_items AS (SELECT i_item_id AS item
+clickhouse sf1000 fuzz p0 11 q59 6.33s 100 
+clickhouse sf1000 fuzz p0 11 q60 0.01s ERR Code: 215. DB::Exception: Column 'tmp1.total_sales' is not under aggregate function and not in GROUP BY keys. In query W
+clickhouse sf1000 fuzz p0 11 q61 4.61s 1 
+clickhouse sf1000 fuzz p0 11 q62 0.99s 100 
+clickhouse sf1000 fuzz p0 11 q63 1.76s 100 
+clickhouse sf1000 fuzz p0 11 q64 1.62s 13018 
+clickhouse sf1000 fuzz p0 11 q65 5.26s 100 
+clickhouse sf1000 fuzz p0 11 q66 2.43s 20 
+clickhouse sf1000 fuzz p0 11 q67 437.65s 100 
+clickhouse sf1000 fuzz p0 11 q68 4.75s 100 
+clickhouse sf1000 fuzz p0 11 q69 2.46s 0 
+clickhouse sf1000 fuzz p0 11 q70 3.86s 52 
+clickhouse sf1000 fuzz p0 11 q71 0.01s ERR Code: 215. DB::Exception: Column 'tmp.ext_price' is not under aggregate function and not in GROUP BY keys. In query SELE
+clickhouse sf1000 fuzz p0 11 q72 23.20s 100 
+clickhouse sf1000 fuzz p0 11 q73 2.90s 705 
+clickhouse sf1000 fuzz p0 11 q74 11.33s 100 
+clickhouse sf1000 fuzz p0 11 q75 0.03s ERR Code: 43. DB::Exception: Illegal type Variant(Decimal(9, 2), Float64) of argument for aggregate function sum: the altern
+clickhouse sf1000 fuzz p0 11 q76 2.76s 100 
+clickhouse sf1000 fuzz p0 11 q77 3.64s 100 
+clickhouse sf1000 fuzz p0 11 q78 23.53s 100 
+clickhouse sf1000 fuzz p0 11 q79 5.51s 100 
+clickhouse sf1000 fuzz p0 11 q80 5.58s 100 
+clickhouse sf1000 fuzz p0 11 q81 0.69s 100 
+clickhouse sf1000 fuzz p0 11 q82 0.17s 22 
+clickhouse sf1000 fuzz p0 11 q83 0.40s 100 
+clickhouse sf1000 fuzz p0 11 q84 0.19s 100 
+clickhouse sf1000 fuzz p0 11 q85 1.15s 64 
+clickhouse sf1000 fuzz p0 11 q86 0.42s 100 
+clickhouse sf1000 fuzz p0 11 q87 15.25s 1 
+clickhouse sf1000 fuzz p0 11 q88 13.58s 1 
+clickhouse sf1000 fuzz p0 11 q89 1.95s 100 
+clickhouse sf1000 fuzz p0 11 q90 0.88s 1 
+clickhouse sf1000 fuzz p0 11 q91 0.15s 42 
+clickhouse sf1000 fuzz p0 11 q92 0.08s 1 
+clickhouse sf1000 fuzz p0 11 q93 4.06s 100 
+clickhouse sf1000 fuzz p0 11 q94 1.27s 1 
+clickhouse sf1000 fuzz p0 11 q95 603.67s 1 
+clickhouse sf1000 fuzz p0 11 q96 1.67s 1 
+clickhouse sf1000 fuzz p0 11 q97 6.90s 1 
+clickhouse sf1000 fuzz p0 11 q98 1.14s 44833 
+clickhouse sf1000 fuzz p0 11 q99 1.72s 100 
+clickhouse sf1000 fuzz p0 23 q01 0.69s 100 
+clickhouse sf1000 fuzz p0 23 q02 1.77s 2513 
+clickhouse sf1000 fuzz p0 23 q03 0.07s 100 
+clickhouse sf1000 fuzz p0 23 q04 32.42s 100 
+clickhouse sf1000 fuzz p0 23 q05 4.25s 100 
+clickhouse sf1000 fuzz p0 23 q06 1.23s 52 
+clickhouse sf1000 fuzz p0 23 q07 4.69s 100 
+clickhouse sf1000 fuzz p0 23 q08 2.83s 11 
+clickhouse sf1000 fuzz p0 23 q09 10.15s 1 
+clickhouse sf1000 fuzz p0 23 q10 1.98s 100 
+clickhouse sf1000 fuzz p0 23 q11 19.84s 100 
+clickhouse sf1000 fuzz p0 23 q12 0.31s 100 
+clickhouse sf1000 fuzz p0 23 q13 6.47s 1 
+clickhouse sf1000 fuzz p0 23 q14a 0.01s ERR Code: 206. DB::Exception: JOIN , ... no alias for subquery or table function (SELECT iss.i_brand_id AS brand_id, iss.i_c
+clickhouse sf1000 fuzz p0 23 q14b 1493.71s 100 
+clickhouse sf1000 fuzz p0 23 q15 0.71s 100 
+clickhouse sf1000 fuzz p0 23 q16 2.11s 1 
+clickhouse sf1000 fuzz p0 23 q17 3.99s 100 
+clickhouse sf1000 fuzz p0 23 q18 8.11s 100 
+clickhouse sf1000 fuzz p0 23 q19 0.36s 100 
+clickhouse sf1000 fuzz p0 23 q20 0.39s 100 
+clickhouse sf1000 fuzz p0 23 q21 0.07s 100 
+clickhouse sf1000 fuzz p0 23 q22 0.69s 100 
+clickhouse sf1000 fuzz p0 23 q23a 44.65s 1 
+clickhouse sf1000 fuzz p0 23 q23b 43.35s 97 
+clickhouse sf1000 fuzz p0 23 q24a 3.68s 442 
+clickhouse sf1000 fuzz p0 23 q24b 3.05s 57 
+clickhouse sf1000 fuzz p0 23 q25 3.82s 100 
+clickhouse sf1000 fuzz p0 23 q26 1.69s 100 
+clickhouse sf1000 fuzz p0 23 q27 4.68s 100 
+clickhouse sf1000 fuzz p0 23 q28 8.36s 1 
+clickhouse sf1000 fuzz p0 23 q29 4.31s 100 
+clickhouse sf1000 fuzz p0 23 q30 0.44s 100 
+clickhouse sf1000 fuzz p0 23 q31 6.15s 232 
+clickhouse sf1000 fuzz p0 23 q32 0.10s 1 
+clickhouse sf1000 fuzz p0 23 q33 0.01s ERR Code: 215. DB::Exception: Column 'tmp1.total_sales' is not under aggregate function and not in GROUP BY keys. In query W
+clickhouse sf1000 fuzz p0 23 q34 3.08s 134172 
+clickhouse sf1000 fuzz p0 23 q35 2.68s 100 
+clickhouse sf1000 fuzz p0 23 q36 2.20s 100 
+clickhouse sf1000 fuzz p0 23 q37 0.11s 12 
+clickhouse sf1000 fuzz p0 23 q38 14.85s 1 
+clickhouse sf1000 fuzz p0 23 q39a 0.23s 14489 
+clickhouse sf1000 fuzz p0 23 q39b 0.19s 547 
+clickhouse sf1000 fuzz p0 23 q40 0.90s 100 
+clickhouse sf1000 fuzz p0 23 q41 0.04s 100 
+clickhouse sf1000 fuzz p0 23 q42 0.30s 12 
+clickhouse sf1000 fuzz p0 23 q43 2.05s 100 
+clickhouse sf1000 fuzz p0 23 q44 2.55s 10 
+clickhouse sf1000 fuzz p0 23 q45 0.55s 100 
+clickhouse sf1000 fuzz p0 23 q46 4.26s 100 
+clickhouse sf1000 fuzz p0 23 q47 0.02s ERR Code: 47. DB::Exception: Unknown expression or function identifier `d_year`. In scope WITH v1 AS (SELECT i_category, i_b
+clickhouse sf1000 fuzz p0 23 q48 4.57s 1 
+clickhouse sf1000 fuzz p0 23 q49 5.30s 100 
+clickhouse sf1000 fuzz p0 23 q50 5.32s 100 
+clickhouse sf1000 fuzz p0 23 q51 3.72s 100 
+clickhouse sf1000 fuzz p0 23 q52 0.32s 100 
+clickhouse sf1000 fuzz p0 23 q53 1.82s 100 
+clickhouse sf1000 fuzz p0 23 q54 1.95s 100 
+clickhouse sf1000 fuzz p0 23 q55 0.31s 100 
+clickhouse sf1000 fuzz p0 23 q56 0.01s ERR Code: 215. DB::Exception: Column 'tmp1.total_sales' is not under aggregate function and not in GROUP BY keys. In query W
+clickhouse sf1000 fuzz p0 23 q57 0.01s ERR Code: 47. DB::Exception: Unknown expression or function identifier `d_year`. In scope WITH v1 AS (SELECT i_category, i_b
+clickhouse sf1000 fuzz p0 23 q58 0.01s ERR Code: 207. DB::Exception: JOIN , ... ambiguous identifier 'item_id'. In scope WITH ss_items AS (SELECT i_item_id AS item
+clickhouse sf1000 fuzz p0 23 q59 6.40s 100 
+clickhouse sf1000 fuzz p0 23 q60 0.01s ERR Code: 215. DB::Exception: Column 'tmp1.total_sales' is not under aggregate function and not in GROUP BY keys. In query W
+clickhouse sf1000 fuzz p0 23 q61 4.70s 1 
+clickhouse sf1000 fuzz p0 23 q62 0.98s 100 
+clickhouse sf1000 fuzz p0 23 q63 1.81s 100 
+clickhouse sf1000 fuzz p0 23 q64 1.09s 5894 
+clickhouse sf1000 fuzz p0 23 q65 5.24s 100 
+clickhouse sf1000 fuzz p0 23 q66 2.39s 20 
+clickhouse sf1000 fuzz p0 23 q67 436.06s 100 
+clickhouse sf1000 fuzz p0 23 q68 4.55s 100 
+clickhouse sf1000 fuzz p0 23 q69 2.21s 100 
+clickhouse sf1000 fuzz p0 23 q70 3.86s 52 
+clickhouse sf1000 fuzz p0 23 q71 0.01s ERR Code: 215. DB::Exception: Column 'tmp.ext_price' is not under aggregate function and not in GROUP BY keys. In query SELE
+clickhouse sf1000 fuzz p0 23 q72 15.17s 100 
+clickhouse sf1000 fuzz p0 23 q73 2.89s 800 
+clickhouse sf1000 fuzz p0 23 q74 11.19s 100 
+clickhouse sf1000 fuzz p0 23 q75 0.03s ERR Code: 43. DB::Exception: Illegal type Variant(Decimal(9, 2), Float64) of argument for aggregate function sum: the altern
+clickhouse sf1000 fuzz p0 23 q76 3.45s 100 
+clickhouse sf1000 fuzz p0 23 q77 3.31s 100 
+clickhouse sf1000 fuzz p0 23 q78 21.81s 100 
+clickhouse sf1000 fuzz p0 23 q79 4.74s 100 
+clickhouse sf1000 fuzz p0 23 q80 5.47s 100 
+clickhouse sf1000 fuzz p0 23 q81 0.53s 100 
+clickhouse sf1000 fuzz p0 23 q82 0.15s 22 
+clickhouse sf1000 fuzz p0 23 q83 0.30s 100 
+clickhouse sf1000 fuzz p0 23 q84 0.19s 100 
+clickhouse sf1000 fuzz p0 23 q85 1.16s 64 
+clickhouse sf1000 fuzz p0 23 q86 0.42s 100 
+clickhouse sf1000 fuzz p0 23 q87 15.20s 1 
+clickhouse sf1000 fuzz p0 23 q88 14.06s 1 
+clickhouse sf1000 fuzz p0 23 q89 2.00s 100 
+clickhouse sf1000 fuzz p0 23 q90 0.87s 1 
+clickhouse sf1000 fuzz p0 23 q91 0.15s 42 
+clickhouse sf1000 fuzz p0 23 q92 0.07s 1 
+clickhouse sf1000 fuzz p0 23 q93 4.07s 100 
+clickhouse sf1000 fuzz p0 23 q94 1.22s 1 
+clickhouse sf1000 fuzz p0 23 q95 607.03s 1 
+clickhouse sf1000 fuzz p0 23 q96 1.67s 1 
+clickhouse sf1000 fuzz p0 23 q97 6.86s 1 
+clickhouse sf1000 fuzz p0 23 q98 1.14s 44738 
+clickhouse sf1000 fuzz p0 23 q99 1.71s 100 
+[2026-11-26T08:49:14Z] done clickhouse sf1000 m8gd16

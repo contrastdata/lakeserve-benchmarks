@@ -1,0 +1,4 @@
+{"engine": "lakeserve", "config": "chk-w4", "sf": 1000, "seed": "23", "q": "q18", "pass": 0, "phase": "check", "version": "main13-ca6462de", "ts": 1795683576.7741718, "s": 1.6544, "rows": 100, "digest": "97ce5d7dd25020fa"}
+{"engine": "lakeserve", "config": "chk-w4", "sf": 1000, "seed": "23", "q": "q65", "pass": 0, "phase": "check", "version": "main13-ca6462de", "ts": 1795683578.4295533, "s": 7.349, "rows": 100, "digest": "6d35afbdf70964c4"}
+{"engine": "lakeserve", "config": "chk-w4", "sf": 1000, "seed": "qual", "q": "q18", "pass": 0, "phase": "check", "version": "main13-ca6462de", "ts": 1795683585.7795866, "s": 1.2509, "rows": 100, "digest": "d94471ab160256ab"}
+{"engine": "lakeserve", "config": "chk-w4", "sf": 1000, "seed": "qual", "q": "q65", "pass": 0, "phase": "check", "version": "main13-ca6462de", "ts": 1795683587.031429, "s": 6.7129, "rows": 100, "digest": "6a6949425a72ea62"}

@@ -1,0 +1,19 @@
+[2026-11-26T08:59:35Z] tie check on main13, 4 workers
+all 5 nodes run fix1 (a94baa283d5a4f7b1af830d811c17e13e4a24382b0ae75d8e654d42c98c57bae)
+[2026-11-26T09:00:27Z] rung sf1000 fix1-w4 start (4 workers)
+[2026-11-26T10:03:24Z] rung sf1000 fix1-w4 done: 2 workers after
+[2026-11-26T10:03:24Z] MEMBERSHIP CHANGED during sf1000 fix1-w4
+[2026-11-26T10:03:28Z] ABORT fix1-w4 sf100: expected 4 workers, have 2
+all 9 nodes run fix1 (a94baa283d5a4f7b1af830d811c17e13e4a24382b0ae75d8e654d42c98c57bae)
+[2026-11-26T10:05:57Z] rung sf1000 fix1-w8 start (8 workers)
+[2026-11-26T10:36:41Z] rung sf1000 fix1-w8 done: 8 workers after
+all 9 nodes run fix1 (a94baa283d5a4f7b1af830d811c17e13e4a24382b0ae75d8e654d42c98c57bae)
+[2026-11-26T10:37:01Z] rung sf100 fix1-w8 start (8 workers)
+[2026-11-26T10:43:26Z] rung sf100 fix1-w8 done: 8 workers after
+all 17 nodes run fix1 (a94baa283d5a4f7b1af830d811c17e13e4a24382b0ae75d8e654d42c98c57bae)
+[2026-11-26T10:46:16Z] rung sf1000 fix1-w16 start (16 workers)
+[2026-11-26T11:06:31Z] rung sf1000 fix1-w16 done: 16 workers after
+all 17 nodes run fix1 (a94baa283d5a4f7b1af830d811c17e13e4a24382b0ae75d8e654d42c98c57bae)
+[2026-11-26T11:06:58Z] rung sf100 fix1-w16 start (16 workers)
+[2026-11-26T11:12:14Z] rung sf100 fix1-w16 done: 16 workers after
+[2026-11-26T11:12:14Z] FIXLADDER-DONE

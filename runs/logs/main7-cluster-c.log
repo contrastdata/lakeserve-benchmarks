@@ -1,0 +1,15 @@
+[2026-11-25T02:13:46Z INFO lakeserve::coordinator] admission: AdmissionOptions { max_running: 32, max_queued: 1000, wait: Adaptive { min: 1s, max: 300s } }
+[2026-11-25T02:13:46Z INFO lakeserve::spill] 271 spill directories of an earlier version are left in /mnt/flowbuild/agents/capy-jacob/cache/spill: remove them once no server of that version runs on this host
+[2026-11-25T02:13:46Z INFO lakeserve::node] memory: 18678 MiB for queries (5603 MiB per query) and 296 MiB of room for decoded metadata, which holds up to 1185 MiB of Iceberg manifests, 296 MiB of Iceberg position deletes and 296 MiB of Parquet footers; up to 4743 MiB of decompressed Parquet pages; 1185 MiB of reusable artifacts; 4743 MiB for what reads hold at once; block cache Some(("/mnt/flowbuild/agents/capy-jacob/cache/subresult-clusterA-c", 6144, 65536)) (path, MiB, open files); spilling at most 16099 MiB to ["/mnt/flowbuild/agents/capy-jacob/cache/spill/lakeserve-4026008-18eb27f8e216495c-0"]
+[2026-11-25T02:13:46Z INFO lakeserve::governor] memory governor: budget 18975 MiB, hard limit 110689 MiB, room for decoded metadata 296 MiB
+[2026-11-25T02:13:46Z INFO lakeserve::coordinator] Spark Connect endpoint listening on 127.0.0.1:15321
+[2026-11-25T02:13:46Z INFO lakeserve::coordinator] mesh listening on 127.0.0.1:15331
+[2026-11-25T02:13:46Z INFO lakeserve_mesh::membership] mesh worker at 127.0.0.1:60168 left: mesh I/O error: bytes remaining on stream
+[2026-11-25T02:13:46Z INFO lakeserve_mesh::membership] mesh worker w2 registered (membership version 2)
+[2026-11-25T02:13:46Z INFO lakeserve_mesh::membership] mesh worker w1 registered (membership version 1)
+[2026-11-25T02:14:08Z INFO sail_session::session_manager::actor::handler] created session 157c43c7-9723-4669-b018-adc75aa793cc
+[2026-11-25T02:36:43Z INFO lakeserve::node] shutting down
+[2026-11-25T02:36:43Z INFO lakeserve_mesh::membership] mesh worker at 127.0.0.1:60182 left: mesh connection closed
+[2026-11-25T02:36:43Z INFO lakeserve_mesh::membership] mesh worker at 127.0.0.1:60184 left: mesh connection closed
+[2026-11-25T02:36:43Z WARN sail_common::actor] aborting 1 task(s) for SessionManagerActor
+[2026-11-25T02:36:43Z INFO lakeserve::node] cleanups of failed writes done in 301.323933ms
