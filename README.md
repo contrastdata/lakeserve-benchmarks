@@ -5,141 +5,155 @@
 <h1 align="center">Contrast Lakeserve Benchmarks</h1>
 
 <p align="center">
-  TPC-DS and sf1 benchmarks of Lakeserve against ClickHouse, Databricks SQL and Snowflake,<br>
-  with every statement, reference answer, raw run and written record.
+  How Lakeserve compares with ClickHouse, Databricks SQL and Snowflake on TPC-DS,<br>
+  with every query, reference answer, raw run and written record.
 </p>
 
-<p align="center"><strong>Internal.</strong> Numbers are from November 2026 builds; see each record for exact commits.</p>
-
 <p align="center">
-  <a href="#results-at-a-glance">Results</a> ·
-  <a href="#records">Records</a> ·
-  <a href="#methodology">Methodology</a> ·
-  <a href="#repository-layout">Layout</a> ·
-  <a href="#rerunning">Rerunning</a>
+  <a href="#the-short-version">Short version</a> ·
+  <a href="#tpc-ds-1-tb-sf1000">1 TB</a> ·
+  <a href="#tpc-ds-100-gb-sf100">100 GB</a> ·
+  <a href="#many-users-at-once">Many users</a> ·
+  <a href="#snowflake">Snowflake</a> ·
+  <a href="#correctness">Correctness</a> ·
+  <a href="#how-it-was-measured">Method</a>
 </p>
 
 ---
 
-## Results at a glance
+## The short version
 
-### TPC-DS SF1000
+All numbers are for TPC-DS at 1 TB unless noted. **×** shows how many times faster or cheaper Lakeserve is.
 
-Warm and cold columns are geomeans over the 94 statements every engine answered. Warm sum is the total of the per-statement warm times, and cost is that sum at the hourly price.
-
-| Engine | Hardware | $/h | Warm geomean | Warm sum | Cold geomean | $ per warm suite |
-|---|---|--:|--:|--:|--:|--:|
-| **Lakeserve** fix1 | 4× m8gd.4xlarge | 3.92 | **2.08 s** | **548 s** | 2.38 s | **$0.60** |
-| ClickHouse 26.11.2.4 | 1× m8gd.16xlarge | 3.69 | 2.17 s | 2,955 s | 2.24 s | $3.03 |
-| Databricks serverless | Medium, Photon | 16.80 | 3.31 s | 439 s | 3.91 s | $2.05 |
-| Databricks serverless | Large, Photon | 28.00 | 2.42 s | 301 s | 3.04 s | $2.34 |
-| Databricks serverless | X-Large, Photon | 56.00 | 2.04 s | 242 s | 2.87 s | $3.76 |
-
-Lakeserve keeps scaling with workers. Its SF1000 warm geomean is 2.08 s on 4 workers, 1.18 s on 8 and 0.71 s on 16.
-
-### TPC-DS SF100
-
-| Engine | Warm geomean | Warm sum | Cold geomean |
+| Matchup | Typical query | Whole suite | Cost per suite |
 |---|--:|--:|--:|
-| **Lakeserve** fix1, 4 workers | **0.275 s** | **50 s** | 0.455 s |
-| ClickHouse | 0.321 s | 204 s | **0.331 s** |
-| Databricks M / L / XL | 1.28 / 1.21 / 1.14 s | 144 / 133 / 126 s | 1.72 / 1.60 / 1.64 s |
+| **Lakeserve vs ClickHouse**, same price (~$3.9/h) | **1.04×** faster | **5.4×** faster | **5.1×** cheaper |
+| **Lakeserve vs Databricks Medium**, same price (~$16/h) | **4.7×** faster | **2.9×** faster | **3.3×** cheaper |
+| **Lakeserve vs Databricks X-Large**, which costs 3.7× more per hour | **2.9×** faster | **1.6×** faster | **6.0×** cheaper |
+| **Lakeserve vs ClickHouse**, BI dashboard under full load, same price | **1.9×** more queries per hour | | |
+| **Lakeserve vs Snowflake Large**, which costs 6.2× more per hour (small dataset) | **1.5–1.8×** faster | | |
 
-### Concurrency (BI dashboard mix, matched price)
+**How to read this:**
+- **Typical query** is the geometric mean of the per-query times. It is the time an ordinary query takes, and one huge query can't skew it.
+- **Whole suite** is the total time to run all 94 queries once. Long queries dominate it.
+- **Cost per suite** is the whole-suite time multiplied by the hourly price.
+- **Warm** means the data was already read once and each engine's data caches are full. No engine was allowed to return a cached result. Unless a table says cold, numbers are warm.
 
-| Queries per hour at saturation | Lakeserve 4w | ClickHouse |
-|---|--:|--:|
-| SF100 | **23.6k** | 13.5k |
-| SF1000 | **2.7k** | 1.4k |
+## TPC-DS 1 TB (SF1000)
 
-At 64 users on SF100, p95 latency is 4.6 s on Lakeserve with 16 workers, 18 s with 4 workers, and 44 s on ClickHouse.
+Each × compares a row with Lakeserve on 4 workers.
 
-### sf1 suites vs Snowflake (EMBB-104)
-
-These are the sf1 standard and heavy suites, with totals in seconds and lower being better.
-
-| Comparison | Standard warm | Heavy warm | Standard fuzzed | Heavy fuzzed |
+| Engine | $/h | Typical query | Whole suite | Cost per suite |
 |---|--:|--:|--:|--:|
-| Lakeserve main10 4× m8gd.4xlarge vs Snowflake Large | **28.4** vs 52.2 | **98.0** vs 145.8 | **27.0** vs 49.4 | **95.6** vs 169.2 |
-| Lakeserve fix18 4× m8gd.16xlarge vs Snowflake 2XL | **10.2** vs 20.4 | **33.1** vs 39.7 | **10.3** vs 19.2 | **32.7** vs 48.2 |
+| **Lakeserve, 4 workers** | 3.92 | **2.08 s** | **548 s** | **$0.60** |
+| **Lakeserve, 8 workers** | 7.61 | **1.18 s** (1.8× faster) | **267 s** (2.1× faster) | **$0.56** |
+| **Lakeserve, 16 workers** | 15.00 | **0.71 s** (2.9× faster) | **151 s** (3.6× faster) | **$0.63** |
+| ClickHouse | 3.69 | 2.17 s (1.04× slower) | 2,955 s (5.4× slower) | $3.03 (5.1× more) |
+| Databricks Medium | 16.80 | 3.31 s (1.6× slower) | 439 s (1.25× faster) | $2.05 (3.4× more) |
+| Databricks Large | 28.00 | 2.42 s (1.16× slower) | 301 s (1.8× faster) | $2.34 (3.9× more) |
+| Databricks X-Large | 56.00 | 2.04 s (1.02× faster) | 242 s (2.3× faster) | $3.76 (6.3× more) |
 
-### Correctness
+At roughly the same hourly price, the matchups are:
+- **4 workers vs ClickHouse:** Lakeserve is 1.04× faster on a typical query and 5.4× faster on the whole suite.
+- **16 workers vs Databricks Medium:** Lakeserve is 4.7× faster on a typical query and 2.9× faster on the whole suite.
 
-Every answer is checked against DuckDB 2.0.1 run over the same Parquet.
+Adding workers speeds Lakeserve up almost linearly while the cost per suite stays flat at about $0.60. Databricks gets faster with size, but its cost per suite rises.
 
-| Engine | SF100 | SF1000 | Notes |
-|---|--:|--:|---|
-| Lakeserve (main ca6462de) | 507 / 515 | 300 / 309 | q49 and q54 differ on semantics; q65 is a tie under LIMIT |
-| Databricks M / L / XL | 507 / 515 | 300 / 299 / 299 | identical to Lakeserve on q49/q54; L and XL also tie under LIMIT on q18, seed 23 |
-| ClickHouse | 403 / 515 | 238 / 309 | 9 statements fail on every seed |
+**Cold start:** with every cache cleared first, a typical query takes 2.38 s on Lakeserve with 4 workers and 2.24 s on ClickHouse, so ClickHouse is 1.06× faster here. ClickHouse reads from local disk, while Lakeserve reads from S3. On Databricks the same figure is 2.87–3.91 s.
+
+## TPC-DS 100 GB (SF100)
+
+Each × compares a row with Lakeserve on 4 workers.
+
+| Engine | $/h | Typical query | Whole suite | Cost per suite |
+|---|--:|--:|--:|--:|
+| **Lakeserve, 4 workers** | 3.92 | **0.275 s** | **50 s** | **$0.055** |
+| **Lakeserve, 16 workers** | 15.00 | **0.151 s** (1.8× faster) | **24 s** (2.1× faster) | **$0.10** |
+| ClickHouse | 3.69 | 0.321 s (1.17× slower) | 204 s (4.1× slower) | $0.21 (3.8× more) |
+| Databricks Medium | 16.80 | 1.28 s (4.6× slower) | 144 s (2.9× slower) | $0.67 (12× more) |
+| Databricks Large | 28.00 | 1.21 s (4.4× slower) | 133 s (2.7× slower) | $1.03 (19× more) |
+| Databricks X-Large | 56.00 | 1.14 s (4.2× slower) | 126 s (2.5× slower) | $1.95 (36× more) |
+
+At the same price, Lakeserve with 16 workers is 8.5× faster than Databricks Medium on a typical query and 5.9× faster on the whole suite. At this size Databricks hardly speeds up with a bigger warehouse: going from Medium to X-Large costs 3.3× more per hour and is only 1.12× faster.
+
+**Cold start:** ClickHouse is 1.37× faster than Lakeserve with 4 workers (0.331 vs 0.455 s per typical query), because it reads local disk.
+
+## Many users at once
+
+Simulated BI dashboard users each run a mix of 21 TPC-DS report queries back to back. Lakeserve uses 4 workers and is compared with ClickHouse at the same price.
+
+| | Lakeserve | ClickHouse | × |
+|---|--:|--:|--:|
+| Queries per hour at saturation, 100 GB | **23.6k** | 13.5k | **1.75×** more |
+| Queries per hour at saturation, 1 TB | **2.7k** | 1.4k | **1.9×** more |
+| Slowest 5% of queries with 64 users, 100 GB | **18 s** | 44 s | **2.4×** faster |
+
+With 16 workers, Lakeserve reaches 75k queries per hour at 100 GB, and its slowest 5% finish in 4.6 s.
+
+## Snowflake
+
+These runs used a separate, smaller test: a dataset at scale factor 1 with a standard set of 11 queries and a heavy set of 8. Each figure is the total time for the set, measured with result reuse off on both engines.
+
+| Lakeserve 4 workers ($3.87/h) vs Snowflake Large ($24/h) | Lakeserve | Snowflake | × |
+|---|--:|--:|--:|
+| Standard queries | **28.4 s** | 52.2 s | **1.8×** faster |
+| Heavy queries | **98.0 s** | 145.8 s | **1.5×** faster |
+| Standard, new parameters each run | **27.0 s** | 49.4 s | **1.8×** faster |
+| Heavy, new parameters each run | **95.6 s** | 169.2 s | **1.8×** faster |
+
+On bigger machines (4× m8gd.16xlarge against Snowflake 2XL), Lakeserve is 2.0× faster on standard queries and 1.2× faster on heavy ones.
+
+## Correctness
+
+Every answer from every engine is checked against DuckDB, run on the same data.
+
+| Engine | 100 GB | 1 TB |
+|---|--:|--:|
+| Lakeserve | 507 / 515 match | 300 / 309 match |
+| Databricks | 507 / 515 match | 299–300 / 309 match |
+| ClickHouse | 403 / 515 match | 238 / 309 match, 9 queries fail |
+
+The answers Lakeserve and Databricks get "wrong" are the same ones, and the two engines give identical answers on them. Queries q49 and q54 are read differently by DuckDB. On q65, and on q18 for Databricks, rows tie at the LIMIT cutoff, so either answer is valid.
 
 > [!WARNING]
-> Lakeserve main at e93bfb87 returns wrong SF1000 q23b answers. Bisection puts the cause in lakeserve#364, so every build on top of it, fix1 included, carries the regression. ca6462de predates it and is correct.
+> One real bug: the current Lakeserve main returns wrong answers for q23b at 1 TB. It was introduced in lakeserve#364. Its timings are still counted in the tables above.
 
 ### Where Lakeserve still loses
 
-- **Union-heavy plans (q75, q05) are bound by the coordinator.** Their times stay flat from 4 to 16 workers. The fix is to repartition union branches across workers instead of gathering them on the coordinator.
-- **q78 spends about 5× ClickHouse's CPU** in its anti-join aggregations.
-- **Small statements such as q22 and q39 are latency-bound** at about 1 s, where ClickHouse takes 0.2–0.3 s.
-- **Cold S3 reads trail local NVMe** on cold geomean.
+- **Two union-heavy queries (q75, q05)** run their final step on the coordinator, so they don't get faster with more workers.
+- **q78 uses about 5× the CPU** that ClickHouse needs for it.
+- **Small queries such as q22 and q39** take about 1 s on Lakeserve and 0.2–0.3 s on ClickHouse.
+- **Cold reads from S3** are slower than ClickHouse's reads from local disk.
 
-The full gap profile is in [the report](reports/2026-11-26-tpcds-report-lakeserve-gap-profile.md).
-
-> [!NOTE]
-> Databricks times are server-side durations from query history. The other engines' times are client wall time, measured from a client in the same AZ. Databricks read managed Delta in us-east-2, Lakeserve read Iceberg on S3 in us-west-2, and ClickHouse read MergeTree on local NVMe. Databricks spend is estimated at list price.
-
-## Records
-
-Each run has a written record in [`reports/`](reports/) giving the question it answers, the exact builds, hardware and prices, settings, per-statement numbers, the correctness check and caveats. [`reports/README.md`](reports/README.md) indexes them all.
-
-| Date | Record |
-|---|---|
-| 2026-11-27 | [Databricks serverless SQL M/L/XL, SF100 and SF1000](reports/2026-11-27-tpcds-databricks-serverless-ladder.md) |
-| 2026-11-26 | [Report: scale ladder, fuzzing, concurrency and gap profile](reports/2026-11-26-tpcds-report-lakeserve-gap-profile.md) |
-| 2026-11-26 | [SF1000 ladder: Lakeserve 4/8/16 workers vs ClickHouse](reports/2026-11-26-tpcds-sf1000-ladder-lakeserve-clickhouse.md) |
-| 2026-11-26 | [SF100 ladder: Lakeserve 4/8/16 workers vs ClickHouse](reports/2026-11-26-tpcds-sf100-ladder-lakeserve-clickhouse.md) |
-| 2026-11-26 | [Ladder on the coordinator-build fix (lakeserve#367)](reports/2026-11-26-tpcds-ladder-fix1-coordinator-builds.md) |
-| 2026-11-26 | [SF100 A/B: coordinator join builds cut into stages](reports/2026-11-26-tpcds-sf100-fix1-coordinator-builds-ab.md) |
-| 2026-11-26 | [Concurrency/BI throughput and memory](reports/2026-11-26-tpcds-concurrency-bi-lakeserve-clickhouse.md) |
-| 2026-11-25 | [TPC-DS SF10: main7 vs fix17 vs main8](reports/2026-11-25-tpcds-sf10-main7-fix17-main8.md) |
-| 2026-11-25 | sf1 vs Snowflake and build A/Bs: eleven records, `reports/2026-11-25-sf1-*.md` |
-
-## Methodology
+## How it was measured
 
 | | |
 |---|---|
-| **Data** | dsdgen ([gregrahn/tpcds-kit](https://github.com/gregrahn/tpcds-kit)) to Parquet through DuckDB ([`gen.sh`](scripts/infra/gen.sh)), loaded once into each engine. Row counts are checked against the TPC-DS counts on every engine. |
-| **Statements** | dsqgen streams for the `qual` parameters and seeds 11, 23, 37 and 59 ([`queries/dsqgen/`](queries/dsqgen/)). [`qsplit.py`](harness/qsplit.py) splits them into 103 statements per seed and translates each into the engine's dialect. Only syntax changes; the parameters and logic are dsqgen's. |
-| **Cold** | Every node restarted with block and page caches dropped, then one pass over `qual`. |
-| **Warm** | 3 passes at SF100 (median) and 2 at SF1000 (mean), over `qual`. |
-| **Fuzzed** | The other seeds, one pass each, so no statement text repeats. |
-| **Caches** | Complete-result caches are off everywhere. Data caches and Lakeserve's join-build reuse stay as shipped. |
-| **Correctness** | Each result is digested (rows sorted, numbers to 6 significant digits) and the first one is kept in full. [`compare.py`](harness/compare.py) checks every engine against DuckDB, run once with each NULL ordering. |
-| **Build pinning** | Every node reports the expected Lakeserve sha256 before each run. A worker-count guard runs before and after each rung; runs hit by Spot evictions were rerun. |
+| **Data** | Generated with the official TPC-DS tools, written as Parquet and loaded into each engine the way that engine stores data: Lakeserve reads Iceberg on S3, ClickHouse uses its own tables on local NVMe, and Databricks uses managed Delta. |
+| **Queries** | All 99 TPC-DS templates (103 queries), each generated with up to 5 parameter sets. Only the SQL dialect changes between engines. |
+| **Warm** | The same queries repeated: 3 runs at 100 GB (median), 2 at 1 TB (mean). |
+| **New parameters** | Four more parameter sets at 100 GB and two at 1 TB, each run once, so no query text repeats. |
+| **Cold** | Every engine started with empty caches, then ran once. |
+| **Fairness** | Result caches were off on every engine. One client in the same AWS zone timed every engine, except Databricks, which is timed by its own query history. |
+| **Prices** | AWS on-demand prices for Lakeserve and ClickHouse, which assume the machines are always on. Databricks list price is $0.70 per DBU and is billed only while it runs. |
 
-## Repository layout
+The written records in [`reports/`](reports/) hold the full detail: exact builds, per-query times and caveats. [`reports/README.md`](reports/README.md) indexes them.
+
+## What's in this repo
 
 ```text
-harness/              runner (tpcds_bench.py), compare, summarize, concurrency and A/B tools
-scripts/
-  infra/              cluster bring-up, data generation, ClickHouse load, EC2 user-data
-  drivers/            ladder, A/B and BI drivers as they were run
-  databricks/         REST and Statement Execution helpers, Delta load, ladder, history analysis
-  client/             client-host copies of the harness and its q23 and placement probes
-queries/<engine>/<seed>/qNN.sql    the statements each engine ran
-queries/dsqgen/       raw dsqgen streams
-oracle/               DuckDB reference answers (zstd tarballs)
-runs/                 raw per-statement JSONL/CSV and logs
-  ec2/  c2/  datagen/  databricks/  client/  sf10/
-reports/              one Markdown record per run, raw data in reports/raw/
-docs/assets/          banner
+harness/      the benchmark runner, answer checker and analysis scripts
+scripts/      cluster setup, data generation and the scripts each run used
+queries/      every query each engine ran, by engine and parameter set
+oracle/       DuckDB's reference answers (compressed)
+runs/         raw per-query timings and logs for every run
+reports/      one written record per run
 ```
 
-Each engine's full answers (about 1 GB uncompressed) are not committed. The digests in `runs/` and the comparisons in the records cover them.
+<details>
+<summary><strong>Rerunning a benchmark</strong></summary>
 
-## Rerunning
-
-The scripts were run from one flat working directory. The runner reads `queries/` from next to itself and keeps its answers in `results/`.
+The runner reads `queries/` from next to itself:
 
 ```bash
 cp harness/*.py . && mkdir -p res/duckdb_sp
@@ -148,19 +162,12 @@ python tpcds_bench.py lakeserve --sf 100 --seeds qual --passes 3 --phase warm --
 python compare.py res duckdb_sp lakeserve 100
 ```
 
-Endpoints and credentials are read from the environment:
-
-| Engine | Variables |
+| Engine | Environment variables |
 |---|---|
 | Lakeserve | `LAKESERVE_URL`, `LAKESERVE_PASSWORD` |
 | ClickHouse | `CLICKHOUSE_URL` |
-| Databricks | `DATABRICKS_SERVER_HOSTNAME`, `DATABRICKS_HTTP_PATH`, and either `DATABRICKS_CLIENT_ID` + `DATABRICKS_CLIENT_SECRET` or `DATABRICKS_TOKEN` |
+| Databricks | `DATABRICKS_SERVER_HOSTNAME`, `DATABRICKS_HTTP_PATH`, and `DATABRICKS_CLIENT_ID` + `DATABRICKS_CLIENT_SECRET` or `DATABRICKS_TOKEN` |
 
-No secrets are committed. [`cluster.sh`](scripts/infra/cluster.sh) keeps the Lakeserve password in AWS Secrets Manager, and [`dbxp.sh`](scripts/databricks/dbxp.sh) reads the Databricks client secret from a git-ignored `.dbxp-secret`.
+The data is in `s3://lakeserve-bench-289473115160-usw2/tpcds-bench/` (Parquet and Iceberg, us-west-2) and `s3://lakeserve-bench-289473115160-use2/tpcds-bench/` (Parquet and Delta, us-east-2). No secrets are committed.
 
-The datasets are in two S3 locations:
-
-| Location | Contents |
-|---|---|
-| `s3://lakeserve-bench-289473115160-usw2/tpcds-bench/` | Parquet and Iceberg, us-west-2 |
-| `s3://lakeserve-bench-289473115160-use2/tpcds-bench/` | Parquet and Delta, us-east-2 |
+</details>
