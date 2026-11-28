@@ -1,0 +1,134 @@
+[2026-11-28T04:25:04Z] start clickhouse sf1000 iceberg cold,warm,fuzz
+Warning: The unit file, source configuration file or drop-ins of clickhouse-server.service changed on disk. Run 'systemctl daemon-reload' to reload units.
+Warning: The unit file, source configuration file or drop-ins of clickhouse-server.service changed on disk. Run 'systemctl daemon-reload' to reload units.
+[2026-11-28T04:40:00Z] reset done
+clickhouse sf1000 cold p0 qual q01 3.49s 100 
+clickhouse sf1000 cold p0 qual q02 6.41s 2513 
+clickhouse sf1000 cold p0 qual q03 8.97s 100 
+clickhouse sf1000 cold p0 qual q04 29.51s 100 
+clickhouse sf1000 cold p0 qual q05 148.25s 100 
+clickhouse sf1000 cold p0 qual q06 1.89s 52 
+clickhouse sf1000 cold p0 qual q07 9.40s 100 
+clickhouse sf1000 cold p0 qual q08 1.54s 10 
+clickhouse sf1000 cold p0 qual q09 9.82s 1 
+clickhouse sf1000 cold p0 qual q10 2.33s 100 
+clickhouse sf1000 cold p0 qual q11 11.12s 100 
+clickhouse sf1000 cold p0 qual q12 0.42s 100 
+clickhouse sf1000 cold p0 qual q13 3.40s 1 
+clickhouse sf1000 cold p0 qual q14a 0.03s ERR Code: 206. DB::Exception: JOIN , ... no alias for subquery or table function (SELECT iss.i_brand_id AS brand_id, iss.i_c
+clickhouse sf1000 cold p0 qual q14b 900.04s ERR Code: 159. DB::Exception: Timeout exceeded: elapsed 900002.984 ms, maximum: 900000.000 ms. (TIMEOUT_EXCEEDED) (version 2
+clickhouse sf1000 cold p0 qual q15 1.22s 100 
+clickhouse sf1000 cold p0 qual q16 2.07s 1 
+clickhouse sf1000 cold p0 qual q17 5.59s 100 
+clickhouse sf1000 cold p0 qual q18 10.83s 100 
+clickhouse sf1000 cold p0 qual q19 2.08s 100 
+clickhouse sf1000 cold p0 qual q20 0.17s 100 
+clickhouse sf1000 cold p0 qual q21 1.40s 100 
+clickhouse sf1000 cold p0 qual q22 1.08s 100 
+clickhouse sf1000 cold p0 qual q23a 30.52s 1 
+clickhouse sf1000 cold p0 qual q23b 30.16s 100 
+clickhouse sf1000 cold p0 qual q24a 6.08s 14 
+clickhouse sf1000 cold p0 qual q24b 5.61s 16 
+clickhouse sf1000 cold p0 qual q25 3.48s 100 
+clickhouse sf1000 cold p0 qual q26 1.12s 100 
+clickhouse sf1000 cold p0 qual q27 3.71s 100 
+clickhouse sf1000 cold p0 qual q28 9.33s 1 
+clickhouse sf1000 cold p0 qual q29 317.25s 100 
+clickhouse sf1000 cold p0 qual q30 2.19s 100 
+clickhouse sf1000 cold p0 qual q31 5.14s 251 
+clickhouse sf1000 cold p0 qual q32 0.95s 1 
+clickhouse sf1000 cold p0 qual q33 0.03s ERR Code: 215. DB::Exception: Column 'tmp1.total_sales' is not under aggregate function and not in GROUP BY keys. In query W
+clickhouse sf1000 cold p0 qual q34 1.39s 142659 
+clickhouse sf1000 cold p0 qual q35 2.03s 100 
+clickhouse sf1000 cold p0 qual q36 2.51s 100 
+clickhouse sf1000 cold p0 qual q37 0.42s 6 
+clickhouse sf1000 cold p0 qual q38 14.22s 1 
+clickhouse sf1000 cold p0 qual q39a 0.54s 10009 
+clickhouse sf1000 cold p0 qual q39b 0.19s 233 
+clickhouse sf1000 cold p0 qual q40 1.73s 100 
+clickhouse sf1000 cold p0 qual q41 0.04s 91 
+clickhouse sf1000 cold p0 qual q42 1.36s 13 
+clickhouse sf1000 cold p0 qual q43 1.46s 100 
+clickhouse sf1000 cold p0 qual q44 2.64s 10 
+clickhouse sf1000 cold p0 qual q45 0.45s 100 
+clickhouse sf1000 cold p0 qual q46 2.10s 100 
+clickhouse sf1000 cold p0 qual q47 0.03s ERR Code: 47. DB::Exception: Unknown expression or function identifier `d_year`. In scope WITH v1 AS (SELECT i_category, i_b
+clickhouse sf1000 cold p0 qual q48 3.52s 1 
+clickhouse sf1000 cold p0 qual q49 7.46s 100 
+clickhouse sf1000 cold p0 qual q50 928.33s ERR Code: 159. DB::Exception: Timeout exceeded: elapsed 926237.413 ms, maximum: 900000.000 ms. (TIMEOUT_EXCEEDED) (version 2
+clickhouse sf1000 cold p0 qual q51 4.81s 100 
+clickhouse sf1000 cold p0 qual q52 1.40s 100 
+clickhouse sf1000 cold p0 qual q53 1.93s 100 
+clickhouse sf1000 cold p0 qual q54 1.74s 100 
+clickhouse sf1000 cold p0 qual q55 1.12s 100 
+clickhouse sf1000 cold p0 qual q56 0.02s ERR Code: 215. DB::Exception: Column 'tmp1.total_sales' is not under aggregate function and not in GROUP BY keys. In query W
+clickhouse sf1000 cold p0 qual q57 0.03s ERR Code: 47. DB::Exception: Unknown expression or function identifier `d_year`. In scope WITH v1 AS (SELECT i_category, i_b
+clickhouse sf1000 cold p0 qual q58 0.02s ERR Code: 207. DB::Exception: JOIN , ... ambiguous identifier 'item_id'. In scope WITH ss_items AS (SELECT i_item_id AS item
+clickhouse sf1000 cold p0 qual q59 3.88s 100 
+clickhouse sf1000 cold p0 qual q60 0.03s ERR Code: 215. DB::Exception: Column 'tmp1.total_sales' is not under aggregate function and not in GROUP BY keys. In query W
+clickhouse sf1000 cold p0 qual q61 3.69s 1 
+clickhouse sf1000 cold p0 qual q62 1.10s 100 
+clickhouse sf1000 cold p0 qual q63 1.87s 100 
+clickhouse sf1000 cold p0 qual q64 9.07s 3024 
+clickhouse sf1000 cold p0 qual q65 4.86s 100 
+clickhouse sf1000 cold p0 qual q66 4.65s 20 
+clickhouse sf1000 cold p0 qual q67 443.25s 100 
+clickhouse sf1000 cold p0 qual q68 2.86s 100 
+clickhouse sf1000 cold p0 qual q69 2.02s 100 
+clickhouse sf1000 cold p0 qual q70 2.98s 52 
+clickhouse sf1000 cold p0 qual q71 0.06s ERR Code: 215. DB::Exception: Column 'tmp.ext_price' is not under aggregate function and not in GROUP BY keys. In query SELE
+clickhouse sf1000 cold p0 qual q72 100.41s 100 
+clickhouse sf1000 cold p0 qual q73 1.20s 543 
+clickhouse sf1000 cold p0 qual q74 7.57s 100 
+clickhouse sf1000 cold p0 qual q75 0.16s ERR Code: 43. DB::Exception: Illegal type Variant(Decimal(9, 2), Float64) of argument for aggregate function sum: the altern
+clickhouse sf1000 cold p0 qual q76 2.50s 100 
+clickhouse sf1000 cold p0 qual q77 2.57s 100 
+clickhouse sf1000 cold p0 qual q78 20.33s 100 
+clickhouse sf1000 cold p0 qual q79 1.96s 100 
+clickhouse sf1000 cold p0 qual q80 6.08s 100 
+clickhouse sf1000 cold p0 qual q81 1.69s 100 
+clickhouse sf1000 cold p0 qual q82 0.93s 25 
+clickhouse sf1000 cold p0 qual q83 0.47s 100 
+clickhouse sf1000 cold p0 qual q84 2.04s 100 
+clickhouse sf1000 cold p0 qual q85 1.88s 64 
+clickhouse sf1000 cold p0 qual q86 0.60s 100 
+clickhouse sf1000 cold p0 qual q87 14.24s 1 
+clickhouse sf1000 cold p0 qual q88 6.94s 1 
+clickhouse sf1000 cold p0 qual q89 2.33s 100 
+clickhouse sf1000 cold p0 qual q90 0.58s 1 
+clickhouse sf1000 cold p0 qual q91 0.35s 42 
+clickhouse sf1000 cold p0 qual q92 0.67s 1 
+clickhouse sf1000 cold p0 qual q93 796.11s 100 
+clickhouse sf1000 cold p0 qual q94 2.48s 1 
+clickhouse sf1000 cold p0 qual q95 392.38s 1 
+clickhouse sf1000 cold p0 qual q96 0.94s 1 
+clickhouse sf1000 cold p0 qual q97 6.88s 1 
+clickhouse sf1000 cold p0 qual q98 1.39s 45016 
+clickhouse sf1000 cold p0 qual q99 1.08s 100 
+clickhouse sf1000 warm p0 qual q01 0.68s 100 
+clickhouse sf1000 warm p0 qual q02 1.53s 2513 
+clickhouse sf1000 warm p0 qual q03 0.95s 100 
+clickhouse sf1000 warm p0 qual q04 18.93s 100 
+clickhouse sf1000 warm p0 qual q05 149.20s 100 
+clickhouse sf1000 warm p0 qual q06 1.47s 52 
+clickhouse sf1000 warm p0 qual q07 3.41s 100 
+clickhouse sf1000 warm p0 qual q08 1.62s 10 
+clickhouse sf1000 warm p0 qual q09 10.05s 1 
+clickhouse sf1000 warm p0 qual q10 1.48s 100 
+clickhouse sf1000 warm p0 qual q11 11.23s 100 
+clickhouse sf1000 warm p0 qual q12 0.41s 100 
+clickhouse sf1000 warm p0 qual q13 3.42s 1 
+clickhouse sf1000 warm p0 qual q14a 0.02s ERR Code: 206. DB::Exception: JOIN , ... no alias for subquery or table function (SELECT iss.i_brand_id AS brand_id, iss.i_c
+clickhouse sf1000 warm p0 qual q14b 900.05s ERR Code: 159. DB::Exception: Timeout exceeded: elapsed 900007.450 ms, maximum: 900000.000 ms. (TIMEOUT_EXCEEDED) (version 2
+clickhouse sf1000 warm p0 qual q15 0.90s 100 
+clickhouse sf1000 warm p0 qual q16 0.42s 1 
+clickhouse sf1000 warm p0 qual q17 4.47s 100 
+clickhouse sf1000 warm p0 qual q18 7.30s 100 
+clickhouse sf1000 warm p0 qual q19 2.10s 100 
+clickhouse sf1000 warm p0 qual q20 0.20s 100 
+clickhouse sf1000 warm p0 qual q21 0.14s 100 
+clickhouse sf1000 warm p0 qual q22 0.80s 100 
+clickhouse sf1000 warm p0 qual q23a 50.39s 1 
+clickhouse sf1000 warm p0 qual q23b 31.99s 100 
+clickhouse sf1000 warm p0 qual q24a 5.73s 14 
+clickhouse sf1000 warm p0 qual q24b 5.74s 16 

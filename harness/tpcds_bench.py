@@ -91,7 +91,7 @@ class ClickHouse:
 
         self.c = httpx.Client(base_url=os.environ.get("CLICKHOUSE_URL", "http://127.0.0.1:8123"),
                               timeout=httpx.Timeout(a.timeout + 60, connect=10))
-        self.params = {"database": f"tpcds_sf{a.sf}", "default_format": "JSONCompact", "use_query_cache": "0",
+        self.params = {"database": os.environ.get("CH_DATABASE", f"tpcds_sf{a.sf}"), "default_format": "JSONCompact", "use_query_cache": "0",
                        "max_execution_time": str(a.timeout), "join_use_nulls": "1", "union_default_mode": "DISTINCT",
                        "aggregate_functions_null_for_empty": "1", "cast_keep_nullable": "1", "prefer_column_name_to_alias": "1"}
         self.version = self.sql("SELECT version()")[0][0]

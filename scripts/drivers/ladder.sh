@@ -19,7 +19,7 @@ reset() {
     for i in $(seq 1 60); do /opt/venv/bin/python tpcds_bench.py lakeserve --sf $SF --ping >/dev/null 2>&1 && break; sleep 5; done
     sleep 20
   elif [ $ENGINE = clickhouse ]; then
-    $S ubuntu@$CH_HOST 'sudo systemctl stop clickhouse-server; sync; echo 3 | sudo tee /proc/sys/vm/drop_caches >/dev/null; sudo systemctl start clickhouse-server'
+    $S ubuntu@$CH_HOST 'sudo systemctl stop clickhouse-server; sudo rm -rf /mnt/nvme/clickhouse-cache/* 2>/dev/null; sync; echo 3 | sudo tee /proc/sys/vm/drop_caches >/dev/null; sudo systemctl start clickhouse-server'
     until curl -fsS "$CLICKHOUSE_URL/ping" >/dev/null 2>&1; do sleep 2; done; sleep 5
   fi
 }
