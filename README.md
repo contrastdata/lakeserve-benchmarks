@@ -5,66 +5,180 @@
 <h1 align="center">Contrast Lakeserve Benchmarks</h1>
 
 <p align="center">
-  How Lakeserve compares with ClickHouse, Databricks SQL and Snowflake on TPC-DS,<br>
+  Lakeserve against ClickHouse, Databricks SQL, Snowflake and DuckDB,<br>
   with every query, reference answer, raw run and written record.
 </p>
 
 <p align="center">
-  <a href="#highlights">Highlights</a> ·
-  <a href="#same-data-on-s3">Same data on S3</a> ·
-  <a href="#tpc-ds-1-tb-sf1000">TPC-DS 1 TB</a> ·
-  <a href="#tpc-ds-100-gb-sf100">100 GB</a> ·
-  <a href="#many-users-at-once">Many users</a> ·
-  <a href="#snowflake">Snowflake</a> ·
+  <a href="#vs-clickhouse">ClickHouse</a> ·
+  <a href="#vs-databricks">Databricks</a> ·
+  <a href="#vs-snowflake">Snowflake</a> ·
+  <a href="#vs-duckdb">DuckDB</a> ·
   <a href="#correctness">Correctness</a> ·
   <a href="#how-it-was-measured">Method</a>
 </p>
 
 ---
 
-## Highlights
+## Scoreboard
 
-**×** shows how many times faster or cheaper Lakeserve is. Every figure comes from a recorded run in this repo, and the full tables below include the comparisons Lakeserve loses.
+| Platform | Best result | Benchmarks run |
+|---|---|---|
+| [**ClickHouse**](#vs-clickhouse) | **9× faster** on the whole TPC-DS 1 TB suite, same Iceberg data, same price | Dashboard queries · TPC-DS 100 GB and 1 TB, on Iceberg and on its own storage · many users |
+| [**Databricks**](#vs-databricks) | **8.5× faster** on a typical TPC-DS 100 GB query, same price | Dashboard queries · TPC-DS 100 GB and 1 TB, warehouse sizes M, L, XL |
+| [**Snowflake**](#vs-snowflake) | **1.8× faster** at 1/6 of the hourly price | Snowflake comparison suite (scale factor 1) |
+| [**DuckDB**](#vs-duckdb) | **2.3× faster** on the same Iceberg data | Dashboard queries |
 
-| | Result |
-|---|---|
-| **Same Iceberg data, same machine** | Lakeserve is **8.4× faster than ClickHouse** on a typical query and up to **20×** on a single one. Both read the same Iceberg table in S3 from one 4-vCPU AWS machine each. |
-| **TPC-DS 1 TB on the same Iceberg data** | With both engines reading the same Iceberg tables in S3 at the same price, Lakeserve finishes the whole suite **9× faster** than ClickHouse (9 min vs 82 min), is **1.6× faster** on a typical query and costs **8.5× less** per run. |
-| **vs Databricks, on its own loaded copy** | Lakeserve is **5.5× faster** than a Databricks Small warehouse on a typical query, on a machine that costs **1/36** as much per hour. |
-| **TPC-DS 100 GB vs Databricks** | At the same hourly price, Lakeserve is **8.5× faster** on a typical query and **5.9× faster** on the whole suite. |
-| **TPC-DS cost** | A full 100 GB run costs **12–36× less** on Lakeserve than on Databricks (Medium to X-Large). At 1 TB it costs **3.4–6.3× less**. |
-| **Big joins at 1 TB** | Against ClickHouse, q95 runs **435× faster** (1.4 s vs 609 s), q14b **53×** (28 s vs 25 min) and q67 **8.5×**. |
-| **TPC-DS 1 TB vs ClickHouse** | At the same price, Lakeserve finishes the whole suite **5.4× faster** (9 min vs 49 min) and **5.1× cheaper**. |
-| **TPC-DS 1 TB vs Databricks X-Large** | Databricks X-Large costs 3.7× more per hour, and Lakeserve is still **2.9× faster** on a typical query and **6.0× cheaper** per run. |
-| **Many users** | Lakeserve handles **1.9× the dashboard queries per hour** of ClickHouse at the same price, and its slowest 5% of queries finish **2.4× sooner**. |
-| **vs Snowflake** | Lakeserve is **1.5–1.8× faster** than a Snowflake Large warehouse, at **1/6** of the hourly price. |
-
-**How to read this:**
-- **Typical query** is the geometric mean of the per-query times. It's the time an ordinary query takes, and one huge query can't skew it.
+**How to read the numbers:**
+- **×** is how many times faster or cheaper Lakeserve is.
+- **Typical query** is the geometric mean of the per-query times, so one huge query can't skew it.
 - **Whole suite** is the total time to run every query once.
 - **Cost** is time multiplied by the hourly price.
-- **Warm** means the data has already been read once, so each engine's data caches are full. No engine was allowed to return a cached result. Numbers are warm unless a table says cold.
+- Times are warm (data already read once, caches full) unless marked cold. No engine was allowed to return a cached result.
 
-## Same data on S3
+---
 
-These comparisons give every engine the same Iceberg data in S3 that Lakeserve reads, with no loading step.
+## vs ClickHouse
 
-### TPC-DS on Iceberg: Lakeserve vs ClickHouse
+Every benchmark run against ClickHouse:
 
-ClickHouse 26.11 reads Lakeserve's Iceberg tables through `IcebergS3`, on one m8gd.16xlarge with a 2 TB NVMe cache. Lakeserve runs on 4 workers at about the same price. Each × shows how many times faster or cheaper Lakeserve is.
+| Benchmark | How ClickHouse read the data | Machines | Lakeserve result |
+|---|---|---|---|
+| Dashboard queries, 100M events | Same Iceberg table in S3 | One 4-vCPU machine each, $0.23/h | **8.4×** faster typical, **6.0×** faster total |
+| TPC-DS 1 TB | Same Iceberg tables in S3 | Lakeserve 4 workers ($3.92/h) vs one m8gd.16xlarge ($3.69/h) | **1.6×** faster typical, **9.0×** faster suite, **8.5×** cheaper |
+| TPC-DS 100 GB | Same Iceberg tables in S3 | Same as above | **1.65×** faster typical, **3.9×** faster suite, **3.7×** cheaper |
+| TPC-DS 1 TB | Its own MergeTree tables on local NVMe | Same as above | **1.04×** faster typical, **5.4×** faster suite, **5.1×** cheaper |
+| TPC-DS 100 GB | Its own MergeTree tables on local NVMe | Same as above | **1.17×** faster typical, **4.1×** faster suite, **3.8×** cheaper |
+| Many dashboard users, 100 GB and 1 TB | Its own MergeTree tables on local NVMe | Same as above | **1.75–1.9×** more queries per hour |
 
-| | 100 GB: Lakeserve | 100 GB: ClickHouse | 1 TB: Lakeserve | 1 TB: ClickHouse |
-|---|--:|--:|--:|--:|
-| Typical query, warm | **0.275 s** | 0.455 s (1.65×) | **2.08 s** | 3.26 s (1.6×) |
-| Whole suite, warm | **50 s** | 197 s (3.9×) | **548 s** | 4,936 s (9.0×) |
-| Typical query, cold | **0.455 s** | 0.642 s (1.4×) | **2.38 s** | 3.87 s (1.6×) |
-| Cost per suite | **$0.055** | $0.20 (3.7×) | **$0.60** | $5.06 (8.5×) |
+On the same Iceberg data, Lakeserve wins every measure, cold start included. On its own local storage, ClickHouse is about even on a typical query and faster from a cold start, but Lakeserve still finishes the whole suite 4–5× sooner.
 
-ClickHouse's answers, and the 9 queries it can't run, were the same as on its own storage. Reading Iceberg makes ClickHouse 1.4–1.5× slower on a typical query than when it reads its own MergeTree tables. Record: [2026-11-28 ClickHouse on Iceberg](reports/2026-11-28-tpcds-clickhouse-on-iceberg.md).
+### TPC-DS 1 TB
 
-### The Iceberg race: dashboard questions
+| Engine | $/h | Typical query | Whole suite | Typical query, cold | Cost per suite |
+|---|--:|--:|--:|--:|--:|
+| **Lakeserve, 4 workers** | 3.92 | **2.08 s** | **548 s** | 2.38 s | **$0.60** |
+| **Lakeserve, 8 workers** | 7.61 | **1.18 s** | **267 s** | 1.40 s | **$0.56** |
+| **Lakeserve, 16 workers** | 15.00 | **0.71 s** | **151 s** | 0.95 s | **$0.63** |
+| ClickHouse on Iceberg | 3.69 | 3.26 s (1.6×) | 4,936 s (9.0×) | 3.87 s (1.6×) | $5.06 (8.5×) |
+| ClickHouse on its own storage | 3.69 | 2.17 s (1.04×) | 2,955 s (5.4×) | **2.24 s** (ClickHouse 1.06× faster) | $3.03 (5.1×) |
 
-Ten dashboard questions run over 100M product events and 553k users, stored as one Iceberg table in S3. Lakeserve, ClickHouse and DuckDB each read that same table. Databricks reads its own loaded copy of it. Each engine runs alone, one query at a time, and the figure is the median of 5 rounds after one warm-up round. Every engine returned the same answer on all ten questions. This is the race on the compare page, recorded on 2026-11-20.
+Each × compares the row with Lakeserve on 4 workers.
+
+### TPC-DS 100 GB
+
+| Engine | $/h | Typical query | Whole suite | Typical query, cold | Cost per suite |
+|---|--:|--:|--:|--:|--:|
+| **Lakeserve, 4 workers** | 3.92 | **0.275 s** | **50 s** | 0.455 s | **$0.055** |
+| **Lakeserve, 16 workers** | 15.00 | **0.151 s** | **24 s** | 0.299 s | $0.10 |
+| ClickHouse on Iceberg | 3.69 | 0.455 s (1.65×) | 197 s (3.9×) | 0.642 s (1.4×) | $0.20 (3.7×) |
+| ClickHouse on its own storage | 3.69 | 0.321 s (1.17×) | 204 s (4.1×) | **0.331 s** (ClickHouse 1.37× faster) | $0.21 (3.8×) |
+
+### Biggest wins: large joins at 1 TB
+
+| Query | Lakeserve, 4 workers | ClickHouse on Iceberg | ClickHouse on its own storage |
+|---|--:|--:|--:|
+| q95 | **1.5 s** | 395 s (263×) | 610 s (406×) |
+| q14b | **27 s** | 1,135 s (42×) | 1,498 s (55×) |
+| q67 | **56 s** | 449 s (8.0×) | 432 s (7.7×) |
+| q72 | **2.7 s** | 66 s (24×) | 24 s (8.7×) |
+| q38 | **3.8 s** | 14 s (3.7×) | 15 s (4.0×) |
+
+### Dashboard queries (the Iceberg race)
+
+Ten dashboard questions over 100M product events and 553k users. Both engines read the same Iceberg table in S3, each on its own 4-vCPU machine. Lakeserve is **8.4×** faster on a typical question, from 1.9× to 20× per question, and **6.0×** faster over all ten (3.0 s vs 18.0 s). The per-question times are in [the full race table](#the-iceberg-race-every-engine).
+
+### Many users at once
+
+Simulated BI users each run a mix of 21 TPC-DS report queries back to back. Lakeserve uses 4 workers, at the same price as ClickHouse on its own storage.
+
+| | Lakeserve | ClickHouse | × |
+|---|--:|--:|--:|
+| Queries per hour at saturation, 100 GB | **23.6k** | 13.5k | **1.75×** more |
+| Queries per hour at saturation, 1 TB | **2.7k** | 1.4k | **1.9×** more |
+| Slowest 5% of queries with 64 users, 100 GB | **18 s** | 44 s | **2.4×** faster |
+
+With 16 workers, Lakeserve reaches 75k queries per hour at 100 GB.
+
+### Where ClickHouse wins
+
+- **Cold start on its own storage:** ClickHouse is 1.06–1.37× faster, because it reads local disk while Lakeserve reads S3.
+- **q78:** 21 s on ClickHouse against 139 s on Lakeserve with 4 workers. Lakeserve uses about 5× the CPU on this query.
+- **Small queries such as q22 and q39:** 0.2–0.8 s on ClickHouse against about 1–2.5 s on Lakeserve.
+- **Failing queries:** ClickHouse can't run 9 of the 103 queries at all. Comparisons use the 94 that every engine answered.
+
+---
+
+## vs Databricks
+
+Every benchmark run against Databricks SQL Serverless (Photon):
+
+| Benchmark | Matchup | Lakeserve result |
+|---|---|---|
+| Dashboard queries, 100M events | Lakeserve 4 vCPU ($0.23/h) vs Databricks Small ($8.40/h, its own loaded copy) | **5.5×** faster typical, **3.5×** faster total, at **1/36** of the price |
+| TPC-DS 100 GB, same price | Lakeserve 16 workers ($15/h) vs Medium ($16.80/h) | **8.5×** faster typical, **5.9×** faster suite, **6.7×** cheaper |
+| TPC-DS 100 GB vs the biggest size | Lakeserve 16 workers ($15/h) vs X-Large ($56/h) | **7.6×** faster typical, **5.2×** faster suite, **19×** cheaper |
+| TPC-DS 1 TB, same price | Lakeserve 16 workers ($15/h) vs Medium ($16.80/h) | **4.7×** faster typical, **2.9×** faster suite, **3.3×** cheaper |
+| TPC-DS 1 TB vs the biggest size | Lakeserve 16 workers ($15/h) vs X-Large ($56/h) | **2.9×** faster typical, **1.6×** faster suite, **6.0×** cheaper |
+
+### TPC-DS 1 TB
+
+| Engine | $/h | Typical query | Whole suite | Typical query, cold | Cost per suite |
+|---|--:|--:|--:|--:|--:|
+| **Lakeserve, 4 workers** | 3.92 | 2.08 s | 548 s | 2.38 s | **$0.60** |
+| **Lakeserve, 8 workers** | 7.61 | 1.18 s | 267 s | 1.40 s | **$0.56** |
+| **Lakeserve, 16 workers** | 15.00 | **0.71 s** | **151 s** | **0.95 s** | **$0.63** |
+| Databricks Medium | 16.80 | 3.31 s (4.7×) | 439 s (2.9×) | 3.91 s (4.1×) | $2.05 (3.3×) |
+| Databricks Large | 28.00 | 2.42 s (3.4×) | 301 s (2.0×) | 3.04 s (3.2×) | $2.34 (3.7×) |
+| Databricks X-Large | 56.00 | 2.04 s (2.9×) | 242 s (1.6×) | 2.87 s (3.0×) | $3.76 (6.0×) |
+
+Each × compares the row with Lakeserve on 16 workers, the closest in price to Databricks Medium.
+
+### TPC-DS 100 GB
+
+| Engine | $/h | Typical query | Whole suite | Typical query, cold | Cost per suite |
+|---|--:|--:|--:|--:|--:|
+| **Lakeserve, 4 workers** | 3.92 | 0.275 s | 50 s | 0.455 s | **$0.055** |
+| **Lakeserve, 16 workers** | 15.00 | **0.151 s** | **24 s** | **0.299 s** | $0.10 |
+| Databricks Medium | 16.80 | 1.28 s (8.5×) | 144 s (5.9×) | 1.72 s (5.8×) | $0.67 (6.7×) |
+| Databricks Large | 28.00 | 1.21 s (8.0×) | 133 s (5.5×) | 1.60 s (5.4×) | $1.03 (10×) |
+| Databricks X-Large | 56.00 | 1.14 s (7.6×) | 126 s (5.2×) | 1.64 s (5.5×) | $1.95 (19×) |
+
+At 100 GB, a bigger Databricks warehouse barely helps: X-Large costs 3.3× more per hour than Medium and is 1.12× faster.
+
+### Where Databricks wins
+
+Every Databricks size finishes the 1 TB suite sooner than Lakeserve on 4 workers: 242–439 s against 548 s. Those warehouses cost 4–14× more per hour, so each run still costs 3.4–6.3× more than on Lakeserve.
+
+> [!NOTE]
+> Databricks times come from its own query history. The other engines are timed by a client in the same AWS zone. Databricks reads managed Delta in us-east-2. Its prices are list prices ($0.70 per DBU), billed only while a warehouse runs.
+
+---
+
+## vs Snowflake
+
+A separate, smaller test: the Snowflake comparison suite at scale factor 1, with a standard set of 11 queries and a heavy set of 8. Each figure is the total time for the set, with result reuse off on both engines.
+
+| Lakeserve 4 workers ($3.87/h) vs Snowflake Large ($24/h) | Lakeserve | Snowflake | × |
+|---|--:|--:|--:|
+| Standard queries | **28.4 s** | 52.2 s | **1.8×** faster |
+| Heavy queries | **98.0 s** | 145.8 s | **1.5×** faster |
+| Standard, new parameters each run | **27.0 s** | 49.4 s | **1.8×** faster |
+| Heavy, new parameters each run | **95.6 s** | 169.2 s | **1.8×** faster |
+
+On bigger machines (Lakeserve on 4× m8gd.16xlarge against Snowflake 2XL), Lakeserve is 2.0× faster on standard queries and 1.2× faster on heavy ones. Snowflake was not part of the TPC-DS runs.
+
+---
+
+## vs DuckDB
+
+The only DuckDB comparison is the dashboard race. Both engines read the same Iceberg table in S3 with 4 cores. Lakeserve is **2.3×** faster on a typical question (1.2–5.3× per question) and **1.7×** faster over all ten (3.0 s vs 5.0 s). DuckDB also serves as the reference engine for every correctness check.
+
+---
+
+## The Iceberg race, every engine
+
+Ten dashboard questions over 100M product events and 553k users. Lakeserve, ClickHouse and DuckDB read the same Iceberg table in S3. Databricks reads its own loaded copy. Each engine runs alone, and each figure is the median of 5 rounds after a warm-up. Every engine returned the same answers. This race is shown on the compare page and was recorded on 2026-11-20.
 
 | Question | Lakeserve | ClickHouse | DuckDB | Databricks Small |
 |---|--:|--:|--:|--:|
@@ -78,114 +192,46 @@ Ten dashboard questions run over 100M product events and 553k users, stored as o
 | Model spend | **536 ms** | 3,374 ms (6.3×) | 708 ms (1.3×) | 1,016 ms (1.9×) |
 | Agent spend by plan | **646 ms** | 3,803 ms (5.9×) | 810 ms (1.3×) | 1,009 ms (1.6×) |
 | Events by type | **976 ms** | 1,825 ms (1.9×) | 1,168 ms (1.2×) | 1,493 ms (1.5×) |
-| **Typical query** | | **8.4×** slower | **2.3×** slower | **5.5×** slower |
-| **All ten, total** | **3.0 s** | 18.0 s (6.0×) | 5.0 s (1.7×) | 10.4 s (3.5×) |
+| **Typical question** | | **8.4×** | **2.3×** | **5.5×** |
+| **All ten** | **3.0 s** | 18.0 s (6.0×) | 5.0 s (1.7×) | 10.4 s (3.5×) |
 
-| Engine | Machine | $/h |
-|---|---|--:|
-| Lakeserve | AWS m8gd.xlarge (4 vCPUs, NVMe cache), Glue Iceberg REST catalog | 0.23 |
-| ClickHouse 25.8 | AWS m8gd.xlarge, `icebergS3` | 0.23 |
-| DuckDB | 4 threads on an AWS m8g.xlarge, iceberg extension through Glue | 0.18 |
-| Databricks | Serverless SQL Small, its own loaded copy | 8.40 |
+Machines and prices:
+- **Lakeserve:** an m8gd.xlarge (4 vCPUs, NVMe cache) at $0.23/h.
+- **ClickHouse 25.8:** an m8gd.xlarge at $0.23/h, reading the table with `icebergS3`.
+- **DuckDB:** 4 threads at $0.18/h.
+- **Databricks:** a Serverless Small warehouse at $8.40/h.
 
-Snowflake was part of the race but its login had expired at recording time, so it has no times. The raw recording is in [`reports/raw/2026-11-20-iceberg-race.json`](reports/raw/2026-11-20-iceberg-race.json).
+Snowflake's login had expired when the race was recorded, so it has no times. The raw recording is [`reports/raw/2026-11-20-iceberg-race.json`](reports/raw/2026-11-20-iceberg-race.json).
 
-> [!NOTE]
-> In the TPC-DS tables below, ClickHouse reads its own MergeTree storage on local NVMe. That's its best case and the tougher comparison for Lakeserve. The rows marked "on Iceberg" read the same S3 data that Lakeserve does.
-
-## TPC-DS 1 TB (SF1000)
-
-Each × compares a row with Lakeserve on 4 workers.
-
-| Engine | $/h | Typical query | Whole suite | Cost per suite |
-|---|--:|--:|--:|--:|
-| **Lakeserve, 4 workers** | 3.92 | **2.08 s** | **548 s** | **$0.60** |
-| **Lakeserve, 8 workers** | 7.61 | **1.18 s** (1.8× faster) | **267 s** (2.1× faster) | **$0.56** |
-| **Lakeserve, 16 workers** | 15.00 | **0.71 s** (2.9× faster) | **151 s** (3.6× faster) | **$0.63** |
-| ClickHouse | 3.69 | 2.17 s (1.04× slower) | 2,955 s (5.4× slower) | $3.03 (5.1× more) |
-| ClickHouse on Iceberg | 3.69 | 3.26 s (1.6× slower) | 4,936 s (9.0× slower) | $5.06 (8.5× more) |
-| Databricks Medium | 16.80 | 3.31 s (1.6× slower) | 439 s (1.25× faster) | $2.05 (3.4× more) |
-| Databricks Large | 28.00 | 2.42 s (1.16× slower) | 301 s (1.8× faster) | $2.34 (3.9× more) |
-| Databricks X-Large | 56.00 | 2.04 s (1.02× faster) | 242 s (2.3× faster) | $3.76 (6.3× more) |
-
-At roughly the same hourly price, the matchups are:
-- **4 workers vs ClickHouse:** Lakeserve is 1.04× faster on a typical query and 5.4× faster on the whole suite.
-- **16 workers vs Databricks Medium:** Lakeserve is 4.7× faster on a typical query and 2.9× faster on the whole suite.
-
-Adding workers speeds Lakeserve up almost linearly while the cost per suite stays flat at about $0.60. Databricks gets faster with size, but its cost per suite rises.
-
-**Cold start:** with every cache cleared first, a typical query takes 2.38 s on Lakeserve with 4 workers and 2.24 s on ClickHouse with its own storage, so ClickHouse is 1.06× faster here because it reads from local disk. When ClickHouse reads the same Iceberg data from S3, its figure is 3.87 s, and Lakeserve is 1.6× faster. On Databricks the same figure is 2.87–3.91 s.
-
-## TPC-DS 100 GB (SF100)
-
-Each × compares a row with Lakeserve on 4 workers.
-
-| Engine | $/h | Typical query | Whole suite | Cost per suite |
-|---|--:|--:|--:|--:|
-| **Lakeserve, 4 workers** | 3.92 | **0.275 s** | **50 s** | **$0.055** |
-| **Lakeserve, 16 workers** | 15.00 | **0.151 s** (1.8× faster) | **24 s** (2.1× faster) | **$0.10** |
-| ClickHouse | 3.69 | 0.321 s (1.17× slower) | 204 s (4.1× slower) | $0.21 (3.8× more) |
-| ClickHouse on Iceberg | 3.69 | 0.455 s (1.65× slower) | 197 s (3.9× slower) | $0.20 (3.7× more) |
-| Databricks Medium | 16.80 | 1.28 s (4.6× slower) | 144 s (2.9× slower) | $0.67 (12× more) |
-| Databricks Large | 28.00 | 1.21 s (4.4× slower) | 133 s (2.7× slower) | $1.03 (19× more) |
-| Databricks X-Large | 56.00 | 1.14 s (4.2× slower) | 126 s (2.5× slower) | $1.95 (36× more) |
-
-At the same price, Lakeserve with 16 workers is 8.5× faster than Databricks Medium on a typical query and 5.9× faster on the whole suite. At this size Databricks hardly speeds up with a bigger warehouse: going from Medium to X-Large costs 3.3× more per hour and is only 1.12× faster.
-
-**Cold start:** on its own storage, ClickHouse is 1.37× faster than Lakeserve with 4 workers (0.331 vs 0.455 s per typical query), because it reads local disk. When it reads the same Iceberg data from S3, Lakeserve is 1.4× faster (0.455 vs 0.642 s).
-
-## Many users at once
-
-Simulated BI dashboard users each run a mix of 21 TPC-DS report queries back to back. Lakeserve uses 4 workers and is compared with ClickHouse at the same price.
-
-| | Lakeserve | ClickHouse | × |
-|---|--:|--:|--:|
-| Queries per hour at saturation, 100 GB | **23.6k** | 13.5k | **1.75×** more |
-| Queries per hour at saturation, 1 TB | **2.7k** | 1.4k | **1.9×** more |
-| Slowest 5% of queries with 64 users, 100 GB | **18 s** | 44 s | **2.4×** faster |
-
-With 16 workers, Lakeserve reaches 75k queries per hour at 100 GB, and its slowest 5% finish in 4.6 s.
-
-## Snowflake
-
-These runs used a separate, smaller test: a dataset at scale factor 1 with a standard set of 11 queries and a heavy set of 8. Each figure is the total time for the set, measured with result reuse off on both engines.
-
-| Lakeserve 4 workers ($3.87/h) vs Snowflake Large ($24/h) | Lakeserve | Snowflake | × |
-|---|--:|--:|--:|
-| Standard queries | **28.4 s** | 52.2 s | **1.8×** faster |
-| Heavy queries | **98.0 s** | 145.8 s | **1.5×** faster |
-| Standard, new parameters each run | **27.0 s** | 49.4 s | **1.8×** faster |
-| Heavy, new parameters each run | **95.6 s** | 169.2 s | **1.8×** faster |
-
-On bigger machines (4× m8gd.16xlarge against Snowflake 2XL), Lakeserve is 2.0× faster on standard queries and 1.2× faster on heavy ones.
+---
 
 ## Correctness
 
 Every answer from every engine is checked against DuckDB, run on the same data.
 
-| Engine | 100 GB | 1 TB |
+| Engine | TPC-DS 100 GB | TPC-DS 1 TB |
 |---|--:|--:|
 | Lakeserve | 507 / 515 match | 300 / 309 match |
 | Databricks | 507 / 515 match | 299–300 / 309 match |
-| ClickHouse | 403 / 515 match | 238 / 309 match, 9 queries fail |
+| ClickHouse (on Iceberg and on its own storage) | 403 / 515 match | 238 / 309 match, 9 queries fail |
 
-The answers Lakeserve and Databricks get "wrong" are the same ones, and the two engines give identical answers on them. Queries q49 and q54 are read differently by DuckDB. On q65, and on q18 for Databricks, rows tie at the LIMIT cutoff, so either answer is valid.
+The answers Lakeserve and Databricks get "wrong" are the same ones, and the two engines give identical answers on them. DuckDB reads queries q49 and q54 differently. On q65, and on q18 for Databricks, rows tie at the LIMIT cutoff, so either answer is valid.
 
 > [!WARNING]
-> One real bug: the current Lakeserve main returns wrong answers for q23b at 1 TB. It was introduced in lakeserve#364. Its timings are still counted in the tables above.
+> One real bug: the current Lakeserve main returns wrong answers for q23b at 1 TB. It was introduced in lakeserve#364. Its timings still count in the tables above.
 
-### Where Lakeserve still loses
+**Where Lakeserve still loses, against every engine:**
+- **Two union-heavy queries (q75, q05):** they run their final step on the coordinator, so they don't speed up with more workers.
+- **q78:** Lakeserve spends about 5× the CPU that ClickHouse does on it.
+- **Small queries:** they carry about 1 s of fixed latency.
 
-- **Two union-heavy queries (q75, q05)** run their final step on the coordinator, so they don't get faster with more workers.
-- **q78 uses about 5× the CPU** that ClickHouse needs for it.
-- **Small queries such as q22 and q39** take about 1 s on Lakeserve and 0.2–0.3 s on ClickHouse.
-- **Cold reads from S3** are slower than ClickHouse's reads from local disk.
+---
 
 ## How it was measured
 
 | | |
 |---|---|
-| **Data** | Generated with the official TPC-DS tools, written as Parquet and loaded into each engine the way that engine stores data: Lakeserve reads Iceberg on S3, ClickHouse uses its own tables on local NVMe, and Databricks uses managed Delta. |
+| **Data** | Generated with the official TPC-DS tools and written as Parquet. Lakeserve reads Iceberg on S3. ClickHouse was run twice: once on its own MergeTree tables on local NVMe, and once reading Lakeserve's Iceberg tables in S3. Databricks uses managed Delta. |
 | **Queries** | All 99 TPC-DS templates (103 queries), each generated with up to 5 parameter sets. Only the SQL dialect changes between engines. |
 | **Warm** | The same queries repeated: 3 runs at 100 GB (median), 2 at 1 TB (mean). |
 | **New parameters** | Four more parameter sets at 100 GB and two at 1 TB, each run once, so no query text repeats. |
