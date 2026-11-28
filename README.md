@@ -104,7 +104,7 @@ With 16 workers, Lakeserve reaches 75k queries per hour at 100 GB.
 
 - **Cold start on its own storage:** ClickHouse is 1.06–1.37× faster, because it reads local disk while Lakeserve reads S3.
 - **q78:** 21 s on ClickHouse against 139 s on Lakeserve with 4 workers. Lakeserve uses about 5× the CPU on this query.
-- **Small queries such as q22 and q39:** 0.2–0.8 s on ClickHouse against about 1–2.5 s on Lakeserve.
+- **Small queries such as q22 and q39:** 0.15–0.8 s on ClickHouse against about 1–2.5 s on Lakeserve.
 - **Failing queries:** ClickHouse can't run 9 of the 103 queries at all. Comparisons use the 94 that every engine answered.
 
 ---
