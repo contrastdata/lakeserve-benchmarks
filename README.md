@@ -26,7 +26,7 @@
 |---|---|---|
 | [**ClickHouse**](#vs-clickhouse) | **9× faster** on the whole TPC-DS 1 TB suite, same Iceberg data, same price | Dashboard queries · TPC-DS 100 GB and 1 TB, on Iceberg and on its own storage · many users |
 | [**Databricks**](#vs-databricks) | **8.5× faster** on a typical TPC-DS 100 GB query, same price | Dashboard queries · TPC-DS 100 GB and 1 TB, warehouse sizes M, L, XL |
-| [**Snowflake**](#vs-snowflake) | **1.8× faster** at 1/6 of the hourly price | Snowflake comparison suite (scale factor 1) |
+| [**Snowflake**](#vs-snowflake) | **11× cheaper** per run and **1.8× faster** on about the same hardware | Snowflake comparison suite (scale factor 1) |
 | [**DuckDB**](#vs-duckdb) | **2.3× faster** on the same Iceberg data | Dashboard queries |
 
 **How to read the numbers:**
@@ -157,16 +157,30 @@ Every Databricks size finishes the 1 TB suite sooner than Lakeserve on 4 workers
 
 ## vs Snowflake
 
-A separate, smaller test: the Snowflake comparison suite at scale factor 1, with a standard set of 11 queries and a heavy set of 8. Each figure is the total time for the set, with result reuse off on both engines.
+A separate test from TPC-DS: the Snowflake comparison suite at scale factor 1, run over our own security dataset (CVEs, scanners, exposure history). It has a standard set of 11 queries and a heavy set of 8, and each figure is the total time for the set. Snowflake reads its own native tables and Lakeserve reads Iceberg in S3. Result reuse is off on both engines. Snowflake was not part of the TPC-DS runs.
 
-| Lakeserve 4 workers ($3.87/h) vs Snowflake Large ($24/h) | Lakeserve | Snowflake | × |
-|---|--:|--:|--:|
-| Standard queries | **28.4 s** | 52.2 s | **1.8×** faster |
-| Heavy queries | **98.0 s** | 145.8 s | **1.5×** faster |
-| Standard, new parameters each run | **27.0 s** | 49.4 s | **1.8×** faster |
-| Heavy, new parameters each run | **95.6 s** | 169.2 s | **1.8×** faster |
+Snowflake doesn't publish warehouse hardware, but 2X-Large is usually put at about 256 vCPUs, which makes Large about 64, the same as Lakeserve's 4 workers. So these are matchups on about the same hardware, and Snowflake charges about 6× more per hour for it.
 
-On bigger machines (Lakeserve on 4× m8gd.16xlarge against Snowflake 2XL), Lakeserve is 2.0× faster on standard queries and 1.2× faster on heavy ones. Snowflake was not part of the TPC-DS runs.
+| Lakeserve 4 workers ($3.87/h) vs Snowflake Large ($24/h) | Lakeserve | Snowflake | Faster | Cost per run | Cheaper |
+|---|--:|--:|--:|--:|--:|
+| Standard queries | **28.4 s** | 52.2 s | **1.8×** | **$0.031** vs $0.35 | **11×** |
+| Heavy queries | **98.0 s** | 145.8 s | **1.5×** | **$0.11** vs $0.97 | **9.3×** |
+| Standard, new parameters each run | **27.0 s** | 49.4 s | **1.8×** | **$0.029** vs $0.33 | **11×** |
+| Heavy, new parameters each run | **95.6 s** | 169.2 s | **1.8×** | **$0.10** vs $1.13 | **11×** |
+
+| Lakeserve 4× m8gd.16xlarge ($15/h) vs Snowflake 2X-Large ($96/h) | Lakeserve | Snowflake | Faster | Cost per run | Cheaper |
+|---|--:|--:|--:|--:|--:|
+| Standard queries | **10.2 s** | 20.4 s | **2.0×** | **$0.043** vs $0.54 | **13×** |
+| Heavy queries | **33.1 s** | 39.7 s | **1.2×** | **$0.14** vs $1.06 | **7.7×** |
+| Standard, new parameters each run | **10.3 s** | 19.2 s | **1.9×** | **$0.043** vs $0.51 | **12×** |
+| Heavy, new parameters each run | **32.7 s** | 48.2 s | **1.5×** | **$0.14** vs $1.29 | **9.5×** |
+
+### Where Snowflake wins
+
+- **Large `count(DISTINCT)` queries (h01, h02):** with the same query text each run, Snowflake Large is faster on both, at 10.6 s vs 12.0 s and 12.5 s vs 14.7 s. On 2X-Large it wins h01 at 4.0 s vs 6.1 s. h01 includes a join of 4 billion rows against 1.3 billion. Lakeserve's distinct aggregation hasn't been optimized yet, which is why the heavy set has the smallest margin.
+- **One small query:** with new parameters each run, 2X-Large answers q01 in 0.36 s against 0.48 s.
+
+There are no blowup queries in this suite, as there are against ClickHouse in TPC-DS, so the totals stay close to the typical per-query margin.
 
 ---
 
