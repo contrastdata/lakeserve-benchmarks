@@ -32,6 +32,7 @@ def sampler(a, stop, out, lock, level):
 
     c = httpx.Client(timeout=3)
     nodes = (HERE / "nodes.txt").read_text().split() if a.engine == "lakeserve" else []
+    cur = a.duck_root.cursor() if a.engine == "duckdb" else None
     while not stop.wait(2):
         rec = {"kind": "sample", "level": level, "ts": time.time(), "nodes": {}}
         if a.engine == "lakeserve":
@@ -45,6 +46,20 @@ def sampler(a, stop, out, lock, level):
                     rec["nodes"][h] = vals
                 except Exception as e:  # noqa: BLE001
                     rec["nodes"][h] = {"error": str(e)[:80]}
+        elif a.engine == "duckdb":
+            try:
+                vals = {"duckdb_memory_bytes": float(cur.execute(
+                    "SELECT sum(memory_usage_bytes) FROM duckdb_memory()").fetchone()[0] or 0)}
+                for line in open("/proc/self/status"):
+                    if line.startswith(("VmRSS", "VmHWM")):
+                        k, v = line.split(":")
+                        vals[k] = float(v.split()[0]) * 1024
+                for line in open("/proc/meminfo"):
+                    if line.startswith("MemAvailable"):
+                        vals["MemAvailable"] = float(line.split()[1]) * 1024
+                rec["nodes"]["duckdb"] = vals
+            except Exception as e:  # noqa: BLE001
+                rec["nodes"]["duckdb"] = {"error": str(e)[:80]}
         else:
             try:
                 q = ("SELECT metric, value FROM system.metrics WHERE metric IN ('MemoryTracking','Query') UNION ALL "
@@ -61,7 +76,10 @@ def sampler(a, stop, out, lock, level):
 def user(a, uid, level, t_measure, t_end, out, lock, stmts):
     rng = random.Random(1000 * level + uid)
     try:
-        eng = {"lakeserve": tb.Lakeserve, "clickhouse": tb.ClickHouse}[a.engine](a)
+        if a.engine == "duckdb":
+            eng = tb.DuckDB(a, con=a.duck_root)
+        else:
+            eng = {"lakeserve": tb.Lakeserve, "clickhouse": tb.ClickHouse}[a.engine](a)
     except Exception as e:  # noqa: BLE001
         with lock:
             out.write(json.dumps({"kind": "connect_error", "level": level, "user": uid, "error": str(e)[:300]}) + "\n")
@@ -86,7 +104,7 @@ def user(a, uid, level, t_measure, t_end, out, lock, stmts):
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("engine", choices=["lakeserve", "clickhouse"])
+    p.add_argument("engine", choices=["lakeserve", "clickhouse", "duckdb"])
     p.add_argument("--sf", type=int, required=True)
     p.add_argument("--users", default="1,16,32,64")
     p.add_argument("--seconds", type=int, default=300)
@@ -95,6 +113,8 @@ def main():
     p.add_argument("--config", default="")
     p.add_argument("--out", required=True)
     a = p.parse_args()
+    if a.engine == "duckdb":
+        a.duck_root = tb.DuckDB(a).con
     stmts = [(s, q) for s in SEEDS for q in MIX if (HERE / "queries" / a.engine / s / f"{q}.sql").exists()]
     out = open(a.out, "a")
     lock = threading.Lock()

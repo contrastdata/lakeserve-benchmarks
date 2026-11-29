@@ -52,18 +52,70 @@ def digest(rows):
 
 
 class DuckDB:
-    def __init__(self, a):
+    """DUCKDB_STORAGE picks where the tables are:
+      parquet  the oracle: views over the dsdgen Parquet copied to /mnt/nvme/pq/sfSF (as published)
+      iceberg  the Glue Iceberg tables Lakeserve reads, through the iceberg extension (read only, S3 every first read)
+      native   DuckDB's own database file on local NVMe (DUCKDB_DB, default /mnt/nvme/db/tpcds_sfSF.duckdb), loaded
+               from the same dsdgen Parquet as ClickHouse's MergeTree tables, opened read only
+    DuckDB has no result cache. Its in-memory external file cache (S3 bytes) and buffer pool are what warm means."""
+
+    def __init__(self, a, con=None):
         import duckdb
 
-        self.con = duckdb.connect(config={"memory_limit": "100GB", "temp_directory": "/mnt/nvme/duck-tmp"})
-        for t in TABLES:
-            self.con.execute(f"CREATE VIEW {t} AS SELECT * FROM read_parquet('/mnt/nvme/pq/sf{a.sf}/{t}/*.parquet')")
-        if os.environ.get("DUCKDB_NULL_ORDER"):
-            self.con.execute(f"SET default_null_order = '{os.environ['DUCKDB_NULL_ORDER']}'")
-        self.version = self.con.execute("select version()").fetchone()[0]
+        self.storage = os.environ.get("DUCKDB_STORAGE", "parquet")
+        self.timeout = a.timeout
+        if con is not None:
+            self.con = con.cursor()
+        else:
+            config = {"memory_limit": os.environ.get("DUCKDB_MEMORY_LIMIT", "100GB"), "temp_directory": "/mnt/nvme/duck-tmp",
+                      "threads": int(os.environ.get("DUCKDB_THREADS", os.cpu_count()))}
+            if self.storage == "native":
+                path = os.environ.get("DUCKDB_DB", f"/mnt/nvme/db/tpcds_sf{a.sf}.duckdb")
+                self.con = duckdb.connect(path, read_only=True, config=config)
+            else:
+                self.con = duckdb.connect(config=config)
+            if self.storage == "iceberg":
+                for ext in ("httpfs", "aws", "iceberg"):
+                    self.con.execute(f"INSTALL {ext}; LOAD {ext}")
+                self.con.execute("CREATE SECRET glue_s3 (TYPE s3, PROVIDER credential_chain, REGION 'us-west-2')")
+                stale = os.environ.get("DUCKDB_ICEBERG_STALENESS")
+                self.con.execute(f"ATTACH '{os.environ.get('AWS_ACCOUNT_ID', '289473115160')}' AS glue "
+                                 f"(TYPE iceberg, ENDPOINT_TYPE glue{f', MAX_TABLE_STALENESS {stale!r}' if stale else ''})")
+                self.storage += f" max_table_staleness={stale or 'default'}"
+                db = os.environ.get("DUCKDB_GLUE_DB", f"lakeserve_tpcds_bench_sf{a.sf}")
+                for t in TABLES:
+                    self.con.execute(f"CREATE VIEW memory.main.{t} AS SELECT * FROM glue.{db}.{t}")
+            elif self.storage == "parquet":
+                for t in TABLES:
+                    self.con.execute(f"CREATE VIEW {t} AS SELECT * FROM read_parquet('/mnt/nvme/pq/sf{a.sf}/{t}/*.parquet')")
+            if os.environ.get("DUCKDB_NULL_ORDER"):
+                self.con.execute(f"SET default_null_order = '{os.environ['DUCKDB_NULL_ORDER']}'")
+            if os.environ.get("DUCKDB_SPILL") == "1":
+                self.con.execute("SET external_file_cache_spill = true")
+        self.root = con if con is not None else self.con
+        ver = self.con.execute("select version(), source_id from pragma_version()").fetchone()
+        exts = self.con.execute("select extension_name, extension_version from duckdb_extensions() where loaded "
+                                "and extension_name in ('iceberg', 'httpfs', 'aws', 'avro') order by 1").fetchall()
+        settings = dict(self.con.execute("select name, value from duckdb_settings() where name in "
+                                         "('threads', 'memory_limit', 'temp_directory', 'enable_external_file_cache', 'external_file_cache_spill', "
+                                         "'max_temp_directory_size')").fetchall())
+        self.version = f"{ver[0]} ({ver[1]}) {self.storage} " + " ".join(f"{n}={v}" for n, v in exts) + \
+            " " + " ".join(f"{k}={v}" for k, v in sorted(settings.items()))
 
     def sql(self, q):
-        return self.con.execute(q).fetchall()
+        import threading
+
+        timer = threading.Timer(self.timeout, self.con.interrupt)
+        timer.start()
+        t0 = time.perf_counter()
+        try:
+            return self.con.execute(q).fetchall()
+        except Exception as e:  # noqa: BLE001
+            if time.perf_counter() - t0 >= self.timeout - 1:
+                raise RuntimeError(f"TIMEOUT after {self.timeout} s: {e}") from e
+            raise
+        finally:
+            timer.cancel()
 
 
 class Lakeserve:
@@ -143,6 +195,8 @@ def main():
     p.add_argument("--keep", default=str(HERE / "results"))
     p.add_argument("--ping", action="store_true")
     p.add_argument("--name", help="label for the kept results, by default the engine")
+    p.add_argument("--protocol", help="phases run one after another in this process, for an embedded engine whose caches "
+                   "die with it: 'cold=qual*1;warm=qual*3;fuzz=11,23,37,59*1' (overrides --phase/--seeds/--passes)")
     if "--ping" in sys.argv:
         sys.argv += ["--phase", "ping", "--out", "/dev/null"]
     a = p.parse_args()
@@ -153,6 +207,29 @@ def main():
     qroot = HERE / "queries" / ("duckdb" if a.engine == "duckdb" else a.engine)
     want = set(a.queries.split(",")) if a.queries else None
     out = open(a.out, "a")
+    a.progress = open(a.out + ".progress", "a")
+    steps = [(a.phase, a.seeds, a.passes)]
+    if a.protocol:
+        steps = []
+        for part in a.protocol.split(";"):
+            phase, rest = part.split("=")
+            seeds, passes = rest.split("*")
+            steps.append((phase, seeds, int(passes)))
+    for a.phase, a.seeds, a.passes in steps:
+        run_phase(a, eng, qroot, want, out)
+
+
+def net_rx():
+    """Bytes received on every non-loopback interface: on the DuckDB host that is S3 and Glue traffic."""
+    total = 0
+    for line in open("/proc/net/dev").readlines()[2:]:
+        name, rest = line.split(":", 1)
+        if name.strip() != "lo":
+            total += int(rest.split()[0])
+    return total
+
+
+def run_phase(a, eng, qroot, want, out):
     for ps in range(a.passes):
         for seed in a.seeds.split(","):
             for f in sorted((qroot / seed).glob("q*.sql")):
@@ -161,10 +238,14 @@ def main():
                     continue
                 rec = {"engine": a.engine, "config": a.config, "sf": a.sf, "seed": seed, "q": qid, "pass": ps,
                        "phase": a.phase, "version": eng.version, "ts": time.time()}
+                a.progress.write(f"{time.time():.0f} start {a.phase} p{ps} {seed} {qid}\n")
+                a.progress.flush()
+                rx0 = net_rx()
                 t0 = time.perf_counter()
                 try:
                     rows = eng.sql(f.read_text())
                     rec["s"] = round(time.perf_counter() - t0, 4)
+                    rec["rx_mb"] = round((net_rx() - rx0) / 1e6, 1)
                     rec["rows"] = len(rows)
                     rec["digest"], lines = digest(rows)
                     keep = pathlib.Path(a.keep) / (a.name or a.engine) / f"sf{a.sf}" / seed / f"{qid}.txt"
