@@ -1,0 +1,103 @@
+q01 ordered_partial 0 ordered_other 0 
+q02 ordered_partial 0 ordered_other 0 
+q03 ordered_partial 0 ordered_other 0 
+q04 ordered_partial 6 ordered_other 6 
+q05 ordered_partial 0 ordered_other 0 
+q06 ordered_partial 0 ordered_other 0 
+q07 ordered_partial 0 ordered_other 0 
+q08 ordered_partial 0 ordered_other 0 
+q09 ordered_partial 0 ordered_other 0 
+q10 ordered_partial 0 ordered_other 0 
+q11 ordered_partial 4 ordered_other 4 
+q12 ordered_partial 0 ordered_other 0 
+q13 ordered_partial 0 ordered_other 0 
+q14a ordered_partial 0 ordered_other 0 
+q14b ordered_partial 0 ordered_other 0 
+q15 ordered_partial 0 ordered_other 0 
+q16 ordered_partial 0 ordered_other 0 
+q17 ordered_partial 0 ordered_other 0 
+q18 ordered_partial 0 ordered_other 0 
+q19 ordered_partial 0 ordered_other 0 
+q20 ordered_partial 0 ordered_other 0 
+q21 ordered_partial 0 ordered_other 0 
+q22 ordered_partial 0 ordered_other 0 
+q23a ordered_partial 0 ordered_other 0 
+q23b ordered_partial 0 ordered_other 0 
+q24a ordered_partial 1 ordered_other 1 
+q24b ordered_partial 1 ordered_other 1 
+q25 ordered_partial 0 ordered_other 0 
+q26 ordered_partial 0 ordered_other 0 
+q27 ordered_partial 0 ordered_other 0 
+q28 ordered_partial 0 ordered_other 0 
+q29 ordered_partial 0 ordered_other 0 
+q30 ordered_partial 0 ordered_other 0 
+q31 ordered_partial 6 ordered_other 6 ordering_mode=PartiallySorted([1, 2]) | ordering_mode=PartiallySorted([1, 2]) | ordering_mode=PartiallySorted([1, 2]) | ordering_mode=PartiallySorted([1, 2]) | ordering_mode=PartiallySorted([1, 2]) | 
+q32 ordered_partial 0 ordered_other 0 
+q33 ordered_partial 0 ordered_other 0 
+q34 ordered_partial 0 ordered_other 0 
+q35 ordered_partial 0 ordered_other 0 
+q36 ordered_partial 0 ordered_other 0 
+q37 ordered_partial 0 ordered_other 0 
+q38 ordered_partial 0 ordered_other 0 
+q39a ordered_partial 2 ordered_other 2 ordering_mode=Partially  | ordering_mode=Partially
+q39b ordered_partial 2 ordered_other 2 ordering_mode=Partially  | ordering_mode=Partially
+q40 ordered_partial 0 ordered_other 0 
+q41 ordered_partial 0 ordered_other 0 
+q42 ordered_partial 1 ordered_other 1 ordering_mode=PartiallySorted([0])
+q43 ordered_partial 0 ordered_other 0 
+q44 ordered_partial 2 ordered_other 2 ordering_mode=Sorted  | ordering_mode=Sorted
+q45 ordered_partial 0 ordered_other 0 
+q46 ordered_partial 0 ordered_other 0 
+q47 ordered_partial 0 ordered_other 0 
+q48 ordered_partial 0 ordered_other 0 
+q49 ordered_partial 1 ordered_other 0 ordering_mode=PartiallySorted([0, 4])
+q50 ordered_partial 0 ordered_other 0 
+q51 ordered_partial 0 ordered_other 0 
+q52 ordered_partial 1 ordered_other 1 ordering_mode=PartiallySorted([0])
+q53 ordered_partial 0 ordered_other 0 
+q54 ordered_partial 0 ordered_other 0 
+q55 ordered_partial 0 ordered_other 0 
+q56 ordered_partial 0 ordered_other 0 
+q57 ordered_partial 0 ordered_other 0 
+q58 ordered_partial 0 ordered_other 0 
+q59 ordered_partial 0 ordered_other 0 
+q60 ordered_partial 0 ordered_other 0 
+q61 ordered_partial 0 ordered_other 0 
+q62 ordered_partial 0 ordered_other 0 
+q63 ordered_partial 0 ordered_other 0 
+q64 ordered_partial 2 ordered_other 2 
+q65 ordered_partial 0 ordered_other 0 
+q66 ordered_partial 2 ordered_other 2 
+q67 ordered_partial 0 ordered_other 0 
+q68 ordered_partial 0 ordered_other 0 
+q69 ordered_partial 0 ordered_other 0 
+q70 ordered_partial 0 ordered_other 0 
+q71 ordered_partial 0 ordered_other 0 
+q72 ordered_partial 0 ordered_other 0 
+q73 ordered_partial 0 ordered_other 0 
+q74 ordered_partial 4 ordered_other 4 ordering_mode=PartiallySorted([3]) | ordering_mode=PartiallySorted([3]) | ordering_mode=PartiallySorted([3]) | ordering_mode=PartiallySorted([3])
+q75 ordered_partial 4 ordered_other 4 
+q76 ordered_partial 1 ordered_other 0 ordering_mode=Par
+q77 ordered_partial 0 ordered_other 0 
+q78 ordered_partial 3 ordered_other 3 
+q79 ordered_partial 0 ordered_other 0 
+q80 ordered_partial 0 ordered_other 0 
+q81 ordered_partial 0 ordered_other 0 
+q82 ordered_partial 0 ordered_other 0 
+q83 ordered_partial 0 ordered_other 0 
+q84 ordered_partial 0 ordered_other 0 
+q85 ordered_partial 0 ordered_other 0 
+q86 ordered_partial 0 ordered_other 0 
+q87 ordered_partial 0 ordered_other 0 
+q88 ordered_partial 0 ordered_other 0 
+q89 ordered_partial 0 ordered_other 0 
+q90 ordered_partial 0 ordered_other 0 
+q91 ordered_partial 0 ordered_other 0 
+q92 ordered_partial 0 ordered_other 0 
+q93 ordered_partial 0 ordered_other 0 
+q94 ordered_partial 0 ordered_other 0 
+q95 ordered_partial 0 ordered_other 0 
+q96 ordered_partial 0 ordered_other 0 
+q97 ordered_partial 0 ordered_other 0 
+q98 ordered_partial 0 ordered_other 0 
+q99 ordered_partial 0 ordered_other 0 

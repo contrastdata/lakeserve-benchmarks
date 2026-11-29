@@ -1,0 +1,11 @@
+ 90.16%  partial agg emit (EmitTo::First shift+rehash)
+  4.14%  aggregation intern/update
+  1.91%  shuffle write (partition/encode/compress)
+  1.86%  parquet decode/scan
+  0.86%  shuffle read (decode/decompress)
+  0.48%  hash join build/probe
+  0.25%  kernel/network/io
+  0.16%  allocator
+  0.09%  other
+  0.09%  filter/projection/expr
+total samples 5317206772636

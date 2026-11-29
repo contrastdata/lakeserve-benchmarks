@@ -1,0 +1,126 @@
+== out/analyze-sf1000-rel.txt
+sum elapsed_compute all workers 7550 s
+final  SortPreservingMergeExec                       ec=     0.0s rows=      0.0M 
+final    SortExec                                      ec=     0.0s rows=      0.0M 
+final      ProjectionExec                                ec=     0.0s rows=      0.1M 
+final        ProjectionExec                                ec=     0.0s rows=      0.1M 
+final          FilterExec                                    ec=     5.4s rows=      0.1M 
+final            HashJoinExec/Right/Partitioned                ec=    70.7s rows=    486.1M build_time=35s join_time=14s
+final              ProjectionExec                                ec=     0.0s rows=    257.4M 
+final                AggregateExec/FinalPartitioned                ec=    21.2s rows=    257.4M emitting_time=2s aggregation_time=17s
+final                  ShuffleReaderExec                             ec=     2.0s rows=    257.9M 
+final              HashJoinExec/Right/Partitioned                ec=    36.6s rows=    486.1M build_time=15s join_time=12s
+final                ProjectionExec                                ec=     0.1s rows=    616.4M 
+final                  AggregateExec/FinalPartitioned                ec=    72.0s rows=    616.4M emitting_time=19s aggregation_time=52s
+final                    ShuffleReaderExec                             ec=     4.9s rows=    623.1M 
+x1     DataSourceExec/catalog_returns                ec=     0.0s rows=    144.0M time_elapsed_processing=4s time_elapsed_scanning_total=90s
+x2     DataSourceExec/catalog_sales                  ec=     0.2s rows=    288.6M time_elapsed_processing=14s time_elapsed_scanning_total=642s
+x3     AggregateExec/Partial                         ec=  1411.2s rows=    257.9M emitting_time=1362s aggregation_time=5s
+x3       HashJoinExec/Inner/CollectLeft                ec=     3.2s rows=    257.9M build_time=0s join_time=3s
+x3         RuntimeFilterBuildExec                        ec=     0.0s rows=      0.0M 
+x3           DataSourceExec/date_dim                       ec=     0.0s rows=      0.0M 
+x3         FilterExec                                    ec=     1.0s rows=    259.6M 
+x3           HashJoinExec/Right/Partitioned                ec=    15.7s rows=    288.5M build_time=5s join_time=10s
+x3             ShuffleReaderExec                             ec=     3.4s rows=    432.5M 
+x4     DataSourceExec/web_returns                    ec=     0.0s rows=     72.0M time_elapsed_processing=2s time_elapsed_scanning_total=45s
+x5     DataSourceExec/web_sales                      ec=     0.4s rows=    144.8M time_elapsed_processing=35s time_elapsed_scanning_total=416s
+x6     AggregateExec/Partial                         ec=   373.0s rows=    130.3M emitting_time=350s aggregation_time=2s
+x6       HashJoinExec/Inner/CollectLeft                ec=     1.4s rows=    130.3M build_time=0s join_time=1s
+x6         RuntimeFilterBuildExec                        ec=     0.0s rows=      0.0M 
+x6           DataSourceExec/date_dim                       ec=     0.0s rows=      0.0M 
+x6         FilterExec                                    ec=     0.5s rows=    130.3M 
+x6           HashJoinExec/Right/Partitioned                ec=     7.0s rows=    144.8M build_time=2s join_time=5s
+x6             ShuffleReaderExec                             ec=     1.7s rows=    216.8M 
+x7     DataSourceExec/store_returns                  ec=     0.1s rows=    288.0M time_elapsed_processing=6s time_elapsed_scanning_total=165s
+x8     DataSourceExec/store_sales                    ec=    31.8s rows=    553.0M time_elapsed_processing=165s time_elapsed_scanning_total=4514s
+x9     AggregateExec/Partial                         ec=  5439.9s rows=    492.8M emitting_time=5323s aggregation_time=18s
+x9       HashJoinExec/Inner/CollectLeft                ec=     6.1s rows=    497.6M build_time=0s join_time=6s
+x9         RuntimeFilterBuildExec                        ec=     0.0s rows=      0.0M 
+x9           DataSourceExec/date_dim                       ec=     0.0s rows=      0.0M 
+x9         FilterExec                                    ec=     1.8s rows=    497.6M 
+x9           HashJoinExec/Right/Partitioned                ec=    31.8s rows=    553.1M build_time=11s join_time=19s
+x9             ShuffleReaderExec                             ec=     6.7s rows=    841.1M 
+== out/analyze-sf1000-e1.txt
+sum elapsed_compute all workers 544 s
+final  SortPreservingMergeExec                       ec=     0.0s rows=      0.0M 
+final    SortExec                                      ec=     0.0s rows=      0.0M 
+final      ProjectionExec                                ec=     0.0s rows=      0.1M 
+final        ProjectionExec                                ec=     0.0s rows=      0.1M 
+final          FilterExec                                    ec=     5.8s rows=      0.1M 
+final            HashJoinExec/Right/Partitioned                ec=    75.7s rows=    486.1M build_time=38s join_time=15s
+final              ProjectionExec                                ec=     0.0s rows=    257.4M 
+final                AggregateExec/FinalPartitioned                ec=    23.0s rows=    257.4M emitting_time=2s aggregation_time=10s
+final                  ShuffleReaderExec                             ec=     2.1s rows=    257.9M 
+final              HashJoinExec/Right/Partitioned                ec=    40.9s rows=    486.1M build_time=17s join_time=13s
+final                ProjectionExec                                ec=     0.2s rows=    616.4M 
+final                  AggregateExec/FinalPartitioned                ec=    77.0s rows=    616.4M emitting_time=15s aggregation_time=26s
+final                    ShuffleReaderExec                             ec=     4.8s rows=    623.1M 
+x1     DataSourceExec/catalog_returns                ec=     0.0s rows=    144.0M time_elapsed_processing=4s time_elapsed_scanning_total=109s
+x2     DataSourceExec/catalog_sales                  ec=     0.2s rows=    288.6M time_elapsed_processing=15s time_elapsed_scanning_total=567s
+x3     AggregateExec/Partial                         ec=    52.1s rows=    257.9M emitting_time=1s aggregation_time=10s
+x3       HashJoinExec/Inner/CollectLeft                ec=     3.3s rows=    257.9M build_time=0s join_time=3s
+x3         RuntimeFilterBuildExec                        ec=     0.0s rows=      0.0M 
+x3           DataSourceExec/date_dim                       ec=     0.0s rows=      0.0M time_elapsed_processing=0s time_elapsed_scanning_total=0s
+x3         FilterExec                                    ec=     1.0s rows=    259.7M 
+x3           HashJoinExec/Right/Partitioned                ec=    16.3s rows=    288.5M build_time=5s join_time=10s
+x3             ShuffleReaderExec                             ec=     3.5s rows=    432.5M 
+x4     DataSourceExec/web_returns                    ec=     0.0s rows=     72.0M time_elapsed_processing=2s time_elapsed_scanning_total=49s
+x5     DataSourceExec/web_sales                      ec=     2.6s rows=    144.8M time_elapsed_processing=39s time_elapsed_scanning_total=543s
+x6     AggregateExec/Partial                         ec=    24.1s rows=    130.3M emitting_time=0s aggregation_time=5s
+x6       HashJoinExec/Inner/CollectLeft                ec=     1.5s rows=    130.3M build_time=0s join_time=1s
+x6         RuntimeFilterBuildExec                        ec=     0.0s rows=      0.0M 
+x6           DataSourceExec/date_dim                       ec=     0.0s rows=      0.0M time_elapsed_processing=0s time_elapsed_scanning_total=0s
+x6         FilterExec                                    ec=     0.5s rows=    130.3M 
+x6           HashJoinExec/Right/Partitioned                ec=     7.2s rows=    144.8M build_time=2s join_time=5s
+x6             ShuffleReaderExec                             ec=     1.8s rows=    216.8M 
+x7     DataSourceExec/store_returns                  ec=     0.1s rows=    288.0M time_elapsed_processing=6s time_elapsed_scanning_total=185s
+x8     DataSourceExec/store_sales                    ec=    32.6s rows=    553.0M time_elapsed_processing=171s time_elapsed_scanning_total=2395s
+x9     AggregateExec/Partial                         ec=   121.0s rows=    492.8M emitting_time=4s aggregation_time=34s
+x9       HashJoinExec/Inner/CollectLeft                ec=     6.4s rows=    497.6M build_time=0s join_time=6s
+x9         RuntimeFilterBuildExec                        ec=     0.0s rows=      0.0M 
+x9           DataSourceExec/date_dim                       ec=     0.0s rows=      0.0M time_elapsed_processing=0s time_elapsed_scanning_total=0s
+x9         FilterExec                                    ec=     1.8s rows=    497.6M 
+x9           HashJoinExec/Right/Partitioned                ec=    31.9s rows=    553.1M build_time=11s join_time=19s
+x9             ShuffleReaderExec                             ec=     6.6s rows=    841.1M 
+== out/analyze-sf1000-e2.txt
+sum elapsed_compute all workers 565 s
+final  SortPreservingMergeExec                       ec=     0.0s rows=      0.0M 
+final    SortExec                                      ec=     0.0s rows=      0.0M 
+final      ProjectionExec                                ec=     0.0s rows=      0.1M 
+final        ProjectionExec                                ec=     0.0s rows=      0.1M 
+final          FilterExec                                    ec=     5.3s rows=      0.1M 
+final            HashJoinExec/Right/Partitioned                ec=    75.7s rows=    486.1M build_time=38s join_time=14s
+final              ProjectionExec                                ec=     0.0s rows=    257.4M 
+final                AggregateExec/FinalPartitioned                ec=    23.0s rows=    257.4M emitting_time=2s aggregation_time=20s
+final                  ShuffleReaderExec                             ec=     2.1s rows=    257.9M 
+final              HashJoinExec/Right/Partitioned                ec=    39.9s rows=    486.1M build_time=17s join_time=12s
+final                ProjectionExec                                ec=     0.1s rows=    616.4M 
+final                  AggregateExec/FinalPartitioned                ec=    74.0s rows=    616.4M emitting_time=18s aggregation_time=55s
+final                    ShuffleReaderExec                             ec=     5.0s rows=    623.1M 
+x1     DataSourceExec/catalog_returns                ec=     0.0s rows=    144.0M time_elapsed_processing=4s time_elapsed_scanning_total=99s
+x2     DataSourceExec/catalog_sales                  ec=     0.2s rows=    288.5M time_elapsed_processing=14s time_elapsed_scanning_total=586s
+x3     AggregateExec/Partial                         ec=    55.5s rows=    257.9M emitting_time=0s aggregation_time=7s
+x3       HashJoinExec/Inner/CollectLeft                ec=     3.3s rows=    257.9M build_time=0s join_time=3s
+x3         RuntimeFilterBuildExec                        ec=     0.0s rows=      0.0M 
+x3           DataSourceExec/date_dim                       ec=     0.0s rows=      0.0M 
+x3         FilterExec                                    ec=     1.0s rows=    259.6M 
+x3           HashJoinExec/Right/Partitioned                ec=    16.4s rows=    288.4M build_time=5s join_time=10s
+x3             ShuffleReaderExec                             ec=     3.5s rows=    432.4M 
+x4     DataSourceExec/web_returns                    ec=     0.0s rows=     72.0M time_elapsed_processing=2s time_elapsed_scanning_total=38s
+x5     DataSourceExec/web_sales                      ec=     5.8s rows=    144.8M time_elapsed_processing=36s time_elapsed_scanning_total=468s
+x6     AggregateExec/Partial                         ec=    23.6s rows=    130.3M emitting_time=0s aggregation_time=2s
+x6       HashJoinExec/Inner/CollectLeft                ec=     1.4s rows=    130.3M build_time=0s join_time=1s
+x6         RuntimeFilterBuildExec                        ec=     0.0s rows=      0.0M 
+x6           DataSourceExec/date_dim                       ec=     0.0s rows=      0.0M 
+x6         FilterExec                                    ec=     0.5s rows=    130.3M 
+x6           HashJoinExec/Right/Partitioned                ec=     7.2s rows=    144.8M build_time=2s join_time=5s
+x6             ShuffleReaderExec                             ec=     1.7s rows=    216.8M 
+x7     DataSourceExec/store_returns                  ec=     0.1s rows=    288.0M time_elapsed_processing=6s time_elapsed_scanning_total=160s
+x8     DataSourceExec/store_sales                    ec=    32.1s rows=    553.0M time_elapsed_processing=161s time_elapsed_scanning_total=2409s
+x9     AggregateExec/Partial                         ec=   141.1s rows=    492.8M emitting_time=0s aggregation_time=22s
+x9       HashJoinExec/Inner/CollectLeft                ec=     6.3s rows=    497.6M build_time=0s join_time=6s
+x9         RuntimeFilterBuildExec                        ec=     0.0s rows=      0.0M 
+x9           DataSourceExec/date_dim                       ec=     0.0s rows=      0.0M 
+x9         FilterExec                                    ec=     1.8s rows=    497.6M 
+x9           HashJoinExec/Right/Partitioned                ec=    31.9s rows=    553.1M build_time=11s join_time=19s
+x9             ShuffleReaderExec                             ec=     6.5s rows=    841.1M 

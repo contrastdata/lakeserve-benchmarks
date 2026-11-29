@@ -1,0 +1,198 @@
+{
+  "meta": {
+    "at": "2026-11-29T00:01:40+00:00",
+    "data": null,
+    "runs": 5,
+    "fuzz": true,
+    "fuzz_offset": 0,
+    "reference": "lakeserve",
+    "prices_usd_per_hour": {
+      "snowflake": "24",
+      "lakeserve": "3.87"
+    },
+    "engines": {
+      "lakeserve": {
+        "version": null,
+        "warehouse_size": null,
+        "reuse": "off",
+        "label": "main-e93bfb87 (sha256 6ee45d532163cb7101f55be2149aebf292de6c42087a3ef4c3b0fcbb50b97932), reuse=off, coordinator m8gd.large + 4x m8gd.4xlarge"
+      },
+      "snowflake": {
+        "version": "10.42.104",
+        "warehouse_size": "Large",
+        "reuse": null,
+        "label": "Large (BENCH_L), USE_CACHED_RESULT=FALSE"
+      }
+    }
+  },
+  "queries": {
+    "h01_exposure_history_wide": {
+      "lakeserve": {
+        "ms": [
+          44421.6,
+          7353.1,
+          23351.8,
+          6392.1,
+          25937.6
+        ],
+        "match": true,
+        "first_ms": 6557.6,
+        "rows": 260,
+        "median_ms": 23351.8,
+        "usd": 0.0251
+      },
+      "snowflake": {
+        "ms": [],
+        "match": null,
+        "error": "090073 (22000): Warehouse 'BENCH_L' cannot be resumed because resource monitor 'BENCH_MONITOR' has exceeded its quota."
+      }
+    },
+    "h02_remediation_age": {
+      "lakeserve": {
+        "ms": [
+          8007.4,
+          3907.9,
+          8454.1,
+          8248.8,
+          4298.4
+        ],
+        "match": true,
+        "first_ms": 5368.7,
+        "rows": 8,
+        "median_ms": 8007.4,
+        "usd": 0.0086
+      },
+      "snowflake": {
+        "ms": [],
+        "match": null,
+        "error": "090073 (22000): Warehouse 'BENCH_L' cannot be resumed because resource monitor 'BENCH_MONITOR' has exceeded its quota."
+      }
+    },
+    "h03_top_cves_per_team": {
+      "lakeserve": {
+        "ms": [
+          7617.7,
+          1911.6,
+          6054.1,
+          7756.0,
+          1221.6
+        ],
+        "match": true,
+        "first_ms": 6827.7,
+        "rows": 2000,
+        "median_ms": 6054.1,
+        "usd": 0.0065
+      },
+      "snowflake": {
+        "ms": [],
+        "match": null,
+        "error": "090073 (22000): Warehouse 'BENCH_L' cannot be resumed because resource monitor 'BENCH_MONITOR' has exceeded its quota."
+      }
+    },
+    "h04_weekly_churn": {
+      "lakeserve": {
+        "ms": [
+          14022.2,
+          9313.0,
+          41749.2,
+          20644.6,
+          11549.5
+        ],
+        "match": true,
+        "first_ms": 17700.1,
+        "rows": 14,
+        "median_ms": 14022.2,
+        "usd": 0.0151
+      },
+      "snowflake": {
+        "ms": [],
+        "match": null,
+        "error": "090073 (22000): Warehouse 'BENCH_L' cannot be resumed because resource monitor 'BENCH_MONITOR' has exceeded its quota."
+      }
+    },
+    "h05_file_path_search": {
+      "lakeserve": {
+        "ms": [
+          5248.8,
+          8298.2,
+          5957.3,
+          5582.0,
+          5840.7
+        ],
+        "match": true,
+        "first_ms": 5565.0,
+        "rows": 50,
+        "median_ms": 5840.7,
+        "usd": 0.0063
+      },
+      "snowflake": {
+        "ms": [],
+        "match": null,
+        "error": "090073 (22000): Warehouse 'BENCH_L' cannot be resumed because resource monitor 'BENCH_MONITOR' has exceeded its quota."
+      }
+    },
+    "h06_account_exposure": {
+      "lakeserve": {
+        "ms": [
+          10495.9,
+          10738.6,
+          10230.6,
+          12430.4,
+          10884.9
+        ],
+        "match": true,
+        "first_ms": 15099.0,
+        "rows": 240,
+        "median_ms": 10738.6,
+        "usd": 0.0115
+      },
+      "snowflake": {
+        "ms": [],
+        "match": null,
+        "error": "090073 (22000): Warehouse 'BENCH_L' cannot be resumed because resource monitor 'BENCH_MONITOR' has exceeded its quota."
+      }
+    },
+    "h07_cube_two_weeks": {
+      "lakeserve": {
+        "ms": [
+          10263.2,
+          1761.6,
+          11421.5,
+          10770.5,
+          1891.1
+        ],
+        "match": true,
+        "first_ms": 10114.4,
+        "rows": 525,
+        "median_ms": 10263.2,
+        "usd": 0.011
+      },
+      "snowflake": {
+        "ms": [],
+        "match": null,
+        "error": "090073 (22000): Warehouse 'BENCH_L' cannot be resumed because resource monitor 'BENCH_MONITOR' has exceeded its quota."
+      }
+    },
+    "h08_scanner_overlap": {
+      "lakeserve": {
+        "ms": [
+          5941.5,
+          6480.3,
+          7178.3,
+          16389.3,
+          4977.4
+        ],
+        "match": true,
+        "first_ms": 3739.6,
+        "rows": 65,
+        "median_ms": 6480.3,
+        "usd": 0.007
+      },
+      "snowflake": {
+        "ms": [],
+        "match": null,
+        "error": "090073 (22000): Warehouse 'BENCH_L' cannot be resumed because resource monitor 'BENCH_MONITOR' has exceeded its quota."
+      }
+    }
+  }
+}
