@@ -120,7 +120,8 @@ About an hour and three quarters of one host for the `nightly` plan: some 0.20 U
 instance, 0.80 USD on demand. In AWS
 (`us-east-1`, all tagged `Application=lakeserve-scoreboard`): a bucket and the role
 `lakeserve-scoreboard-github`, which the workflow assumed and which may start and terminate
-instances tagged so and use that bucket; the host's role `lakeserve-scoreboard-host`, which reads and writes that bucket only;
+instances tagged so and use that bucket; the host's role `lakeserve-scoreboard-host`, which reads
+and writes that bucket only;
 and a security group without inbound rules. The host reaches nothing else of the account, and
 nothing reaches the host.
 
