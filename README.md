@@ -36,11 +36,11 @@ The same three measures for every platform. TPC-DS rows show the 1 TB result fir
 | [**ClickHouse**, on the same Iceberg data in S3](#vs-clickhouse) | Lakeserve 4 workers ($3.92/h) vs one m8gd.16xlarge ($3.69/h) | **Lakeserve** 1.73× faster<br><sub>100 GB: 1.77×</sub> | **Lakeserve** 13× faster<br><sub>100 GB: 4.4×</sub> | **Lakeserve** 12× cheaper<br><sub>100 GB: 4.2×</sub> | TPC-DS 100 GB and 1 TB · dashboard race |
 | [**ClickHouse**, on its own storage](#vs-clickhouse) | Same as above | **Lakeserve** 1.19× faster<br><sub>100 GB: 1.34×</sub> | **Lakeserve** 8.2× faster<br><sub>100 GB: 4.9×</sub> | **Lakeserve** 7.7× cheaper<br><sub>100 GB: 4.6×</sub> | TPC-DS 100 GB and 1 TB · many users |
 | [**Databricks** SQL Serverless](#vs-databricks) | Lakeserve 16 workers ($15/h) vs Medium ($16.80/h) | **Lakeserve** 5.3× faster<br><sub>100 GB: 8.2×</sub> | **Lakeserve** 3.7× faster<br><sub>100 GB: 6.1×</sub> | **Lakeserve** 4.1× cheaper<br><sub>100 GB: 6.9×</sub> | TPC-DS 100 GB and 1 TB on Medium, Large and X-Large · dashboard race |
-| [**Snowflake**](#vs-snowflake) | Lakeserve 4 workers ($3.87/h) vs Large ($24/h), about the same hardware | **Lakeserve** 2.0× faster | **Lakeserve** 2.1× faster | **Lakeserve** 13× cheaper | Snowflake comparison suite, heavy set only; Lakeserve here is current main, without the unmerged changes |
+| [**Snowflake**](#vs-snowflake) | Lakeserve 4 workers ($3.87/h) vs Large ($24/h), about the same hardware | **Lakeserve** 2.0× faster | **Lakeserve** 2.1× faster | **Lakeserve** 13× cheaper | Snowflake comparison suite, heavy set only; Lakeserve here is main as of 2026-11-28, before three later speedups |
 | [**DuckDB**, on the same Iceberg data in S3](#vs-duckdb) | Lakeserve 4 workers ($3.92/h) vs one m8gd.16xlarge ($3.69/h) | **Lakeserve** 1.33× faster<br><sub>100 GB: 1.03×</sub> | **Lakeserve** 1.36× faster<br><sub>100 GB: DuckDB 1.16×</sub> | **Lakeserve** 1.28× cheaper<br><sub>100 GB: DuckDB 1.24×</sub> | TPC-DS 100 GB and 1 TB · many users · Snowflake comparison suite · dashboard race |
 | [**DuckDB**, on its own storage](#vs-duckdb) | Same as above | **DuckDB** 2.6× faster<br><sub>100 GB: 2.6×</sub> | **DuckDB** 1.75× faster<br><sub>100 GB: 2.25×</sub> | **DuckDB** 1.86× cheaper<br><sub>100 GB: 2.4×</sub> | TPC-DS 100 GB and 1 TB · many users |
 
-**DuckDB on its own storage beats Lakeserve on every measure at the same price.** It is 2.6× faster on a typical TPC-DS query at both sizes, and it serves 2.6× as many queries per hour when many users share it. Lakeserve wins against every other platform here, and against DuckDB when both read the same Iceberg data at 1 TB. Those wins include three changes that are not merged yet. On current main, ClickHouse on its own storage is 1.11× faster than Lakeserve on a typical 1 TB query ([details](#current-main)). The [DuckDB section](#vs-duckdb) and [Where Lakeserve loses](#where-lakeserve-loses) give the detail.
+**DuckDB on its own storage beats Lakeserve on every measure at the same price.** It is 2.6× faster on a typical TPC-DS query at both sizes, and it serves 2.6× as many queries per hour when many users share it. Lakeserve wins against every other platform here, and against DuckDB when both read the same Iceberg data at 1 TB. These wins depend on three changes merged on 2026-11-30. Before them, ClickHouse on its own storage was 1.11× faster than Lakeserve on a typical 1 TB query ([details](#current-main)). The [DuckDB section](#vs-duckdb) and [Where Lakeserve loses](#where-lakeserve-loses) give the detail.
 
 **How to read the numbers:**
 - **×** compares Lakeserve with one other platform. "Lakeserve 1.5× faster" means Lakeserve took a third less time. "DuckDB 2.6× faster" means Lakeserve took 2.6 times as long.
@@ -67,25 +67,25 @@ Lakeserve gets 4 more vCPUs and 16 GiB more memory, all on the coordinator, for 
 </details>
 
 > [!NOTE]
-> Lakeserve's TPC-DS, many-users and dashboard-race numbers include three changes that are not merged yet: lakeserve#367 (moves the build side of some joins from the coordinator onto the workers), lakeserve#368 (runs union queries on the workers) and datafusion#126 (fixes a slow step in grouped aggregation). Without them, current Lakeserve main is 1.32× slower on a typical 1 TB query and takes 2.1× as long for the whole 1 TB suite, on 4 workers. At 100 GB it is 1.14× slower on a typical query and takes 1.44× as long for the suite. The Snowflake comparison ran on current main, without these changes.
+> Lakeserve's TPC-DS, many-users and dashboard-race numbers are Lakeserve main as of 2026-11-30. The build we measured has exactly the same source as main after three changes merged that day: lakeserve#367 (moves the build side of some joins from the coordinator onto the workers), lakeserve#368 (runs union queries on the workers) and datafusion#126 (fixes a slow step in grouped aggregation). Before those changes, main was 1.32× slower on a typical 1 TB query and took 2.1× as long for the whole 1 TB suite, on 4 workers. At 100 GB it was 1.14× slower on a typical query and took 1.44× as long for the suite. The Snowflake comparison ran on main as of 2026-11-28, before these changes.
 
 <a id="current-main"></a>
 
 <details>
-<summary><b>What these comparisons look like on current main</b>, without the three unmerged changes</summary>
+<summary><b>What these comparisons looked like before the three changes</b></summary>
 
-Lakeserve main on 4 workers, measured on 2026-11-28 on the same machines with the same protocol. Each bracket compares the row with Lakeserve main.
+Lakeserve main as of 2026-11-28, before the three changes, on 4 workers, measured on the same machines with the same protocol. Each bracket compares the row with that earlier main.
 
 | Engine, warm | 100 GB typical | 100 GB suite | 1 TB typical | 1 TB suite |
 |---|--:|--:|--:|--:|
-| Lakeserve with the three changes | 0.253 s | 43.9 s | 1.84 s | 385 s |
-| **Lakeserve current main** | 0.289 s | 63.1 s | 2.44 s | 825 s |
+| Lakeserve main now, with the three changes | 0.253 s | 43.9 s | 1.84 s | 385 s |
+| **Lakeserve main before the changes** | 0.289 s | 63.1 s | 2.44 s | 825 s |
 | ClickHouse on its own storage | 0.338 s (main 1.17× faster) | 216 s (main 3.4× faster) | **2.18 s (ClickHouse 1.11× faster)** | 3,144 s (main 3.8× faster) |
 | ClickHouse on the same Iceberg data | 0.448 s (main 1.55× faster) | 195 s (main 3.1× faster) | 3.19 s (main 1.31× faster) | 4,845 s (main 5.9× faster) |
 | DuckDB on its own storage | 0.098 s (DuckDB 2.9× faster) | 19.5 s (DuckDB 3.2× faster) | 0.703 s (DuckDB 3.5× faster) | 220 s (DuckDB 3.8× faster) |
 | DuckDB on the same Iceberg data | 0.260 s (DuckDB 1.11× faster) | 37.8 s (DuckDB 1.67× faster) | 2.45 s (level) | 522 s (DuckDB 1.58× faster) |
 
-On current main, ClickHouse on its own storage wins a typical 1 TB query. DuckDB on Iceberg wins at 100 GB and on the 1 TB suite. Main was not run on 16 workers, so there is no current-main comparison with Databricks.
+Before the changes, ClickHouse on its own storage won a typical 1 TB query, and DuckDB on Iceberg won at 100 GB and on the 1 TB suite. The earlier main was not run on 16 workers, so there is no before-and-after comparison with Databricks.
 
 </details>
 
@@ -245,9 +245,9 @@ Two other things to know:
 </details>
 
 > [!NOTE]
-> **Snowflake was not rerun in full.** On 2026-11-28 the account's credit limit stopped Snowflake after 3 of the 5 timed rounds of the heavy set. So only that set ran side by side, and Snowflake's medians are over 3 rounds. We chose not to rerun it. The Lakeserve numbers in this section come from current main, without the three unmerged changes.
+> **Snowflake was not rerun in full.** On 2026-11-28 the account's credit limit stopped Snowflake after 3 of the 5 timed rounds of the heavy set. So only that set ran side by side, and Snowflake's medians are over 3 rounds. We chose not to rerun it. The Lakeserve numbers in this section come from main as of 2026-11-28, before the three changes merged on 2026-11-30.
 
-### Current Lakeserve vs Snowflake Large, heavy set
+### Lakeserve (2026-11-28) vs Snowflake Large, heavy set
 
 Rerun on 2026-11-28, both engines side by side. The earlier Lakeserve column is the version from 2026-11-25, for reference.
 
@@ -267,7 +267,7 @@ Rerun on 2026-11-28, both engines side by side. The earlier Lakeserve column is 
 
 Snowflake's times this run are within 1–5% of its earlier ones per query. Snowflake's medians are over its 3 completed rounds.
 
-On its own, current Lakeserve also improved on the other sets (Snowflake could not run them):
+On its own, the 2026-11-28 Lakeserve also improved on the other sets (Snowflake could not run them):
 - **Standard queries:** 24.1 s, down from 28.4 s.
 - **Standard queries, new parameters each run:** 23.9 s, down from 27.0 s.
 - **Heavy queries, new parameters each run:** 84.8 s, down from 95.6 s.
@@ -293,7 +293,7 @@ The last full comparison, on an earlier Lakeserve version. It has not been rerun
 
 ### Where Snowflake wins
 
-- **h01 and h02 on the earlier version:** Snowflake Large won both (10.63 s against 11.97 s, and 12.45 s against 14.65 s), and 2X-Large won h01 (4.04 s against 6.09 s). The join's runtime filter was being thrown away, so h01 moved 31 GB of rows per worker between machines. Current main keeps the filter, h01 moves 6 GB, and Lakeserve now wins both against Large. 2X-Large hasn't been rerun.
+- **h01 and h02 on the earlier version:** Snowflake Large won both (10.63 s against 11.97 s, and 12.45 s against 14.65 s), and 2X-Large won h01 (4.04 s against 6.09 s). The join's runtime filter was being thrown away, so h01 moved 31 GB of rows per worker between machines. Main since 2026-11-28 keeps the filter, h01 moves 6 GB, and Lakeserve now wins both against Large. 2X-Large hasn't been rerun.
 - **One small query on the earlier version:** with new parameters each run, 2X-Large answers q01 in 0.36 s against 0.48 s.
 - **h04 got slower on Lakeserve:** 17.72 s now against 14.72 s on a version between the two shown here. It still beats Snowflake Large, and the cause is not known yet.
 
@@ -358,7 +358,7 @@ The closest single machine to Lakeserve on 16 workers ($15/h) is one m8gd.48xlar
 
 ### DuckDB: Snowflake comparison suite
 
-DuckDB on the same Iceberg data, against the Lakeserve and Snowflake Large runs of 2026-11-28 (current main, without the three unmerged changes).
+DuckDB on the same Iceberg data, against the Lakeserve and Snowflake Large runs of 2026-11-28 (main as of 2026-11-28, before the three changes).
 
 | Set | Lakeserve, 4 workers ($3.87/h) | DuckDB on Iceberg ($3.69/h) | Snowflake Large ($24/h) |
 |---|--:|--:|--:|
@@ -451,7 +451,7 @@ What the mismatches are:
 - **DuckDB** is the reference engine, so its own count mainly confirms that both of its storage modes and our loading agree. It differs only on q65.
 
 > [!WARNING]
-> One real bug: Lakeserve returns wrong answers for q23b at 1 TB, on every worker count and parameter set. It was introduced in lakeserve#364 and is on current main. Its times still count in the tables above (29.5 s on 4 workers, 9.4 s on 16), but they don't measure a correct answer. Leaving q23b out makes Lakeserve's 1 TB results slightly better, not worse: on 4 workers the typical query is 1.79 s instead of 1.84 s, and the suite takes 355 s instead of 385 s.
+> One real bug: Lakeserve returns wrong answers for q23b at 1 TB, on every worker count and parameter set. It was introduced in lakeserve#364 and is still on main. Its times still count in the tables above (29.5 s on 4 workers, 9.4 s on 16), but they don't measure a correct answer. Leaving q23b out makes Lakeserve's 1 TB results slightly better, not worse: on 4 workers the typical query is 1.79 s instead of 1.84 s, and the suite takes 355 s instead of 385 s.
 
 The other suites:
 - **Dashboard race:** all four engines gave the same answers (370 pairs, 0 mismatches).
@@ -468,12 +468,11 @@ The other suites:
 - **DuckDB on Iceberg at 100 GB:** its whole suite is 1.16× shorter, and it is level on the first read from S3. In the dashboard race it ties Lakeserve on the first read from S3.
 - **ClickHouse on small filtered scans:** on its own storage it is faster on 33 of 94 queries at 1 TB, up to 12× on q03 ([details](#where-clickhouse-wins)).
 - **Databricks Large and X-Large** finish the 1 TB suite sooner than Lakeserve on 4 workers, at 7–14× the hourly price.
-- **On current main, without the three unmerged changes,** ClickHouse on its own storage is 1.11× faster on a typical 1 TB query. DuckDB on Iceberg is 1.11× faster on a typical 100 GB query and finishes the 1 TB suite 1.58× sooner ([details](#current-main)).
 - **Wrong answers for q23b at 1 TB** (lakeserve#364), described under [Correctness](#correctness).
 - **h04 in the Snowflake suite** is 20% slower than on an earlier Lakeserve version. The cause is not known yet.
 - **Snowflake 2X-Large** won h01 and one small query against the earlier Lakeserve version. That comparison hasn't been rerun.
 
-Two earlier gaps are closed by the unmerged changes. The union queries q75 and q05 used to run their final steps on the coordinator and didn't speed up with more workers. lakeserve#368 moves that work onto the workers: q75 at 1 TB goes from 57 s to 8.7 s on 4 workers and to 2.4 s on 16. q78 had a slow aggregation step that rebuilt its hash table each time it handed out a batch of groups. datafusion#126 takes q78 at 1 TB on 4 workers from 140 s to 14.9 s, faster than ClickHouse's 21.9 s. With both, no answer changed and no query was more than 10% slower after repeats. The one consistent slowdown is q77 at 100 GB on 16 workers, by about 10 ms.
+Two earlier gaps were closed by changes merged on 2026-11-30. The union queries q75 and q05 used to run their final steps on the coordinator and didn't speed up with more workers. lakeserve#368 moves that work onto the workers: q75 at 1 TB goes from 57 s to 8.7 s on 4 workers and to 2.4 s on 16. q78 had a slow aggregation step that rebuilt its hash table each time it handed out a batch of groups. datafusion#126 takes q78 at 1 TB on 4 workers from 140 s to 14.9 s, faster than ClickHouse's 21.9 s. With both, no answer changed and no query was more than 10% slower after repeats. The one consistent slowdown is q77 at 100 GB on 16 workers, by about 10 ms.
 
 ---
 
