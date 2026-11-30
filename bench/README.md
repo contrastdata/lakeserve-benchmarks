@@ -5,8 +5,8 @@ it is compared with, on the same tables. They were `bench/` in Lakeserve's repos
 directory's README or its scripts' headers say what it measures and how to run it;
 `workloads.py` holds the queries several of them share. [verify](verify) holds the suites that
 compare Lakeserve's answers with Spark's, which the nightly checks run
-([ci/nightly.sh](../ci/nightly.sh)), and [scoreboard](scoreboard) the nightly comparison of main
-with the last release.
+([ci/nightly.sh](../ci/nightly.sh)), and [scoreboard](scoreboard) the comparison of a build of
+main with the last release on a dedicated host.
 
 The scripts that read Lakeserve's source (its gold data, the TPC-DS queries of its DataFusion
 fork) expect Lakeserve and the forks checked out beside this repository:

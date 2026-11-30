@@ -1,14 +1,16 @@
-# The nightly scoreboard
+# The scoreboard
 
-Every night at 09:00 UTC the `Scoreboard` workflow of this repository builds Lakeserve's main,
-starts a dedicated host, measures main there against the last release and against the last main
-that passed, publishes a table, and fails when main lost ground. A change is measured on its own hosts and suites; the scoreboard is
-the one place where every night's main meets the same queries, the same files and the same rules.
+Given a build of Lakeserve's main, the scoreboard starts a dedicated host, measures the build
+there against the last release and against the last main that passed, writes a table, and fails
+when main lost ground. It ran every night as a workflow of Lakeserve's repository; here it is run
+by hand ([Running it](#running-it)). A change is measured on its own hosts and suites; the
+scoreboard is the one place where each main meets the same queries, the same files and the same
+rules.
 
 ## What runs
 
 One `m8gd.2xlarge` (8 cores, 32 GiB, local NVMe; a spot instance when there is one) per run, which
-the workflow starts and which terminates itself. On it, `run.py` runs each suite of the `nightly`
+`nightly.py` starts and which terminates itself. On it, `run.py` runs each suite of the `nightly`
 plan of `config.json` in two topologies, as `bench/modes` has them: `local`, one process, and
 `cluster`, a coordinator with two workers pinned to half the cores each.
 
@@ -25,11 +27,12 @@ A new `data.version` writes new ones.
 
 The arms of a run, each on fresh servers, in an order that rotates by round:
 
-- `main` and `main_b`: tonight's main, twice: twice the starts for the binary every check is
+- `main` and `main_b`: the build of main, twice: twice the starts for the binary every check is
   about, and a look at how far one binary differs from itself.
 - `release`: the last release.
 - `prev`: the last main whose run passed, once there is one.
-- on Sundays, the older releases of `anchors_weekly`, shown beside the others and not judged.
+- with `--anchors`, older releases (`anchors_weekly` names the usual one), shown beside the
+  others and not judged.
 
 Result reuse is off in every arm: with it, a repeated query returns its kept rows and its time
 says nothing of how it runs. A pass runs the whole suite once, and every execution counts: the
@@ -55,9 +58,8 @@ Against the release, queries are counted and the worst named, not judged: the ce
 main to the release. Answers that differ from the reference are reported, not judged:
 `bench/verify` is what checks answers.
 
-A run that fails opens the issue labelled `scoreboard`, or adds to the open one; the next run that
-passes closes it. `prev` moves only on a run that passes, so a loss stays a failure until it is
-fixed or accepted.
+`prev` moves only on a run of the `nightly` plan that passes and is published (`nightly.py
+publish`), so a loss stays a failure until it is fixed or accepted.
 
 ## The ledger
 
@@ -78,34 +80,53 @@ outlive their gaps.
 
 ## Running it
 
-- A branch of Lakeserve, before it merges: `gh workflow run scoreboard.yml -R
-  contrastdata/lakeserve-benchmarks -f lakeserve_ref=BRANCH` builds the branch and measures it in
-  main's place, against the last release and the last main that passed, on a host
-  of its own; nothing is recorded. This is the measurement for a change of a default: its table
-  shows every cell, not the one the change was made for. `-f plan=smoke` runs the short plan,
-  `-f anchors=v0.1.5` adds older releases.
-- A pull request that changes `bench/scoreboard` or the workflow runs the `smoke` plan with the
-  last release standing in for main: it tests the scoreboard, not the engine.
-- On any ARM64 Linux host with the tables: `run.py --arm main=PATH --arm main_b=PATH --arm
-  release=PATH --plan nightly --tpcds-queries DIR --warehouse DIR --out OUT`, then `score.py OUT`
-  with a `meta.json` there that names the arms' roles (the workflow's `Score` step writes one).
+With `aws` credentials that may start the host and use the bucket, and `gh` signed in to an
+account that reads Lakeserve's releases, from the root of this repository:
 
-Each run's table is in its workflow summary; its rows, logs and summary are the run's artifact
-and `s3://<bucket>/runs/<run>/`; `history/history.jsonl` there has one line per cell per night.
+```bash
+export SCOREBOARD_AWS='{"bucket": "...", "security_group": "sg-...", "subnets": ["subnet-..."]}'
+export GH_REPO=contrastdata/lakeserve
+RUN=$(date -u +%Y%m%d-%H%M%S)
+python3 bench/scoreboard/nightly.py prepare --run "$RUN" --plan nightly --sha SHA \
+  --main PATH/lakeserve-linux-aarch64.tar.gz
+python3 bench/scoreboard/nightly.py launch --run "$RUN"
+python3 bench/scoreboard/nightly.py wait --run "$RUN"
+cp work/input/meta.json work/output/meta.json
+python3 bench/scoreboard/score.py work/output --summary work/summary.md --json work/score.json
+python3 bench/scoreboard/nightly.py terminate --run "$RUN"
+```
+
+- `--main` is the archive of the build to measure, as Lakeserve's `packaging/release.sh` writes
+  it for `linux-aarch64`, and `--sha` its commit. This is the measurement for a change of a
+  default: its table shows every cell, not the one the change was made for. Without `--main` the
+  last release stands in for main: with `--plan smoke`, that tests the scoreboard, not the engine.
+- `--anchors v0.1.5` adds older releases as arms.
+- `score.py` writes the table to `work/summary.md` and exits with 1 for a run that fails, 3 for
+  one that is inconclusive. After a run of the `nightly` plan on main, `nightly.py publish --run
+  "$RUN" --score work/score.json` adds its cells to the history and, if it passed, makes the build
+  the `prev` of later runs. A run of a branch is not published.
+- `terminate` ends the run's hosts whatever happened before it: run it after a step that failed
+  too.
+- On any ARM64 Linux host with the tables, without `nightly.py`: `run.py --arm main=PATH --arm
+  main_b=PATH --arm release=PATH --plan nightly --tpcds-queries DIR --warehouse DIR --out OUT`,
+  then `score.py OUT` with a `meta.json` there that names the arms' roles, as `prepare` writes it.
+
+A run's rows and logs are in `work/output` and under `s3://<bucket>/runs/<run>/`;
+`history/history.jsonl` in the bucket has one line per cell per published run.
 
 ## What it costs, and what it uses
 
-About an hour and three quarters of one host a night: some 0.20 USD as a spot instance, 0.80 USD
-on demand. In AWS
-(`us-east-1`, all tagged `Application=lakeserve-scoreboard`): a bucket and a role, which GitHub
-Actions of this repository assumes and which may start and terminate instances tagged so and use
-that bucket; the host's role `lakeserve-scoreboard-host`, which reads and writes that bucket only;
+About an hour and three quarters of one host for the `nightly` plan: some 0.20 USD as a spot
+instance, 0.80 USD on demand. In AWS
+(`us-east-1`, all tagged `Application=lakeserve-scoreboard`): a bucket and the role
+`lakeserve-scoreboard-github`, which the workflow assumed and which may start and terminate
+instances tagged so and use that bucket; the host's role `lakeserve-scoreboard-host`, which reads and writes that bucket only;
 and a security group without inbound rules. The host reaches nothing else of the account, and
 nothing reaches the host.
 
-The repository variable `LAKESERVE_SCOREBOARD_AWS` names those for the workflow, as JSON:
-`{"role": "arn:aws:iam::ACCOUNT:role/...", "bucket": "...", "security_group": "sg-...", "subnets":
-["subnet-...", ...]}`. `config.json` has the rest: the region, the instance type and its image.
+`SCOREBOARD_AWS` names the bucket, the security group and the subnets for `nightly.py`, as JSON:
+`{"bucket": "...", "security_group": "sg-...", "subnets": ["subnet-...", ...]}`. `config.json` has
+the rest: the region, the instance type and its image.
 
 ## What it does not measure
 

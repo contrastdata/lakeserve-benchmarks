@@ -570,15 +570,15 @@ queries/      every query each engine ran, by engine and parameter set
 oracle/       DuckDB's reference answers (compressed)
 runs/         raw per-query timings and logs for every run
 reports/      one written record per run
-bench/        Lakeserve's own benchmarks, its checks against Spark and the nightly scoreboard
+bench/        Lakeserve's own benchmarks, its checks against Spark and the scoreboard
 ci/           the nightly checks, which run the suites of bench/verify
 ```
 
 `bench/` and `ci/` came from Lakeserve's repository ([bench/README.md](bench/README.md)).
 `ci/nightly.sh` runs the suites of [bench/verify](bench/verify) every night on Lakeserve's build
-host, and the `Scoreboard` workflow measures Lakeserve's main against its last release
-([bench/scoreboard](bench/scoreboard/README.md)). Both expect Lakeserve and its forks of DataFusion
-and arrow-rs checked out beside this repository.
+host, and expects Lakeserve and its forks of DataFusion and arrow-rs checked out beside this
+repository. [bench/scoreboard](bench/scoreboard/README.md) measures a build of Lakeserve's main
+against its last release on a host it starts, and is run by hand.
 
 ## Rerunning a benchmark
 

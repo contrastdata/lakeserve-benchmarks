@@ -3,7 +3,7 @@
 # instance store: takes its inputs from s3://$BUCKET/$RUN/input, the tables from
 # s3://$BUCKET/data/<version> (writing them first if this data version has none yet, see seed.py),
 # runs run.py, puts the results under s3://$BUCKET/$RUN/output and, last, the object DONE or
-# FAILED there, which the workflow waits for. Then it shuts down, which terminates it.
+# FAILED there, which `nightly.py wait` waits for. Then it shuts down, which terminates it.
 #
 # Environment: BUCKET, RUN (the run's prefix in the bucket), and AWS credentials of the
 # instance's role, which reads and writes that bucket only.

@@ -1,11 +1,11 @@
-"""The scoreboard's side of the workflow (.github/workflows/scoreboard.yml): what runs on the
-GitHub runner around the dedicated host.
+"""What runs around the scoreboard's dedicated host, on the machine that starts a run: README.md
+has the order.
 
 nightly.py prepare --run ID --plan PLAN --sha SHA [--main ARCHIVE] [--anchors TAG,...] [--forks JSON]
     Gathers the arms (tonight's main twice, the last release, the last main that passed, any
     anchors), the bench directory, DataFusion's TPC-DS queries and meta.json, and puts them under
-    s3://BUCKET/runs/ID/input. Without --main (a pull request that changes the scoreboard only),
-    the last release stands in for main, so that the run tests the scoreboard and not the engine.
+    s3://BUCKET/runs/ID/input. Without --main the last release stands in for main, so that the
+    run tests the scoreboard and not the engine.
 nightly.py launch --run ID
     Starts the host: a spot instance if config.json says so, in the first subnet that has one,
     else on demand. Its user data starts host.sh.
@@ -18,9 +18,9 @@ nightly.py publish --run ID --score FILE
 nightly.py terminate --run ID
     Terminates the run's hosts, whatever state they are in.
 
-Needs the `aws` and `gh` commands with credentials (the workflow's role, GH_TOKEN), SCOREBOARD_AWS
-(the repository variable LAKESERVE_SCOREBOARD_AWS: the account's role, bucket, security_group and
-subnets, as JSON) and runs from the repository root.
+Needs the `aws` and `gh` commands with credentials, GH_REPO naming Lakeserve's repository,
+SCOREBOARD_AWS (the account's bucket, security_group and subnets, as JSON) and runs from the
+repository root.
 """
 import argparse, base64, json, os, pathlib, subprocess, sys, tarfile, time
 
