@@ -1,0 +1,13 @@
+<clickhouse>
+    <!-- Metadata on EBS so database definitions survive instance-store loss; caches on NVMe. -->
+    <path>/var/lib/clickhouse/</path>
+    <tmp_path>/mnt/nvme/clickhouse/tmp/</tmp_path>
+    <user_files_path>/var/lib/clickhouse/user_files/</user_files_path>
+    <filesystem_caches>
+        <s3_cache>
+            <path>/mnt/nvme/clickhouse-cache/</path>
+            <max_size>200Gi</max_size>
+        </s3_cache>
+    </filesystem_caches>
+    <listen_host>0.0.0.0</listen_host>
+</clickhouse>

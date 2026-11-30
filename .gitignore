@@ -3,6 +3,7 @@
 .dbxp-token
 .cred.json
 *.env
+!ci/glue-catalog.env
 secret
 __pycache__/
 results/
