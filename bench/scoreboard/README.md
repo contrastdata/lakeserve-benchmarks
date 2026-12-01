@@ -47,12 +47,20 @@ sample: the same binary's time for a suite moves by a percent or two from one st
 over several starts per arm, and a difference counts when it is beyond what the starts show.
 
 - a cell (a suite in a topology) whose steady-state time is more than 1.5% above the faster of
-  `release` and `prev` (2% for `clickbench`, 3% for `small`), and three standard errors of its
+  `release` and `prev` (2% for `clickbench`, 6% for `small`), and three standard errors of its
   starts; beyond the tolerance but within the errors, the cell is inconclusive, and so is the run;
 - a query more than 10% and 5 ms slower than in `prev`, by three times its spread between starts,
   with every start of main slower than every start of `prev`;
 - a query whose second execution on a server takes twice its steady time and 50 ms more;
+- a query, steady in the release, a quarter of whose warm executions take one and a half times
+  its fastest (and 50 ms more): something in it depends on the run, as when a server takes
+  memory back from an operator and it spills;
 - a query that fails in main and runs in the reference.
+
+The short queries take 1 to 8 ms each, and the same two binaries differ on them by up to 3 points
+from one run to the next on another host, though by under 1 point between the starts of one run:
+hence their 6%. A change of 0.1 ms a statement is below that; it shows in a profile, or in the
+instructions a statement takes, which the scoreboard does not count yet.
 
 Against the release, queries are counted and the worst named, not judged: the cell is what holds
 main to the release. Answers that differ from the reference are reported, not judged:
@@ -64,7 +72,7 @@ publish`), so a loss stays a failure until it is fixed or accepted.
 ## The ledger
 
 `ledger.json` lists the checks known to fail, each with its reason. An entry names
-the check (`cell`, `query`, `second_run` or `error`), the suite, the topology (`local` or
+the check (`cell`, `query`, `second_run`, `unsteady` or `error`), the suite, the topology (`local` or
 `cluster`), the query unless the check is `cell`, and the reason. A `cell` entry may give a
 `limit`: the gap is known up to it, and a failure again beyond it.
 

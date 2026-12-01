@@ -1,9 +1,1 @@
-[
-  {
-    "check": "cell",
-    "suite": "small",
-    "mode": "local",
-    "limit": 0.06,
-    "reason": "the short queries take about 3% longer than in v0.1.8 in one process (8.5% longer than in v0.1.5): some 0.1 ms each, in every one of 16 starts, not yet attributed"
-  }
-]
+[]
