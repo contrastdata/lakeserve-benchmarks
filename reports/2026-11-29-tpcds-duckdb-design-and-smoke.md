@@ -140,7 +140,7 @@ With 1.5× contingency for reruns, OOM recovery or a slow S3 day, the total is *
 
 ## Raw data
 
-- Per-statement records, all TPC-DS smoke runs: `raw/2026-11-29-tpcds-duckdb-smoke.jsonl` (field `run`: `duckdb-sfSF-{native,iceberg,iceberg-st60}`).
-- BI mix harness check: `raw/2026-11-29-tpcds-duckdb-smoke-conc.jsonl`.
+- Per-statement records, all TPC-DS smoke runs: [results/statements/2026-11-29-tpcds-duckdb-smoke.csv](../results/statements/2026-11-29-tpcds-duckdb-smoke.csv) (raw records: `2026-11-29-tpcds-duckdb-smoke.jsonl.gz` in the raw-data release, [raw/MANIFEST.csv](../raw/MANIFEST.csv)) (field `run`: `duckdb-sfSF-{native,iceberg,iceberg-st60}`).
+- BI mix harness check: [results/concurrency/2026-11-29-tpcds-duckdb-smoke-conc.csv](../results/concurrency/2026-11-29-tpcds-duckdb-smoke-conc.csv) (raw records: `2026-11-29-tpcds-duckdb-smoke-conc.jsonl.gz` in the raw-data release, [raw/MANIFEST.csv](../raw/MANIFEST.csv)).
 - Full answers, logs and load logs: `s3://lakeserve-bench-289473115160-usw2/tmp/embb113-duckdb/smoke-results.tgz`. A copy is unpacked on Research at `~/.capy/work/embb113/duckdb/smoke/`.
 - Harness copies: `~/.capy/work/embb113/duckdb/bench/`.

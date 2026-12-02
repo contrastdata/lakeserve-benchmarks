@@ -90,9 +90,9 @@ These now scale with the worker count. At SF100 and 16 workers, the worst single
 - **Small fact-filtered scans** (q03, q37, q82, q92) and **q64** stay faster on ClickHouse, which reads local NVMe in primary-key order.
 
 ## Files
-- **Per statement:** [raw/2026-11-26-tpcds-fix1-ladder.csv](raw/2026-11-26-tpcds-fix1-ladder.csv) has warm as a median (mean of 2 at SF1000), cold and fuzz as single passes, and row counts.
-- **Run files:** jsonl with per-pass time, rows and digest, at `/mnt/flowbuild/agents/capy-jacob/tpcds-rerun/runs-ec2/lakeserve-sf{100,1000}-fix1-*.jsonl` on the Research host.
-- **q23 bisection:** `runs-ec2/lakeserve-sf1000-q23chk.jsonl`.
+- **Per statement:** [results/reports/2026-11-26-tpcds-fix1-ladder.csv](../results/reports/2026-11-26-tpcds-fix1-ladder.csv) has warm as a median (mean of 2 at SF1000), cold and fuzz as single passes, and row counts.
+- **Run files:** every pass's time, rows and digest, in `results/statements/2026-11-26-lakeserve-sf{100,1000}-fix1-*.csv` ([results](../results/statements/)).
+- **q23 bisection:** [results/statements/2026-11-26-lakeserve-sf1000-q23chk.csv](../results/statements/2026-11-26-lakeserve-sf1000-q23chk.csv) (raw records: `2026-11-26-lakeserve-sf1000-q23chk.jsonl.gz` in the raw-data release, [raw/MANIFEST.csv](../raw/MANIFEST.csv)).
 
 ## Caveats
 - **Build mix:** fix1 contains #364 as well as the fix, and its SF1000 q23b answers are wrong. The q23b times count in the geomeans but do not measure a correct answer (31 s at 4w, 8.9 s at 16w).

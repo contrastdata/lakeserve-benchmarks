@@ -1,19 +1,19 @@
 
 import json,collections,math
+import results
 def load(f):
     d=collections.defaultdict(list); dig={}
-    for l in open(f):
-        r=json.loads(l)
+    for r in results.load(f):
         if r.get('error') or 's' not in r: continue
         d[(r['phase'],r['seed'],r['q'])].append(r['s']); dig.setdefault((r['seed'],r['q']),set()).add(r.get('digest'))
     return d,dig
 def med(v): v=sorted(v); n=len(v); return v[n//2] if n%2 else (v[n//2-1]+v[n//2])/2
 def st(d,ph): return {k[1:]:(med(v) if ph=='warm' else v[0]) for k,v in d.items() if k[0]==ph}
 for sf,pairs,ch in [(1000,[('w4','fix1-w4r'),('w8','fix1-w8'),('w16r','fix1-w16')],'m8gd16'),(100,[('w4','fix1-w4'),('w8','fix1-w8'),('w16','fix1-w16')],'m8gd16')]:
-    C,_=load(f'runs-ec2/clickhouse-sf{sf}-m8gd16.jsonl')
+    C,_=load(results.statement(f'2026-11-26-clickhouse-sf{sf}-m8gd16'))
     print('== SF',sf)
     for base,fx in pairs:
-        A,da=load(f'runs-ec2/lakeserve-sf{sf}-{base}.jsonl'); B,db=load(f'runs-ec2/lakeserve-sf{sf}-{fx}.jsonl')
+        A,da=load(results.statement(f'2026-11-26-lakeserve-sf{sf}-{base}')); B,db=load(results.statement(f'2026-11-26-lakeserve-sf{sf}-{fx}'))
         print(base,'vs',fx,'digest diffs:',sorted(k for k in da if da[k]!=db.get(k)))
         for ph in ['cold','warm','fuzz']:
             a,b,c=st(A,ph),st(B,ph),st(C,ph)

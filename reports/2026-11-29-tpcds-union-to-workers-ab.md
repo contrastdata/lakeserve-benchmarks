@@ -144,5 +144,5 @@ Mean throughput was 23,562 statements/h on base and 23,748 on change (+0.8%, wit
 
 ## Raw data
 
-- Per statement: [raw/2026-11-29-tpcds-union-to-workers-ab.csv](raw/2026-11-29-tpcds-union-to-workers-ab.csv). Columns are sf, workers, phase, seed, query, base_s, change_s, statistic and digest_equal. The statistic is a single sample for cold and fuzz, and the min of 3 (SF100) or 2 (SF1000) for warm.
+- Per statement: [results/reports/2026-11-29-tpcds-union-to-workers-ab.csv](../results/reports/2026-11-29-tpcds-union-to-workers-ab.csv). Columns are sf, workers, phase, seed, query, base_s, change_s, statistic and digest_equal. The statistic is a single sample for cold and fuzz, and the min of 3 (SF100) or 2 (SF1000) for warm.
 - All run JSONL, the repeats, the concurrency run and the EXPLAIN plans: s3://lakeserve-bench-289473115160-usw2/tmp/embb113-union/raw/union-runs.tgz (14.8 MB).

@@ -104,7 +104,7 @@ Over all 103 statements, Lakeserve has these warm geomean and warm sum:
   | q18 | 1.0 s | 6.6 s |
 
 ## Per statement
-All configurations are in [raw/2026-11-26-tpcds-sf1000-ladder.csv](raw/2026-11-26-tpcds-sf1000-ladder.csv). The CSV gives cold as a single pass, warm as the mean of 2 and fuzz as a single pass per seed, with ERR for failures. The run jsonl files (per-pass time, row count and result digest) are under `/mnt/flowbuild/agents/capy-jacob/tpcds-rerun/runs-ec2/` on the Research host.
+All configurations are in [results/reports/2026-11-26-tpcds-sf1000-ladder.csv](../results/reports/2026-11-26-tpcds-sf1000-ladder.csv). The CSV gives cold as a single pass, warm as the mean of 2 and fuzz as a single pass per seed, with ERR for failures. The run jsonl files (per-pass time, row count and result digest) are under `/mnt/flowbuild/agents/capy-jacob/tpcds-rerun/runs-ec2/` on the Research host.
 
 ## Caveats
 - **Fewer passes than SF100:** 2 warm passes and 2 fuzz seeds, so the warm figure is a mean of 2.

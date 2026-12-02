@@ -77,6 +77,6 @@ The two instances ran from 03:50 to about 13:20 UTC, 9.45 h at $3.92/h, so about
 
 ## Raw data
 
-- `raw/2026-11-28-tpcds-clickhouse-iceberg-sf100.jsonl`
-- `raw/2026-11-28-tpcds-clickhouse-iceberg-sf1000.jsonl`
+- [results/statements/2026-11-28-tpcds-clickhouse-iceberg-sf100.csv](../results/statements/2026-11-28-tpcds-clickhouse-iceberg-sf100.csv) (raw records: `2026-11-28-tpcds-clickhouse-iceberg-sf100.jsonl.gz` in the raw-data release, [raw/MANIFEST.csv](../raw/MANIFEST.csv))
+- [results/statements/2026-11-28-tpcds-clickhouse-iceberg-sf1000.csv](../results/statements/2026-11-28-tpcds-clickhouse-iceberg-sf1000.csv) (raw records: `2026-11-28-tpcds-clickhouse-iceberg-sf1000.jsonl.gz` in the raw-data release, [raw/MANIFEST.csv](../raw/MANIFEST.csv))
 - Full answers on Research: `/mnt/flowbuild/agents/capy-jacob/tpcds-rerun/res-ice/clickhouse/`

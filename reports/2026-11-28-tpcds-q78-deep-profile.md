@@ -19,7 +19,7 @@ Almost none of it is per-row work. About 95% of worker CPU is spent in one opera
 
 Every node reported the expected sha256 (`cluster.sh use`) before each set of runs.
 
-The E2 patch (local only, never pushed; diff in `raw/2026-11-28-tpcds-q78-e2-drain.diff`) changes one function, `OrderedPartialAggregateStream::handle_draining_final` in `datafusion/physical-plan/src/aggregates/ordered_partial_stream.rs`: after input ends it takes all partial states with the existing `take_state_batch()` (one `EmitTo::All`) and emits `batch_size` slices of that batch, instead of looping `next_output_batch()` (repeated `EmitTo::First(batch_size)`).
+The E2 patch (local only, never pushed; diff in [results/reports/2026-11-28-tpcds-q78-e2-drain.diff](../results/reports/2026-11-28-tpcds-q78-e2-drain.diff)) changes one function, `OrderedPartialAggregateStream::handle_draining_final` in `datafusion/physical-plan/src/aggregates/ordered_partial_stream.rs`: after input ends it takes all partial states with the existing `take_state_batch()` (one `EmitTo::All`) and emits `batch_size` slices of that batch, instead of looping `next_output_batch()` (repeated `EmitTo::First(batch_size)`).
 
 ## Hardware, topology, price
 - Own cluster `embb113-q78`: coordinator m8gd.xlarge (on-demand) and 4 workers m8gd.4xlarge (Spot, one-time), us-west-2a, Ubuntu 24.04, kernel 7.0.0-1018-aws. List price $0.92256/h per worker and $0.23064/h coordinator, so **$3.92/h**, the same shape and price as every published 4-worker number.
@@ -63,7 +63,7 @@ Totals: 7,550 operator CPU-s against about 7,650 CPU-s measured by /proc/stat; s
 | scans | store_sales / catalog_sales / web_sales decode (time_elapsed_processing) | 165 / 14 / 35 | 171 / 15 / 39 | 161 / 14 / 36 | 553M / 289M / 145M rows after the runtime filter |
 | | everything else (shuffle readers, filters, projections, returns scans) | ~30 | ~30 | ~30 | |
 
-The per-worker split is even (each worker's store_sales partial aggregate spent 1,334–1,362 s emitting), so this is not skew. Full metrics: `raw/2026-11-28-tpcds-q78-opsum.txt`; full EXPLAIN ANALYZE text for all three builds is in S3 (below).
+The per-worker split is even (each worker's store_sales partial aggregate spent 1,334–1,362 s emitting), so this is not skew. Full metrics: [results/reports/2026-11-28-tpcds-q78-opsum.txt](../results/reports/2026-11-28-tpcds-q78-opsum.txt); full EXPLAIN ANALYZE text for all three builds is in S3 (below).
 
 ### perf on worker 1 (whole query, -F 199, frame-pointer call graphs, 397,890 samples)
 By self time:
@@ -80,7 +80,7 @@ By self time:
 
 By whole stack: 90.2% partial-aggregate drain, 4.1% aggregation intern/update, 1.9% scan and shuffle-write stages, 0.9% shuffle read, 0.5% hash joins, 0.25% kernel/network, 0.16% allocator.
 
-### Timeline on worker 1 (5 s buckets, share of samples; `raw/2026-11-28-tpcds-q78-perf-timeline.txt`)
+### Timeline on worker 1 (5 s buckets, share of samples; [results/reports/2026-11-28-tpcds-q78-perf-timeline.txt](../results/reports/2026-11-28-tpcds-q78-perf-timeline.txt))
 - 0–25 s: the real work. Scans, runtime-filtered Parquet decode, shuffle writes, anti-joins and partial aggregation updates, 16 cores busy. The web and catalog drains start at about 5 s.
 - 25–135 s: 95–99% of samples are the drain. Busy cores dip to about 11–12 of 16 around 30–55 s, as the smaller branches finish; at 50 s the final stage's joins briefly appear.
 - 135–147 s: final aggregates, the outer joins and the TopK, mostly idle.
@@ -148,15 +148,17 @@ Only q78 has the pathological case, millions of groups under a constant ordered 
 - The DataFusion fork head (7473479b) is one commit (#125, single-aggregation spilling) ahead of the ladder's e3d73306; q78 time is the same as on the ladder build.
 
 ## Raw data
-- In this drive's `raw/`:
-  - `2026-11-28-tpcds-q78-runs.jsonl` (q78 runs with per-node CPU)
-  - `2026-11-28-tpcds-q78-abq.jsonl` (other-statement A/B)
+- In [results/reports/](../results/reports/):
+  - `2026-11-28-tpcds-q78-runs.csv` (q78 runs with per-node CPU)
+  - `2026-11-28-tpcds-q78-abq.csv` (other-statement A/B)
   - `2026-11-28-tpcds-q78-opsum.txt` (per-operator sums, all builds)
-  - `2026-11-28-tpcds-q78-perf-self.txt`, `-perf-incl.txt`, `-perf-cats.txt`, `-perf-timeline.txt`
-  - `2026-11-28-tpcds-q78-flamegraph-w1.svg` (full names) and `-flamegraph-w1-short.svg` (generics stripped)
-  - `2026-11-28-tpcds-q78-perf.folded.gz`
+  - `2026-11-28-tpcds-q78-perf-self.txt`, `-perf-cats.txt`, `-perf-timeline.txt`
   - `2026-11-28-tpcds-q78-ordered-scan.txt`
   - `2026-11-28-tpcds-q78-e2-drain.diff`
+- In the raw-data release ([raw/MANIFEST.csv](../raw/MANIFEST.csv)):
+  - `2026-11-28-tpcds-q78-perf-incl.txt`
+  - `2026-11-28-tpcds-q78-flamegraph-w1.svg` (full names) and `-flamegraph-w1-short.svg` (generics stripped)
+  - `2026-11-28-tpcds-q78-perf.folded.gz`
 - In S3, s3://lakeserve-bench-289473115160-usw2/tmp/embb113-q78/perf/:
   - `q78-sf1000-w1-perf.data` (114 MB; needs the prof-e93bfb87 binary, build-id 77fbeeb0b18a88e8ede9297a851a69bdac66673e)
   - `q78-sf1000-w1.folded`

@@ -1,6 +1,0 @@
-[2026-11-27T05:38:07Z] copy start
-[2026-11-27T05:48:38Z] copy exit 0
-  970 /tmp/sf1000-src.txt
-  970 /tmp/sf1000-dst.txt
- 1940 total
-VERIFY OK: keys and sizes match

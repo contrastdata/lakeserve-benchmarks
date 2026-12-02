@@ -157,7 +157,7 @@ Cold is the single cold pass, warm the median of 3, fuzz the geomean over 4 seed
 | q98 | 0.35 | 0.35 | 0.35 | 0.31 | 0.28 | 0.29 | 0.19 | 0.19 | 0.19 |
 | q99 | 0.25 | 0.22 | 0.21 | 0.16 | 0.12 | 0.12 | 0.20 | 0.20 | 0.20 |
 
-Raw per-statement numbers for every rung and phase: [raw/2026-11-26-tpcds-sf100-ladder.csv](raw/2026-11-26-tpcds-sf100-ladder.csv). Full JSONL records (every pass, digest, row count), the harness (tpcds_bench.py, ladder.sh, qsplit.py, compare.py) and the per-statement placement list are on the client at /opt/bench and in /mnt/flowbuild/agents/capy-jacob/tpcds-rerun on Research.
+Raw per-statement numbers for every rung and phase: [results/reports/2026-11-26-tpcds-sf100-ladder.csv](../results/reports/2026-11-26-tpcds-sf100-ladder.csv). Full JSONL records (every pass, digest, row count), the harness (tpcds_bench.py, ladder.sh, qsplit.py, compare.py) and the per-statement placement list are on the client at /opt/bench and in /mnt/flowbuild/agents/capy-jacob/tpcds-rerun on Research.
 
 ## Caveats
 - **Databricks:** not run. Every warehouse create or start is refused with `DENY_NEW_AND_EXISTING_RESOURCES`, reason `INACTIVE` (dated 2026-08-27). The account needs reactivating.

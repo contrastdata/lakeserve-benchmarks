@@ -1,10 +1,12 @@
-"""summarize.py RUN.jsonl...: per run, cold/warm/fuzz geomeans over statements every listed run answered.
+"""summarize.py RUN...: (results/statements/*.csv or raw .jsonl) per run, cold/warm/fuzz geomeans over statements every listed run answered.
 warm = median of the three warm passes per statement; fuzz = geomean over the four seeds per statement."""
 import collections, json, math, statistics, sys
+
+import results
 runs = {}
 for path in sys.argv[1:]:
-    recs = [json.loads(l) for l in open(path)]
-    name = path.rsplit("/", 1)[-1].removesuffix(".jsonl")
+    recs = results.load(path)
+    name = path.rsplit("/", 1)[-1].removesuffix(".gz").removesuffix(".jsonl").removesuffix(".csv")
     d = collections.defaultdict(lambda: collections.defaultdict(list))
     err = collections.defaultdict(set)
     for r in recs:

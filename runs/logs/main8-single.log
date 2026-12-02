@@ -1,9 +1,0 @@
-[2026-11-25T01:55:59Z INFO lakeserve::coordinator] admission: AdmissionOptions { max_running: 32, max_queued: 1000, wait: Adaptive { min: 1s, max: 300s } }
-[2026-11-25T01:55:59Z INFO lakeserve::spill] 271 spill directories of an earlier version are left in /mnt/flowbuild/agents/capy-jacob/cache/spill: remove them once no server of that version runs on this host
-[2026-11-25T01:55:59Z INFO lakeserve::node] memory: 24905 MiB for queries (7471 MiB per query) and 395 MiB of room for decoded metadata, which holds up to 1581 MiB of Iceberg manifests, 395 MiB of Iceberg position deletes and 395 MiB of Parquet footers; up to 6325 MiB of decompressed Parquet pages; 1581 MiB of reusable artifacts; 6325 MiB for what reads hold at once; block cache Some(("/mnt/flowbuild/agents/capy-jacob/cache/subresult-E-ab-A", 12288, 65536)) (path, MiB, open files); spilling at most 21320 MiB to ["/mnt/flowbuild/agents/capy-jacob/cache/spill/lakeserve-3974847-18eb270086692054-0"]
-[2026-11-25T01:55:59Z INFO lakeserve::governor] memory governor: budget 25300 MiB, hard limit 110689 MiB, room for decoded metadata 395 MiB
-[2026-11-25T01:55:59Z INFO lakeserve::coordinator] Spark Connect endpoint listening on 127.0.0.1:15303
-[2026-11-25T01:56:06Z INFO sail_session::session_manager::actor::handler] created session 656083e3-6095-4552-842c-48c00fb8be79
-[2026-11-25T02:13:40Z INFO lakeserve::node] shutting down
-[2026-11-25T02:13:40Z WARN sail_common::actor] aborting 1 task(s) for SessionManagerActor
-[2026-11-25T02:13:41Z INFO lakeserve::node] cleanups of failed writes done in 301.375623ms

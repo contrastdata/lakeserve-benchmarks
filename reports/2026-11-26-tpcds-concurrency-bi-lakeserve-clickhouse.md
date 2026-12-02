@@ -74,7 +74,8 @@ ClickHouse MemoryTracking peaks:
 - **Not checked:** q23b, which has the #364 regression, is not part of the BI mix.
 
 ## Raw data
-- **Per-query and per-sample logs:** `raw/2026-11-26-bi-conc-{lakeserve,clickhouse}-sf{100,1000}.jsonl.gz`.
+- **Per level:** `results/concurrency/2026-11-26-bi-conc-{lakeserve,clickhouse}-sf{100,1000}.csv` ([results](../results/concurrency/)).
+- **Every query and memory sample:** `2026-11-26-bi-conc-{lakeserve,clickhouse}-sf{100,1000}.jsonl.gz` in the raw-data release ([raw/MANIFEST.csv](../raw/MANIFEST.csv)).
 - **Scripts:** `conc.py` and `conc_an.py` in `/mnt/flowbuild/agents/capy-jacob/tpcds-rerun/` on the Research host.
 
 ## Caveats

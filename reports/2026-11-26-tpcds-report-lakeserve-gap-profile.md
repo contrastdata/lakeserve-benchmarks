@@ -6,7 +6,7 @@ This report covers four records:
 - [SF100 A/B of the coordinator fix](2026-11-26-tpcds-sf100-fix1-coordinator-builds-ab.md) and [ladder on the fix](2026-11-26-tpcds-ladder-fix1-coordinator-builds.md)
 - [Concurrency/BI and memory](2026-11-26-tpcds-concurrency-bi-lakeserve-clickhouse.md)
 
-Raw data is in `raw/`. Databricks serverless was blocked throughout: the account is inactive, and every warehouse start is denied with `INACTIVE`. Snowflake was out of scope.
+Its numbers come from the 2026-11-26 runs in [results/](../results/README.md). Databricks serverless was blocked throughout: the account is inactive, and every warehouse start is denied with `INACTIVE`. Snowflake was out of scope.
 
 ## Summary
 - **Lakeserve at matched price.** With lakeserve#367, Lakeserve on 4 workers ($3.92/h) is level with or ahead of self-hosted ClickHouse on one m8gd.16xlarge ($3.69/h) on warm and fuzzed geomeans at both scale factors. It finishes the suites 4–5× faster. It still trails ClickHouse on cold geomean.

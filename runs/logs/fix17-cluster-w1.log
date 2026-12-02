@@ -1,7 +1,0 @@
-[2026-11-25T02:13:47Z INFO lakeserve::spill] 271 spill directories of an earlier version are left in /mnt/flowbuild/agents/capy-jacob/cache/spill: remove them once no server of that version runs on this host
-[2026-11-25T02:13:47Z INFO lakeserve::node] memory: 18678 MiB for queries (5603 MiB per query) and 296 MiB of room for decoded metadata, which holds up to 0 MiB of Iceberg manifests, 296 MiB of Iceberg position deletes and 296 MiB of Parquet footers; up to 4743 MiB of decompressed Parquet pages; 1185 MiB of reusable artifacts; 4743 MiB for what reads hold at once; block cache Some(("/mnt/flowbuild/agents/capy-jacob/cache/subresult-clusterB-w1", 6144, 65536)) (path, MiB, open files); spilling at most 16967 MiB to ["/mnt/flowbuild/agents/capy-jacob/cache/spill/lakeserve-4026399-18eb27f913194a70-0"]
-[2026-11-25T02:13:47Z INFO lakeserve::governor] memory governor: budget 18975 MiB, hard limit 110689 MiB, room for decoded metadata 296 MiB
-[2026-11-25T02:13:47Z INFO lakeserve_distributed::worker] peers reach this worker at 127.0.0.1:15352
-[2026-11-25T02:13:47Z INFO lakeserve_distributed::worker] worker w1 at 127.0.0.1:15352 registered with the coordinator at 127.0.0.1:15351 (membership version 1)
-[2026-11-25T02:36:43Z INFO lakeserve::node] shutting down
-[2026-11-25T02:36:43Z INFO lakeserve::node] cleanups of failed writes done in 301.198715ms

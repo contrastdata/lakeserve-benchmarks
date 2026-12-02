@@ -1,4 +1,0 @@
-lakeserve sf1000 check p0 23 q18 1.65s 100 
-lakeserve sf1000 check p0 23 q65 7.35s 100 
-lakeserve sf1000 check p0 qual q18 1.25s 100 
-lakeserve sf1000 check p0 qual q65 6.71s 100 

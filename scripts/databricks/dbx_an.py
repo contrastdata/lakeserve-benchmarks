@@ -47,7 +47,7 @@ for size in sizes:
     same = close = diff = missing = 0; bad = []
     for seed_dir in sorted((HERE / "res/duckdb_sp" / f"sf{sf}").iterdir()):
         for f in sorted(seed_dir.glob("*.txt")):
-            g = HERE / "results" / f"databricks-{size}" / f"sf{sf}" / seed_dir.name / f.name
+            g = HERE / "answers" / f"databricks-{size}" / f"sf{sf}" / seed_dir.name / f.name
             if not g.exists(): missing += 1; continue
             a, b = f.read_text().splitlines(), g.read_text().splitlines()
             if a == b: same += 1
