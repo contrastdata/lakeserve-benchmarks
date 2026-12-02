@@ -66,7 +66,6 @@ See the [A/B record](2026-11-29-tpcds-union-to-workers-ab.md). In summary:
 - **Ladder geomeans** (change/base) range from 0.889 to 0.995 across SF100 and SF1000 at 4 and 16 workers.
 - **Answers.** No answer changed.
 - **Concurrency** at 16 users has the same throughput (+0.8%) and no errors.
-- **sf1 suite.** It is unchanged.
 
 One consistent slowdown remains: q77 at SF100 on 16 workers, by 8–9% (about 10 ms). That is the gate's weak point. The exchange price, 128 MiB, is the existing cost model's constant, measured on 4 workers. A stage boundary costs more on 16 workers, and q77's union (about 400 MB) sits only about 3x over the price. Scaling the price with the worker count would be the principled refinement. It belongs in the join-distribution cost model the join rules share, not in this rule, and it was not done here, to avoid fitting the threshold to one statement.
 

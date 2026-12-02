@@ -72,7 +72,7 @@ Repeat protocol: sessions in the order main, pub, no119, no103, main, pub, no119
 | 100 | q23a | 3.497 | 3.512 | | | 1.00 | | |
 | 100 | q42 (control) | 0.115 | 0.124 | | | 0.93 | | |
 
-**Verdict: no real slowdown.** Every flagged statement is within ±2% of the published binary on the same nodes, or faster (q24b 0.87, q22 0.94); q24b is bimodal from session to session (main 4.86 / 5.48, pub 5.88 / 5.95). Removing #119 or #103 changes nothing outside ±2% (q24b ±6%, the same bimodality). So neither of Victor's changes has a measurable cost on these statements, and no measurable gain either. That matches the 2026-11-25 sf1 test of #103 (within ±2%). The flags in the single-pass cold and new-parameter runs are the same long statements (q09, q22, q23a/b, q24a/b, q28, q47, q59, q93…) and were not repeated separately. SF100 S3-cold q13 (0.77 → 1.83 s) and q09 (1.15 → 1.60 s) are single-pass S3-read outliers; their warm and NVMe-cold times are unchanged.
+**Verdict: no real slowdown.** Every flagged statement is within ±2% of the published binary on the same nodes, or faster (q24b 0.87, q22 0.94); q24b is bimodal from session to session (main 4.86 / 5.48, pub 5.88 / 5.95). Removing #119 or #103 changes nothing outside ±2% (q24b ±6%, the same bimodality). So neither of Victor's changes has a measurable cost on these statements, and no measurable gain either. The flags in the single-pass cold and new-parameter runs are the same long statements (q09, q22, q23a/b, q24a/b, q28, q47, q59, q93…) and were not repeated separately. SF100 S3-cold q13 (0.77 → 1.83 s) and q09 (1.15 → 1.60 s) are single-pass S3-read outliers; their warm and NVMe-cold times are unchanged.
 
 ## Correctness
 

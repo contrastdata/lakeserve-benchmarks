@@ -4,7 +4,7 @@ Thread EMBB-113. Recorded 2026-11-25.
 
 ## Question
 
-Did the four sf1-tuned optimizer fixes (#299, #307, #313, #318) overfit the Snowflake sf1 suite, and did Victor's later multi-node changes help or hurt on a workload neither was tuned on?
+Did the four optimizer fixes #299, #307, #313 and #318 change TPC-DS, and did Victor's later multi-node changes help or hurt on a workload neither was tuned on?
 
 ## Builds
 
@@ -57,7 +57,7 @@ All three builds are Lakeserve 0.1.8 with the fast-release profile, built by EMB
 On single node, every per-statement difference larger than 10% is under 0.25 s in absolute terms, and the minimums agree. For example, q72's minimums are 0.75, 0.82 and 0.76 s, so these differences are host noise.
 
 **Reading:**
-- **The four sf1 fixes did not hurt TPC-DS.** fix17 against main7 is flat in both topologies.
+- **The four optimizer fixes did not hurt TPC-DS.** fix17 against main7 is flat in both topologies.
 - **Victor's changes help on the cluster:** about 7% less CPU, q14a 35% faster, and q78 and q80 faster.
 - **Two possible cluster regressions in main8:** q23a (+0.7–1.2 s) and q72 (+0.4–0.7 s). Run 2 rechecks both.
 
@@ -101,7 +101,7 @@ Wall time on this host swings by up to 2 s on sub-second statements; one pass of
 
 ## Conclusions
 
-- **The four sf1-tuned fixes (#299, #307, #313, #318) are neutral on TPC-DS SF10:** fix17 against main7 is flat in time and CPU, on both topologies and in both runs. They don't help TPC-DS, and they don't hurt it.
+- **The four optimizer fixes (#299, #307, #313, #318) are neutral on TPC-DS SF10:** fix17 against main7 is flat in time and CPU, on both topologies and in both runs. They don't help TPC-DS, and they don't hurt it.
 - **Victor's multi-node work (#314, #324 and the rest) cuts cluster CPU by about 6–7%,** with large repeatable cuts on q14a, q78, q47 and q31. Single-node time and CPU don't change.
 - **Current main (main9) keeps those cluster CPU gains and returns identical answers.** Its wall-time totals sit inside the host noise, from −3% to +3% against main7.
 - No statement regresses in both runs, by time or by CPU.

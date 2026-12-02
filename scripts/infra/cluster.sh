@@ -1,17 +1,17 @@
 #!/bin/bash
-# A self-hosted Lakeserve cluster for this benchmark, the way Raanan's team would run it: one coordinator and N
-# workers on NVMe-backed Graviton instances in us-west-2 (the Snowflake account's region), reading and writing Iceberg
+# A self-hosted Lakeserve cluster for the benchmarks: one coordinator and N
+# workers on NVMe-backed Graviton instances in us-west-2, reading and writing Iceberg
 # tables in Glue's Iceberg REST catalog. It uses the Lakeserve bench account setup already there: instance profile
 # lakeserve-node (S3 on lakeserve-* buckets, Glue on lakeserve* databases, secrets under lakeserve/) and the
 # lakeserve-cluster security group (all traffic between its members). Clients reach the coordinator's HTTP endpoint
 # (15080) from CLIENT_CIDR only, with a password kept in Secrets Manager.
 #
-#   benchmarks/snowflake-iceberg/cluster.sh launch      WORKERS=4 WORKER_TYPE=m8gd.8xlarge COORD_TYPE=m8gd.xlarge [SPOT=1]
-#   benchmarks/snowflake-iceberg/cluster.sh grow        adds workers up to WORKERS (same WORKER_TYPE)
-#   benchmarks/snowflake-iceberg/cluster.sh status      prints the coordinator's URL and each node's state
-#   benchmarks/snowflake-iceberg/cluster.sh env         prints export lines for bench.py (LAKESERVE_PASSWORD is read
-#                                                       from the secret by the eval, never echoed to the terminal)
-#   benchmarks/snowflake-iceberg/cluster.sh terminate   terminates every node and removes the client security group
+#   scripts/infra/cluster.sh launch      WORKERS=4 WORKER_TYPE=m8gd.8xlarge COORD_TYPE=m8gd.xlarge [SPOT=1]
+#   scripts/infra/cluster.sh grow        adds workers up to WORKERS (same WORKER_TYPE)
+#   scripts/infra/cluster.sh status      prints the coordinator's URL and each node's state
+#   scripts/infra/cluster.sh env         prints export lines for bench.py (LAKESERVE_PASSWORD is read
+#                                         from the secret by the eval, never echoed to the terminal)
+#   scripts/infra/cluster.sh terminate   terminates every node and removes the client security group
 #
 # Needs an AWS session that can run instances and pass lakeserve-node (AWS_PROFILE=embrasure). The region is
 # CLUSTER_REGION (default us-west-2), not AWS_REGION, so a shell set up for another region still lands here.
@@ -162,7 +162,7 @@ case "$cmd" in
       aws secretsmanager create-secret --name "$SECRET" --description "Lakeserve $TAG client password and mesh secret" \
         --secret-string "$(python3 -c 'import json,secrets; print(json.dumps({"password": secrets.token_urlsafe(24), "mesh_secret": secrets.token_urlsafe(32)}))')" >/dev/null
     fi
-    aws glue get-database --name "$GLUE_DB" >/dev/null 2>&1 || aws glue create-database --database-input "Name=$GLUE_DB,Description=snowflake-iceberg benchmark"
+    aws glue get-database --name "$GLUE_DB" >/dev/null 2>&1 || aws glue create-database --database-input "Name=$GLUE_DB,Description=Lakeserve benchmark"
     vpc="$(aws ec2 describe-subnets --subnet-ids "$SUBNET" --query 'Subnets[0].VpcId' --output text)"
     client_sg="$(aws ec2 describe-security-groups --filters "Name=group-name,Values=$TAG-client" "Name=vpc-id,Values=$vpc" --query 'SecurityGroups[0].GroupId' --output text)"
     if [ "$client_sg" = None ]; then
@@ -170,7 +170,7 @@ case "$cmd" in
     fi
     cidr="${CLIENT_CIDR:-$(curl -fsS https://checkip.amazonaws.com)/32}"
     aws ec2 authorize-security-group-ingress --group-id "$client_sg" \
-      --ip-permissions "IpProtocol=tcp,FromPort=15080,ToPort=15080,IpRanges=[{CidrIp=$cidr,Description=snowflake-iceberg bench client}]" >/dev/null 2>&1 || true
+      --ip-permissions "IpProtocol=tcp,FromPort=15080,ToPort=15080,IpRanges=[{CidrIp=$cidr,Description=Lakeserve bench client}]" >/dev/null 2>&1 || true
     coord="$(launch "$COORD_TYPE" "$TAG-coordinator" "$(user_data coordinator)" "$CLUSTER_SG $client_sg")"
     aws ec2 wait instance-running --instance-ids "$coord"
     coord_ip="$(aws ec2 describe-instances --instance-ids "$coord" --query 'Reservations[0].Instances[0].PrivateIpAddress' --output text)"

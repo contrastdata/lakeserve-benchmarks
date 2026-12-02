@@ -1,6 +1,6 @@
 # TPC-DS SF100 and SF1000: ClickHouse reading Lakeserve's Iceberg tables from S3 (EMBB-113, 2026-11-28)
 
-**Question:** in the earlier TPC-DS ladder, ClickHouse read its own MergeTree tables on local NVMe. How does it do when it reads the same Iceberg tables in S3 that Lakeserve reads, with no loading step? This is the setup of the compare page's Iceberg race, run on TPC-DS.
+**Question:** in the earlier TPC-DS ladder, ClickHouse read its own MergeTree tables on local NVMe. How does it do when it reads the same Iceberg tables in S3 that Lakeserve reads, with no loading step?
 
 ## Setup
 

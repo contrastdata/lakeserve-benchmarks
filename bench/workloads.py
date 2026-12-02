@@ -30,21 +30,6 @@ def clickbench(system="spark"):
     return pathlib.Path(path).read_text().splitlines()
 
 
-# SunnyData's S1 queries, over its transactions table {t} and customers table {c}.
-S1 = {
-    "single_record": "SELECT amount FROM {t} WHERE transaction_id = 777777",
-    "month_filter": (
-        "SELECT AVG(amount) AS average_amount FROM {t} "
-        "WHERE transaction_date BETWEEN '2024-06-01' AND '2024-07-01'"
-    ),
-    "full_scan": "SELECT SUM(amount) AS total_amount FROM {t}",
-    "customer_join": (
-        "SELECT c.customer_id, c.customer_name, SUM(t.amount) AS total_amount "
-        "FROM {t} AS t INNER JOIN {c} AS c ON t.customer_id = c.customer_id "
-        "GROUP BY c.customer_id, c.customer_name ORDER BY c.customer_id"
-    ),
-}
-
 TPCH_TABLES = ["lineitem", "orders", "customer", "partsupp", "supplier", "nation", "region", "part"]
 
 # Table names appear right after FROM or JOIN, or after a comma in a FROM list. Matching only

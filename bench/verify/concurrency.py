@@ -1,6 +1,6 @@
 """Concurrency test: queries run many at once give the answers they give alone.
 
-The TPC-H queries and the Q6 variants run one by one first; then CLIENTS clients run
+The TPC-H queries run one by one first; then CLIENTS clients run
 QUERIES of them, picked at random, at once, and every answer is compared with the one the same
 query gave alone. Refusals at capacity (a retryable error) are counted and retried, not failed.
 
@@ -17,7 +17,7 @@ import time
 
 from pyspark.sql import SparkSession
 
-from compare import compare, q6_queries, run, tpch_queries
+from compare import compare, run, tpch_queries
 
 DATABASE = os.environ.get("DATABASE", "lakeserve_tpch_sf1")
 REMOTE = os.environ.get("LAKESERVE", "sc://localhost:15002")
@@ -26,7 +26,7 @@ REMOTE = os.environ.get("LAKESERVE", "sc://localhost:15002")
 def main():
     total = int(sys.argv[1]) if len(sys.argv) > 1 else 2000
     clients = int(sys.argv[2]) if len(sys.argv) > 2 else 64
-    queries = list(tpch_queries(DATABASE)) + list(q6_queries())
+    queries = list(tpch_queries(DATABASE))
     alone = SparkSession.builder.remote(REMOTE).create()
     expected = {name: run(alone, sql)[0] for name, sql in queries}
     rng = random.Random(int(os.environ.get("SEED", "7")))

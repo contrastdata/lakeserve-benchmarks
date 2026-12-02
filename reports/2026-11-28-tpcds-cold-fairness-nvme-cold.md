@@ -6,7 +6,7 @@ Runs: 2026-11-28 23:28 UTC to 2026-11-29 02:24 UTC. Stream "cold", thread EMBB-1
 
 ## 1. Audit: what each published protocol really measured
 
-Sources: `tpcds-rerun/ladder.sh`, `cluster.sh`, `ch-ud.sh`, `ch-ice-ud.sh`, `chice.sh`, `chice-restart.sh`, `dbx-ladder.sh`, `tpcds_bench.py`, the raw ladder logs and jsonl, the Databricks record, and for the Iceberg race `apps/strand-demo/src/strand_demo/{iceberg,engines}.py` and `infra/aws/templates/strand-demo-s3-{lakeserve,clickhouse}.sh.tftpl` in embrasureai/embrasure.
+Sources: `tpcds-rerun/ladder.sh`, `cluster.sh`, `ch-ud.sh`, `ch-ice-ud.sh`, `chice.sh`, `chice-restart.sh`, `dbx-ladder.sh`, `tpcds_bench.py`, the raw ladder logs and jsonl, the Databricks record.
 
 | Engine | Protocol | Where the bytes come from on the timed pass | What is cold | Fair? |
 |---|---|---|---|---|
@@ -18,7 +18,6 @@ Sources: `tpcds-rerun/ladder.sh`, `cluster.sh`, `ch-ud.sh`, `ch-ice-ud.sh`, `chi
 | ClickHouse on Iceberg | warm | NVMe filesystem cache (sized to hold SF1000) | nothing | fair |
 | Databricks Serverless | published cold | **S3** (query history: about 23 GB from S3 at SF100 and 250–270 GB at SF1000; the rest of the pass hits the cache it filled itself) | warehouse stopped and restarted on fresh compute, so its disk cache starts empty | symmetric with Lakeserve S3-cold. Caveats as published: us-east-2 Delta copy, server-side timing |
 | Databricks Serverless | warm | local SSD disk cache | nothing | fair |
-| Iceberg race (2026-11-20) | warm only (median of 5 after one warm-up) | Lakeserve: NVMe block cache. ClickHouse `icebergS3(...)` table function: **S3 every round**, because the host's `s3_cache` is a disk for its MergeTree-on-S3 tables and the session sets no `filesystem_cache_name` | – | **asymmetric in Lakeserve's favour twice**: the race's Lakeserve host runs with the shipped default `lakeserve.reuse.rows=true` (whole-result reuse; nothing in the env file or client turns it off), and ClickHouse re-reads S3 each round. Inferred from config, not observed at runtime |
 
 Smaller asymmetries, all minor: the Lakeserve reset pings with `SELECT count(*) FROM store_sales` before the timed pass (loads that table's Iceberg metadata; ClickHouse's reset only waits for /ping). Lakeserve also calls Glue's REST catalog on every query, warm or cold, which ClickHouse MergeTree never does. That is inherent to reading Iceberg and stays in every number.
 
@@ -96,8 +95,7 @@ ClickHouse's small fact-filtered scans (q03, q37, q82, q92) stay 5–10× faster
 3. Delete "Cold start on its own storage: ClickHouse is 1.06–1.37× faster, because it reads local disk while Lakeserve reads S3" from "Where ClickHouse wins". Replace the "faster from a cold start" sentence with: "From a cold process over local NVMe, the two are level (1.01× at 100 GB, 1.06× for Lakeserve at 1 TB). Reading from S3 for the first time adds 10–23% to Lakeserve's typical query."
 4. Change "How it was measured → Cold" to: "Every process restarted, so in-memory caches are empty, and the OS page cache dropped. *First read from object storage*: local data caches wiped (Lakeserve block cache, ClickHouse filesystem cache, a fresh Databricks warehouse). *Cold over local NVMe*: Lakeserve's block cache kept on NVMe (0 S3 data requests verified); ClickHouse MergeTree's data is always local."
 5. Either keep the published S3-cold numbers (0.455 / 2.38 s) or replace them with today's two-sample means (0.403 / 2.33 s, the same binary). If they are replaced, say why.
-6. The Iceberg race needs re-recording with `SET lakeserve.reuse.rows = false` (or `reuse.enabled=false`) on Lakeserve and a `filesystem_cache_name` for ClickHouse's `icebergS3`. Until then it should carry a caveat. Its 8.4× is not a like-for-like warm comparison.
-7. Note beside the Lakeserve rows that the numbers are for #367 (open), and that current main is 9% (SF100) and 19% (SF1000) slower on warm geomean.
+6. Note beside the Lakeserve rows that the numbers are for #367 (open), and that current main is 9% (SF100) and 19% (SF1000) slower on warm geomean.
 
 ## Spend (list price, not billing)
 
