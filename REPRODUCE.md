@@ -202,7 +202,7 @@ Lakeserve workers and the m8gd.48xlarge ran as Spot where noted, but every price
 | Record | [reports/2026-11-29-tpcds-candidate-ladder-many-users.md](reports/2026-11-29-tpcds-candidate-ladder-many-users.md) | [reports/2026-11-28-tpcds-cold-fairness-nvme-cold.md](reports/2026-11-28-tpcds-cold-fairness-nvme-cold.md), row "main (c) warm" |
 | Scripts | [scripts/runs/2026-11-29-tpcds-candidate-ladder-many-users/](scripts/runs/2026-11-29-tpcds-candidate-ladder-many-users/README.md) | [scripts/runs/2026-11-28-tpcds-cold-fairness-nvme-cold/](scripts/runs/2026-11-28-tpcds-cold-fairness-nvme-cold/README.md) |
 | Raw | [results/statements/2026-11-29-tpcds-candidate-ladder.csv](results/statements/2026-11-29-tpcds-candidate-ladder.csv) (raw: `2026-11-29-tpcds-candidate-ladder.jsonl.gz`), [results/reports/2026-11-29-tpcds-candidate-ladder-perq.csv](results/reports/2026-11-29-tpcds-candidate-ladder-perq.csv) | [results/statements/2026-11-28-tpcds-cold-fairness-lakeserve.csv](results/statements/2026-11-28-tpcds-cold-fairness-lakeserve.csv) (raw: `2026-11-28-tpcds-cold-fairness-lakeserve.jsonl.gz`), `2026-11-28-tpcds-cold-fairness-counters.txt` (raw-data release, [raw/MANIFEST.csv](raw/MANIFEST.csv)) |
-| Lakeserve | `d096787403a1219972a4a71cbdc1dd05f3c86124` (head of lakeserve#368; contains main `e93bfb877759d097da2a5b7d4b6f6ef04875f9f6` and the #367 head, recorded only as `2bb9d68d`) | `e93bfb877759d097da2a5b7d4b6f6ef04875f9f6` |
+| Lakeserve | `d096787403a1219972a4a71cbdc1dd05f3c86124` (head of lakeserve#368; contains main `e93bfb877759d097da2a5b7d4b6f6ef04875f9f6` and the #367 head, recorded only as `2bb9d68d7a2fb5a60ee3b3952af722d2f957fd4f`) | `e93bfb877759d097da2a5b7d4b6f6ef04875f9f6` |
 | DataFusion fork | `919bb6aee9460df866a77524707ad9234e3f7c5a` (datafusion#126: branch `lakeserve` at `7473479b8c075b9ce8c0b378d31f4e580cc4ec98` plus one commit) | `7473479b8c075b9ce8c0b378d31f4e580cc4ec98` |
 | arrow-rs fork | `7d1954ae4e063c12ce189c8600d9df315e6a89b2` (branch `lakeserve`) | `7d1954ae4e063c12ce189c8600d9df315e6a89b2` |
 | Profile | fast-release, aarch64, Rust 1.99.0 | fast-release, aarch64 |
@@ -211,7 +211,7 @@ Lakeserve workers and the m8gd.48xlarge ran as Spot where noted, but every price
 | Settings | as E1 | as E1 |
 | Hardware | us-west-2. m8gd.xlarge coordinator on-demand + 4, 8 or 16 m8gd.4xlarge Spot workers; m8gd.xlarge client. $3.92 / $7.61 / $15.00 per hour. | 4 workers, as E1 |
 
-The comparison build "fix1" in both records is `e93bfb877759d097da2a5b7d4b6f6ef04875f9f6` plus `2bb9d68d` (#367), binary sha256 `a94baa283d5a4f7b1af830d811c17e13e4a24382b0ae75d8e654d42c98c57bae`.
+The comparison build "fix1" in both records is `e93bfb877759d097da2a5b7d4b6f6ef04875f9f6` plus `2bb9d68d7a2fb5a60ee3b3952af722d2f957fd4f` (#367), binary sha256 `a94baa283d5a4f7b1af830d811c17e13e4a24382b0ae75d8e654d42c98c57bae`.
 
 **Commands (candidate, in run order),** through the run's driver (`drive.sh`, `drive2.sh` and `drive3.sh` are successive versions; steps `rung`, `bi`, `grow`, `rep`, `shrink`):
 1. 4 workers: SF1000 rung, SF100 rung, many users at SF100, many users at SF1000, repeats.
@@ -414,4 +414,4 @@ The scripts in `scripts/` were run from one host and keep its layout as defaults
    - the main-refresh record cites `2026-11-30-tpcds-catalog-revalidate-ab.md`, which is not in the repository.
 5. **Figures outside the tables.** `python3 harness/figures.py` recomputes the Scoreboard, the ClickHouse, Databricks and DuckDB tables (with the bigger machine) and the "without its N slowest" table from the per-statement CSVs in `results/`, and every figure it prints matches README.md. It does not cover the "before the three changes" table, the many-users table or numbers quoted in running text.
 
-Not recorded, and therefore reconstructed or pinned after the fact (each place above says so): the tpcds-kit commit, the converting DuckDB's version, the dsqgen command line, the exact Ubuntu image, the versions of httpx, pyarrow and pandas, the revision of spark.sh and tpcds.sql the data runs used, the drivers' exact arguments, the ClickHouse Iceberg client's driver, the oracle command lines, the full ids of DuckDB's extensions, and the full SHA of Lakeserve `2bb9d68d` (#367).
+Not recorded, and therefore reconstructed or pinned after the fact (each place above says so): the tpcds-kit commit, the converting DuckDB's version, the dsqgen command line, the exact Ubuntu image, the versions of httpx, pyarrow and pandas, the revision of spark.sh and tpcds.sql the data runs used, the drivers' exact arguments, the ClickHouse Iceberg client's driver, the oracle command lines, the full ids of DuckDB's extensions.
