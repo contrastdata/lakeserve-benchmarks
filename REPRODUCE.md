@@ -1,6 +1,6 @@
 # Reproducing the published results
 
-This file lists, for each headline result in [README.md](README.md), exactly what was run: records, raw files, builds, versions, hardware, prices, data, commands and answer checks. It only states what the records and scripts in this repository say. Where something was not recorded, it says "not recorded". Where a step was manual or its script is not in this repository, the entry has a **Gaps** line. Everything still missing for a full rerun is collected in [Gaps to close before publishing](#gaps-to-close-before-publishing).
+This file lists, for each headline result in [README.md](README.md), exactly what was run: records, raw files, builds, versions, hardware, prices, data, commands and answer checks. It only states what the records and scripts in this repository say. Where something was not recorded, it says "not recorded"; where a command was reconstructed from the scripts and records, it says so. What is still missing for a full rerun is collected in [Remaining gaps](#remaining-gaps).
 
 The workload here is derived from TPC-DS and is not comparable to published TPC-DS Benchmark results. Lakeserve's own benchmarks and nightly checks live in github.com/contrastdata/lakeserve under `bench/` and `ci/`, and are not covered here.
 
@@ -22,62 +22,88 @@ The workload here is derived from TPC-DS and is not comparable to published TPC-
 | Known limitations: "Lakeserve still reuses some work" | E1 (reuse-off control pass) |
 | Known limitations: "Some numbers are single samples" (385 s and 410 s) | E1, E2 |
 
+## Scripts each run used
+
+Every published run's own scripts are in [scripts/runs/](scripts/runs/), one directory per record, each with a README giving the run order, the environment variables and which files are identical to ones in `harness/` or `scripts/`. They are the files the runs used. The only changes are these: account IDs, network IDs, IPs and internal paths became environment variables (the ClickHouse servers read their VPC's CIDR from instance metadata), and the internal AWS profile, ticket IDs and staff names were removed.
+
+| Record | Scripts | Entries |
+|---|---|---|
+| [2026-11-28 cold fairness](reports/2026-11-28-tpcds-cold-fairness-nvme-cold.md) | [scripts/runs/2026-11-28-tpcds-cold-fairness-nvme-cold/](scripts/runs/2026-11-28-tpcds-cold-fairness-nvme-cold/README.md) | E2 (main before the changes) |
+| [2026-11-29 candidate ladder and many users](reports/2026-11-29-tpcds-candidate-ladder-many-users.md) | [scripts/runs/2026-11-29-tpcds-candidate-ladder-many-users/](scripts/runs/2026-11-29-tpcds-candidate-ladder-many-users/README.md) | E2, E6 |
+| [2026-11-29 ClickHouse rerun](reports/2026-11-29-tpcds-clickhouse-rerun-26.11.5.8.md) | [scripts/runs/2026-11-29-tpcds-clickhouse-rerun-26.11.5.8/](scripts/runs/2026-11-29-tpcds-clickhouse-rerun-26.11.5.8/README.md) | E3, E6 |
+| [2026-11-29 Databricks rerun](reports/2026-11-29-tpcds-databricks-serverless-ladder-rerun.md) | [scripts/runs/2026-11-29-tpcds-databricks-serverless-ladder-rerun/](scripts/runs/2026-11-29-tpcds-databricks-serverless-ladder-rerun/README.md) | E4 |
+| [2026-11-29 DuckDB](reports/2026-11-29-tpcds-duckdb-full.md) | [scripts/runs/2026-11-29-tpcds-duckdb-full/](scripts/runs/2026-11-29-tpcds-duckdb-full/README.md) | E5, E6 |
+| [2026-11-30 main refresh](reports/2026-11-30-tpcds-main-refresh.md) | [scripts/runs/2026-11-30-tpcds-main-refresh/](scripts/runs/2026-11-30-tpcds-main-refresh/README.md) | E1 |
+
 ## Shared setup (E1–E6)
 
 All entries share this setup. Each entry lists only what differs.
 
 ### Data
 
+The data is not hosted publicly. The runs read it from private S3 buckets: Parquet and Iceberg in us-west-2, and a Parquet copy and Delta tables in us-east-2. To rerun, regenerate it into your own bucket. dsdgen is deterministic for a given kit and scale factor, so the rows are the same. The number and size of the Parquet files depend on the converting host's thread count.
+
 | Step | What the repo records | Script |
 |---|---|---|
-| Generate | `dsdgen` from `gregrahn/tpcds-kit`, cloned at whatever HEAD was current (commit **not recorded**), built with the flags in the script, run `$(nproc)`-way parallel. The SF100 record says 16-way. Datagen instance type: **not recorded**. | [scripts/infra/gen.sh](scripts/infra/gen.sh) `SF` (host setup: [scripts/infra/datagen-ud.sh](scripts/infra/datagen-ud.sh)) |
-| Convert to Parquet | DuckDB `COPY ... (FORMAT PARQUET, COMPRESSION ZSTD, PER_THREAD_OUTPUT true, FILE_SIZE_BYTES '256MB', ROW_GROUP_SIZE 1048576)`; `rowcounts.txt` written beside the tables. The DuckDB version used for conversion is **not pinned** (`pip install duckdb` in datagen-ud.sh) and **not recorded**. | same script |
-| Row counts | store_sales 287,997,024 at SF100 and 2,879,987,999 at SF1000. SF1000 Parquet is 235 GB. Databricks' copy totals 959,037,905 rows (SF100) and 6,347,386,005 (SF1000) over 24 tables. | records E3, E4, [2026-11-26 SF1000 ladder](reports/2026-11-26-tpcds-sf1000-ladder-lakeserve-clickhouse.md) |
-| Iceberg | Iceberg v2 in Glue databases `lakeserve_tpcds_bench_sf100` / `_sf1000` (us-west-2), written by Spark 4.1.4 / Iceberg 1.12 CTAS, ZSTD, 256 MB target files, unpartitioned. `cluster.sh launch` creates the Glue database named by `GLUE_DB` (default `lakeserve_tpcds_bench_sf100`) if it is missing. | [scripts/infra/ice.sh](scripts/infra/ice.sh) `SF`. It calls `spark.sh` and `tpcds.sql`, which are **not in this repo**. |
+| Generate | `dsdgen` from `gregrahn/tpcds-kit`, built with the flags in the script, run `$(nproc)`-way parallel (the SF100 record says 16-way). The run did not record the kit's commit. It used the HEAD of the time, which has been `5a3a81796992b725c2a8b216767e142609966752` (2020-03-11) since 2020; gen.sh now pins that commit. Datagen instance type: **not recorded**. | [scripts/infra/gen.sh](scripts/infra/gen.sh) `SF` (host setup: [scripts/infra/datagen-ud.sh](scripts/infra/datagen-ud.sh)) |
+| Convert to Parquet | DuckDB `COPY ... (FORMAT PARQUET, COMPRESSION ZSTD, PER_THREAD_OUTPUT true, FILE_SIZE_BYTES '256MB', ROW_GROUP_SIZE 1048576)`; `rowcounts.txt` written beside the tables. The DuckDB version used for the conversion was **not recorded**. datagen-ud.sh now pins DuckDB 2.0.1 (the oracle's version) and pyarrow 21.0.0. | same script |
+| Row counts | store_sales 287,997,024 at SF100 and 2,879,987,999 at SF1000. SF1000 Parquet is 235 GB. Databricks' copy totals 959,037,905 rows (SF100) and 6,347,386,005 (SF1000) over 24 tables. | records E3, E4, [2026-11-26 SF1000 ladder](reports/2026-11-26-tpcds-sf1000-ladder-lakeserve-clickhouse.md); check a copy with [scripts/infra/verify-data.py](scripts/infra/verify-data.py) `SF rowcounts.txt` (per-table counts from the TPC-DS specification, which sum to the totals above) |
+| Iceberg | Iceberg v2 in Glue databases `lakeserve_tpcds_bench_sf100` / `_sf1000` (us-west-2), written by Spark 4.1.4 / Iceberg 1.12 CTAS, ZSTD, 256 MB target files, unpartitioned. | [scripts/infra/ice.sh](scripts/infra/ice.sh) `SF`, which installs Spark 4.1.4 and Iceberg 1.12.0 and runs [scripts/infra/spark.sh](scripts/infra/spark.sh) with [scripts/infra/tpcds.sql](scripts/infra/tpcds.sql) (both copied from Lakeserve at `63af502591201596d109c6e289905994156a5e05`; which revision the data runs used was not recorded) |
 | ClickHouse MergeTree | `ORDER BY` each table's TPC-DS primary key, `allow_nullable_key=1`, loaded from the Parquet; the script waits for merges. | [scripts/infra/ch-load.sh](scripts/infra/ch-load.sh) `SF` |
 | DuckDB native | `CREATE OR REPLACE TABLE t AS SELECT * FROM read_parquet(...)`, no sort, no keys, then `CHECKPOINT`. | [scripts/duckdb/load_native.py](scripts/duckdb/load_native.py) `SF` |
-| Databricks Delta | Parquet copied to us-east-2, then plain CTAS, `ANALYZE ... FOR ALL COLUMNS`, predictive optimization disabled, row counts checked. | [scripts/databricks/s3copy-sf1000.sh](scripts/databricks/s3copy-sf1000.sh), [scripts/databricks/dbx-load.sh](scripts/databricks/dbx-load.sh) `SF WAREHOUSE_ID` |
+| Databricks Delta | Parquet copied to us-east-2, then plain CTAS, `ANALYZE ... FOR ALL COLUMNS`, predictive optimization disabled, row counts checked. | [scripts/databricks/s3copy.sh](scripts/databricks/s3copy.sh) `SF`, [scripts/databricks/dbx-setup.sh](scripts/databricks/dbx-setup.sh), [scripts/databricks/dbx-load.sh](scripts/databricks/dbx-load.sh) `SF WAREHOUSE_ID` |
 
-**Where it lives:** private S3 buckets in us-west-2 (Parquet, Iceberg) and us-east-2 (Parquet copy, Delta). To rerun, regenerate with gen.sh and ice.sh into your own bucket and Glue databases. The scripts take the bucket from `BENCH_BUCKET` (us-west-2) and `BENCH_BUCKET_USE2` (us-east-2), and stop if it is not set.
+Regenerating, with `BENCH_BUCKET` (and optionally `BENCH_REGION`, default us-west-2) naming your bucket:
 
-**Gaps:**
-- The tpcds-kit commit and the converting DuckDB version are not pinned.
-- `spark.sh` and `tpcds.sql` (the Iceberg CTAS) are missing.
-- There is no script for the SF100 us-east-2 copy (only SF1000), or for creating the Databricks catalog and schemas.
+```sh
+scripts/infra/gen.sh 100                     # on a host set up by datagen-ud.sh; then 1000
+python3 scripts/infra/verify-data.py 100 s3://$BENCH_BUCKET/tpcds-bench/parquet/sf100/rowcounts.txt
+scripts/infra/ice.sh 100                     # same host: Glue database lakeserve_tpcds_bench_sf100
+scripts/infra/ch-load.sh 100                 # on the ClickHouse server
+python3 load_native.py 100                   # on the DuckDB host, beside tpcds_bench.py
+DBX_BUCKET=... scripts/databricks/s3copy.sh 100 && scripts/databricks/dbx-setup.sh && scripts/databricks/dbx-load.sh 100 WAREHOUSE_ID
+```
 
 ### Queries
 
 - dsqgen output for the qualification set and seeds 11, 23, 37 and 59 is in [queries/dsqgen/](queries/dsqgen/)`<set>/query_0.sql`. The 2026-11-26 SF100 record says it used the netezza dialect.
+- [scripts/infra/qgen.sh](scripts/infra/qgen.sh) regenerates it with the pinned tpcds-kit and compares the result with `queries/dsqgen/`. The run did not record the dsqgen command line. qgen.sh uses the flags that produce the committed layout: netezza dialect, `templates.lst`, `-QUALIFY Y` for qual, and one stream per seed. Two things are inferred: that seeds were passed as `-RNGSEED`, and that no scale argument was passed (the same texts serve both scale factors). qgen.sh's final comparison checks both.
 - [harness/qsplit.py](harness/qsplit.py) splits it into one file per statement, in each engine's syntax: `python qsplit.py queries/dsqgen queries`. This writes `queries/<engine>/<set>/qNN.sql` for lakeserve, databricks, clickhouse and duckdb, 103 statements per set.
 - Parameter sets: 100 GB runs use qual + 11, 23, 37, 59; 1 TB runs use qual + 11, 23.
 - "94" is the set ClickHouse answers: the 103 minus q14a, q33, q47, q56, q57, q58, q60, q71 and q75.
-
-**Gaps:** the dsqgen command line (template directory, dialect flag, how "seed" was passed, scale argument) is not recorded.
 
 ### Reference answers (oracle)
 
 - DuckDB 2.0.1 over the Parquet files, on an i8g.4xlarge (per the 2026-11-26 SF1000 ladder record). It ran twice:
   - `duckdb_sp`, with Spark's NULL order: the reference for Lakeserve and Databricks;
   - `duckdb_nl`, with NULLS LAST: the reference for ClickHouse and DuckDB.
-- Archives: `duckdb_sp-sf100.tar.zst` (raw-data release, [raw/MANIFEST.csv](raw/MANIFEST.csv)), `duckdb_sp-sf1000.tar.zst` (raw-data release, [raw/MANIFEST.csv](raw/MANIFEST.csv)), `duckdb_nl-sf100-sf1000.tar.zst` (raw-data release, [raw/MANIFEST.csv](raw/MANIFEST.csv)).
+- Archives: `duckdb_sp-sf100.tar.zst`, `duckdb_sp-sf1000.tar.zst` and `duckdb_nl-sf100-sf1000.tar.zst`, all in the raw-data release ([raw/MANIFEST.csv](raw/MANIFEST.csv); [scripts/fetch-raw.sh](scripts/fetch-raw.sh) downloads them).
 - The runs that produced them: `results/statements/2026-11-26-duckdb_{sp,nl}-sf{100,1000}[-fuzz].csv` ([results/statements/](results/statements/)), rows with `phase` `oracle`.
-- Harness path: `tpcds_bench.py duckdb` with `DUCKDB_STORAGE=parquet` (the default), reading `/mnt/nvme/pq/sf<SF>/`. `DUCKDB_NULL_ORDER` sets the NULL order.
-
-**Gaps:** the exact oracle command lines and the `DUCKDB_NULL_ORDER` value used for each archive are not recorded.
+- Harness path: `tpcds_bench.py duckdb` with `DUCKDB_STORAGE=parquet` (the default), reading `/mnt/nvme/pq/sf<SF>/`. `DUCKDB_NULL_ORDER` sets the NULL order. The exact oracle command lines and the `DUCKDB_NULL_ORDER` value of each archive were **not recorded**.
 
 ### Harness
 
 - **Runner:** [harness/tpcds_bench.py](harness/tpcds_bench.py). It times each statement on the client, digests every answer, and keeps the first answer of each statement under `--keep`.
   - Lakeserve sessions run `SET lakeserve.reuse.rows = false`.
   - ClickHouse requests send `use_query_cache=0`, `join_use_nulls=1`, `union_default_mode=DISTINCT`, `aggregate_functions_null_for_empty=1`, `cast_keep_nullable=1`, `prefer_column_name_to_alias=1` and `max_execution_time` equal to the timeout.
-- **Answer check:** [harness/compare.py](harness/compare.py) `RESULTS_ROOT REF ENGINE SF`. An answer matches if it is equal, or if every number is within a relative 1e-4.
+- **Revision per run.** Each run's own copy is in its `scripts/runs/` directory. sha256 before the substitutions:
+
+  | sha256 | Runs |
+  |---|---|
+  | `d8940ebed7a1c1c964dbe4ee14779e6aa8179a8135c14948499511779e2f7cc3` | 2026-11-28 cold fairness, 2026-11-29 candidate, 2026-11-30 main refresh. Adds `LS_REUSE_OFF`, which sets `lakeserve.reuse.enabled = false` per session (the reuse-off step). |
+  | `f1eb36f169cb06c49fce1cd96874e54f9bb8ee62c0eb9ee731d3b365e5e14306` | 2026-11-29 ClickHouse rerun (its record cites `f1eb36f1…14306`) and Databricks rerun |
+  | `575f27b7fe2bca1658bcc881c83a4f1874f86fc8a92fc9015b98f597ae460d7f` | 2026-11-29 DuckDB run (adds the native and Iceberg storage modes and the timeout interrupt) |
+
+  `harness/tpcds_bench.py` is the DuckDB run's revision with the `--keep` default changed from `results/` to `answers/`. It has no `LS_REUSE_OFF`; for the reuse-off step, use a Lakeserve run's copy.
+- **Client packages:** [harness/requirements.txt](harness/requirements.txt). The records or the runs' setup scripts name duckdb 2.0.1, pyspark-client 4.1.4, databricks-sql-connector 4.10.0 and databricks-sdk 0.171.0. httpx, pyarrow and pandas were installed without a version, so the pins for them are chosen.
+- **Answer check:** [harness/compare.py](harness/compare.py) `RESULTS_ROOT REF ENGINE SF`. An answer matches if it is equal, or if every number is within a relative 1e-4. Lakeserve's "either NULL order" check is `oracle_check.py` ([E7](#e7-correctness)).
 - **Ladder protocol (cold → warm → fuzz):** [scripts/drivers/ladder.sh](scripts/drivers/ladder.sh) `ENGINE SF CONFIG [STEPS]`, with `WARM_PASSES`, `FUZZ_SEEDS` and `TIMEOUT`. It issues, per step:
   ```
   python tpcds_bench.py ENGINE --sf SF --config CONFIG --timeout TIMEOUT --out runs/ENGINE-sfSF-CONFIG.jsonl --phase cold --seeds qual --passes 1
   python tpcds_bench.py ENGINE --sf SF --config CONFIG --timeout TIMEOUT --out ... --phase warm --seeds qual --passes WARM_PASSES
   python tpcds_bench.py ENGINE --sf SF --config CONFIG --timeout TIMEOUT --out ... --phase fuzz --seeds FUZZ_SEEDS --passes 1
   ```
-  SF100 uses the defaults (`WARM_PASSES=3`, `FUZZ_SEEDS=11,23,37,59`, `TIMEOUT=900`). SF1000 uses `WARM_PASSES=2 FUZZ_SEEDS=11,23 TIMEOUT=1800`, as in [scripts/drivers/fixladder.sh](scripts/drivers/fixladder.sh) and [scripts/client/ch1000.sh](scripts/client/ch1000.sh).
+  SF100 uses the defaults (`WARM_PASSES=3`, `FUZZ_SEEDS=11,23,37,59`, `TIMEOUT=900`). SF1000 uses `WARM_PASSES=2 FUZZ_SEEDS=11,23 TIMEOUT=1800`. The published Lakeserve runs used `rung.sh` (or `coldfair.sh`), which adds the NVMe-cold and reuse-off steps and counter scrapes. The ClickHouse rerun used `chladder.sh`, which adds a keep-cache cold step and counter snapshots. Databricks used `dbx-ladder.sh`.
 - **Statistics:**
   - typical = geometric mean over the 94 statements;
   - suite = sum over the 94;
@@ -85,28 +111,23 @@ All entries share this setup. Each entry lists only what differs.
   - fuzz = per-statement geometric mean over seeds;
   - cost = suite seconds × hourly price.
 
-  [harness/summarize.py](harness/summarize.py) computes the geometric means.
+  [harness/summarize.py](harness/summarize.py) computes the geometric means; each run's `analyze.py` (or `ana.py`, `an.py`, `p2build.py`) computed the figures in its record.
 
-**Gaps:**
-- Per-run copies of the harness were not committed. The 2026-11-29 ClickHouse record says the `tpcds_bench.py` it used (sha256 `f1eb36f1…14306`) was identical to `harness/tpcds_bench.py`. The file in this repo now has sha256 `575f27b7…460d7f`, so the harness changed afterwards.
-- `harness/` and `scripts/client/` each hold a different version of `tpcds_bench.py` and of `conc.py`.
-- The script that turns the per-statement CSVs into the README figures (ratios, "without its 3 slowest", costs) is not in the repo.
+`scripts/client/` used to hold an older copy of `tpcds_bench.py` and `conc.py`, which no record cites. Both are in git history, for example `git show 1cea7ae:scripts/client/tpcds_bench.py`.
 
 ### Lakeserve cluster
 
-- **Cluster:** [scripts/infra/cluster.sh](scripts/infra/cluster.sh) launches, grows and terminates it, and switches builds (`launch`, `grow`, `publish NAME BINARY`, `use NAME`, `status`, `env`, `terminate`). It resolves the current Ubuntu 24.04 arm64 AMI at launch time.
+- **Cluster:** [scripts/infra/cluster.sh](scripts/infra/cluster.sh) launches, grows and terminates it, and switches builds (`launch`, `grow`, `publish NAME BINARY`, `use NAME`, `status`, `env`, `terminate`). Each run's copy is in its `scripts/runs/` directory.
+  - It needs `SUBNET`, `CLUSTER_SG` (shared by the cluster's members), `EXTRA_SG` (one more group every instance joins), `BENCH_BUCKET`, `LAKESERVE_RELEASE_ROOT`, an instance profile `lakeserve-node` and a key pair `tpcds-bench`.
+  - It creates the Glue database named by `GLUE_DB` (default `lakeserve_tpcds_bench_sf100`) if it is missing, and keeps the password in Secrets Manager.
+  - The published runs resolved Canonical's `current` Ubuntu 24.04 arm64 image at launch; the exact image was not recorded. cluster.sh now uses the image named by `AMI_NAME` (default `ubuntu/images/hvm-ssd-gp3/ubuntu-noble-24.04-arm64-server-20261202`, looked up per region with `aws ec2 describe-images --owners 099720109477`; for example ami-0d24b58e95742be7b in us-west-2, ami-0be898529f509a358 in us-east-1, ami-0f91cbccbff52d54b in us-east-2).
 - **Node settings** written by cluster.sh:
   - the Glue Iceberg REST catalog as the default catalog;
   - `LAKESERVE_BLOCK_CACHE__DISK__PATH=/mnt/nvme/cache`, with `LAKESERVE_BLOCK_CACHE__DISK__SIZE` at 60% of the NVMe volume;
   - `LAKESERVE_MEMORY__FRACTION=0.85`.
-- **Client:** connects over Spark Connect on port 15002 (`LAKESERVE_URL`, `LAKESERVE_PASSWORD`). Host setup is [scripts/infra/client-ud.sh](scripts/infra/client-ud.sh). That script does not install pyspark, and the pyspark version is **not recorded**.
-- **Build** (as recorded for E1 and E2): `cargo build --locked --profile fast-release -p lakeserve`, from GitHub tarballs (`git archive`) of the three exact commits placed side by side (`lakeserve/`, `datafusion/`, `arrow-rs/`). Rust 1.99.0, aarch64, on an m8gd.8xlarge. Before each run, every node's binary was checked with `sha256sum`.
-- **Source repositories:** github.com/contrastdata/lakeserve, contrastdata/datafusion and contrastdata/arrow-rs. **All three are currently private.**
-
-**Gaps:**
-- No script performs the build. [scripts/infra/main13-userdata.sh](scripts/infra/main13-userdata.sh) builds an older commit from a private tarball.
-- The binaries are only in a private bucket.
-- **Open item:** a reader must be able to obtain the source of every benchmarked commit. How to provide it has not been decided.
+- **Client:** connects over Spark Connect on port 15002 (`LAKESERVE_URL`, `LAKESERVE_PASSWORD`). The runs' `client-ud.sh` installed pyspark-client 4.1.4; [scripts/infra/client-ud.sh](scripts/infra/client-ud.sh) installs the pins of harness/requirements.txt.
+- **Build** (as recorded for E1 and E2): `cargo build --locked --profile fast-release -p lakeserve`, from GitHub tarballs (`git archive`) of the three exact commits placed side by side (`lakeserve/`, `datafusion/`, `arrow-rs/`). Rust 1.99.0, aarch64, on an m8gd.8xlarge. Before each run, every node's binary was checked with `sha256sum`. [scripts/infra/build-lakeserve.sh](scripts/infra/build-lakeserve.sh) `LAKESERVE_SHA DATAFUSION_SHA ARROW_SHA` does this build; whether it reproduces the recorded sha256 byte for byte has not been tested.
+- **Source repositories:** github.com/contrastdata/lakeserve is private until its public release. The forks contrastdata/datafusion and contrastdata/arrow-rs are public.
 
 ### Prices used
 
@@ -136,36 +157,32 @@ Lakeserve workers and the m8gd.48xlarge ran as Spot where noted, but every price
 | | |
 |---|---|
 | Record | [reports/2026-11-30-tpcds-main-refresh.md](reports/2026-11-30-tpcds-main-refresh.md) |
+| Scripts | [scripts/runs/2026-11-30-tpcds-main-refresh/](scripts/runs/2026-11-30-tpcds-main-refresh/README.md) |
 | Raw | [results/reports/2026-11-30-tpcds-main-refresh-perq.csv](results/reports/2026-11-30-tpcds-main-refresh-perq.csv) (columns `cand_*` = this run), [results/statements/2026-11-30-tpcds-main-refresh.csv](results/statements/2026-11-30-tpcds-main-refresh.csv) (raw: `2026-11-30-tpcds-main-refresh.jsonl.gz`) (every timed statement, field `run`). |
 | Lakeserve | `4de1fb93cf4d6479614b8c5f640a1af194874fba` (main, #370) |
 | DataFusion fork | `540b93a448b7eed0bb6f57ada47c0bd701e724d6` (branch `lakeserve`) |
 | arrow-rs fork | `7d1954ae4e063c12ce189c8600d9df315e6a89b2` (branch `lakeserve`) |
 | Profile, toolchain | fast-release, aarch64, Rust 1.99.0 |
 | Binary sha256 | `67239a55dfe03de96c4096d7407b07f68442ceaa3fd5004c811bf9a6245e2c34` |
-| Settings | `lakeserve.reuse.rows=false` on every session (set by the harness). Block cache and join-build reuse as shipped. Reuse-off control pass: `lakeserve.reuse.enabled=false`. Node settings: see [Lakeserve cluster](#lakeserve-cluster). |
+| Compared against ("pub") | the 2026-11-29 candidate binary of E2, Lakeserve `d096787403a1219972a4a71cbdc1dd05f3c86124` (tree identical to main `226351043489f21dae34d9f309ea6c907eb782e6`, #368), DataFusion `919bb6aee9460df866a77524707ad9234e3f7c5a` (tree identical to `lakeserve` `85cee2cfa1be85abef90b3a90f9792a8b8951632`). Between pub and main: Lakeserve `f32314c60c1ed7ce4aff2b94b76ade61800c1aa7` (#369, release scripts only) and `4de1fb93cf4d6479614b8c5f640a1af194874fba` (#370). |
+| Settings | `lakeserve.reuse.rows=false` on every session (set by the harness). Block cache and join-build reuse as shipped. Reuse-off control pass: `lakeserve.reuse.enabled=false`, set through the harness's `LS_REUSE_OFF`. Node settings: see [Lakeserve cluster](#lakeserve-cluster). |
 | Hardware | us-west-2. Coordinator m8gd.xlarge on-demand, 4 × m8gd.4xlarge workers on Spot (no reclaim), client m8gd.xlarge on-demand in the same subnet. Priced at $3.92/h on-demand. |
 | Data | Glue `lakeserve_tpcds_bench_sf100` / `_sf1000`, Iceberg v2 ([Data](#data)) |
 | Timeouts | 900 s at SF100, 1800 s at SF1000 |
 
-**Commands, in run order** (SF1000 first, then SF100; each step on the same cluster):
-1. **Cold, first read from S3:** stop every node, wipe the block cache, drop the page cache, start, one `qual` pass.
-2. **Warm:** 2 passes (SF1000) or 3 (SF100); median per statement.
-3. **Fuzz:** one pass per seed (11, 23 at SF1000; 11, 23, 37, 59 at SF100), same processes.
-4. **Cold, data on local disk:** stop, keep the block cache, drop the page cache, start, one `qual` pass.
-5. **Reuse off:** one warm pass with `lakeserve.reuse.enabled=false`.
-6. **Repeats:** alternating repeats of the flagged statements, in sessions main, pub, no119, no103 × 2 (SF1000) or main, pub × 2 (SF100). Each session ran 4 passes; pass 0 was dropped and the median of the remaining 6 runs kept.
+**Commands, in run order** (SF1000 first, then SF100; each step on the same cluster). Steps 1–5 are one `rung.sh` call per scale factor (`s3cold,warm,fuzz,nvmecold,warmnoreuse`), issued by `drive.sh rung:...`; step 6 is `drive.sh rep:...`. The exact arguments are in the scripts' README.
+1. **Cold, first read from S3** (`s3cold`): stop every node, wipe the block cache, drop the page cache, start, one `qual` pass.
+2. **Warm** (`warm`): 2 passes (SF1000) or 3 (SF100); median per statement.
+3. **Fuzz** (`fuzz`): one pass per seed (11, 23 at SF1000; 11, 23, 37, 59 at SF100), same processes.
+4. **Cold, data on local disk** (`nvmecold`): stop, keep the block cache, drop the page cache, start, one `qual` pass.
+5. **Reuse off** (`warmnoreuse`): one warm pass with `lakeserve.reuse.enabled=false`.
+6. **Repeats:** alternating repeats of the flagged statements, in sessions main, pub, no119, no103 × 2 (SF1000) or main, pub × 2 (SF100). Each session ran 4 passes; pass 0 was dropped and the median of the remaining 6 runs kept (`repan.py`).
 
-Steps 1–3 match [scripts/drivers/ladder.sh](scripts/drivers/ladder.sh) with the SF settings in [Harness](#harness). S3 and block-cache counters were scraped from every node before and after each step.
+`rung.sh` scrapes S3 and block-cache counters from every node before and after each step.
 
-**Answers:** first answer of every statement in every protocol, compared with the DuckDB oracle accepting either NULL order (`oracle_check.py`), and with the 2026-11-29 published build by row digest.
+**Answers:** first answer of every statement in every protocol, compared with the DuckDB oracle accepting either NULL order (`oracle_check.py`), and with the 2026-11-29 published build by row digest (`analyze.py`).
 
-**Gaps:**
-- The run used `kit/drive.sh`, `rung.sh`, `analyze.py`, `repan.py`, `mkraw.py` and `oracle_check.py` from an internal host. None is in this repo.
-- Steps 4–6 and the counter scrapes are not in any script here.
-- The harness has no option that sets `lakeserve.reuse.enabled=false`, and how step 5 set it is not recorded.
-- [harness/compare.py](harness/compare.py) checks one NULL order only, so it cannot reproduce the "either NULL order" rule.
-- The kept answers are not in this repo.
-- The record cites `2026-11-30-tpcds-catalog-revalidate-ab.md`, which is not in `reports/`.
+**Not published:** the kept answers. The record cites `2026-11-30-tpcds-catalog-revalidate-ab.md`, which is not in `reports/` (see [Remaining gaps](#remaining-gaps)).
 
 ---
 
@@ -182,32 +199,30 @@ Steps 1–3 match [scripts/drivers/ladder.sh](scripts/drivers/ladder.sh) with th
 | | Candidate (8 and 16 workers; first row of the "before" table) | Main before the changes ("before" table) |
 |---|---|---|
 | Record | [reports/2026-11-29-tpcds-candidate-ladder-many-users.md](reports/2026-11-29-tpcds-candidate-ladder-many-users.md) | [reports/2026-11-28-tpcds-cold-fairness-nvme-cold.md](reports/2026-11-28-tpcds-cold-fairness-nvme-cold.md), row "main (c) warm" |
+| Scripts | [scripts/runs/2026-11-29-tpcds-candidate-ladder-many-users/](scripts/runs/2026-11-29-tpcds-candidate-ladder-many-users/README.md) | [scripts/runs/2026-11-28-tpcds-cold-fairness-nvme-cold/](scripts/runs/2026-11-28-tpcds-cold-fairness-nvme-cold/README.md) |
 | Raw | [results/statements/2026-11-29-tpcds-candidate-ladder.csv](results/statements/2026-11-29-tpcds-candidate-ladder.csv) (raw: `2026-11-29-tpcds-candidate-ladder.jsonl.gz`), [results/reports/2026-11-29-tpcds-candidate-ladder-perq.csv](results/reports/2026-11-29-tpcds-candidate-ladder-perq.csv) | [results/statements/2026-11-28-tpcds-cold-fairness-lakeserve.csv](results/statements/2026-11-28-tpcds-cold-fairness-lakeserve.csv) (raw: `2026-11-28-tpcds-cold-fairness-lakeserve.jsonl.gz`), `2026-11-28-tpcds-cold-fairness-counters.txt` (raw-data release, [raw/MANIFEST.csv](raw/MANIFEST.csv)) |
-| Lakeserve | `d096787403a1` (**12 characters only**; head of lakeserve#368, contains main e93bfb87 and #367 head 2bb9d68d) | `e93bfb877759d097da2a5b7d4b6f6ef04875f9f6` (full SHA as given in [reports/2026-11-28-tpcds-q78-deep-profile.md](reports/2026-11-28-tpcds-q78-deep-profile.md)) |
-| DataFusion fork | `919bb6aee946` (**12 characters only**; datafusion#126) | `7473479b8c075b9ce8c0b378d31f4e580cc4ec98` (same source) |
-| arrow-rs fork | `7d1954ae4e06` (recorded as 12 characters; the same commit as E1's `7d1954ae4e063c12ce189c8600d9df315e6a89b2`, branch `lakeserve`) | `7d1954ae4e063c12ce189c8600d9df315e6a89b2` |
+| Lakeserve | `d096787403a1219972a4a71cbdc1dd05f3c86124` (head of lakeserve#368; contains main `e93bfb877759d097da2a5b7d4b6f6ef04875f9f6` and the #367 head, recorded only as `2bb9d68d`) | `e93bfb877759d097da2a5b7d4b6f6ef04875f9f6` |
+| DataFusion fork | `919bb6aee9460df866a77524707ad9234e3f7c5a` (datafusion#126: branch `lakeserve` at `7473479b8c075b9ce8c0b378d31f4e580cc4ec98` plus one commit) | `7473479b8c075b9ce8c0b378d31f4e580cc4ec98` |
+| arrow-rs fork | `7d1954ae4e063c12ce189c8600d9df315e6a89b2` (branch `lakeserve`) | `7d1954ae4e063c12ce189c8600d9df315e6a89b2` |
 | Profile | fast-release, aarch64, Rust 1.99.0 | fast-release, aarch64 |
 | Binary sha256 | `09d8decfb2a9acd3de57dceace84789f7374ee6ed3afd309c741530ac6207494` | `6ee45d532163cb7101f55be2149aebf292de6c42087a3ef4c3b0fcbb50b97932` |
-| Pre-run check | `cargo test --locked -j 3 -p lakeserve-distributed` (412 passed) | not recorded |
+| Pre-run check | `cargo test --locked -j 3 -p lakeserve-distributed` (412 passed; `test.sh`) | not recorded |
 | Settings | as E1 | as E1 |
 | Hardware | us-west-2. m8gd.xlarge coordinator on-demand + 4, 8 or 16 m8gd.4xlarge Spot workers; m8gd.xlarge client. $3.92 / $7.61 / $15.00 per hour. | 4 workers, as E1 |
 
-**Commands (candidate, in run order):**
+The comparison build "fix1" in both records is `e93bfb877759d097da2a5b7d4b6f6ef04875f9f6` plus `2bb9d68d` (#367), binary sha256 `a94baa283d5a4f7b1af830d811c17e13e4a24382b0ae75d8e654d42c98c57bae`.
+
+**Commands (candidate, in run order),** through the run's driver (`drive.sh`, `drive2.sh` and `drive3.sh` are successive versions; steps `rung`, `bi`, `grow`, `rep`, `shrink`):
 1. 4 workers: SF1000 rung, SF100 rung, many users at SF100, many users at SF1000, repeats.
 2. Grow to 8: SF1000 rung, SF100 rung.
 3. Grow to 16: SF1000 rung, SF100 rung, many users at SF100 and SF1000, repeats.
 4. Shrink to 8: repeats.
 
-Each rung is E1 steps 1–4; step 5 (reuse off) ran at 4 workers only. Repeats alternate cand, fix1, cand, fix1, with 4 passes per round, pass 0 dropped and the median of 6 kept.
+Each rung is E1 steps 1–4 (`rung.sh`); step 5 (reuse off) ran at 4 workers only. Repeats alternate cand, fix1, cand, fix1, with 4 passes per round, pass 0 dropped and the median of 6 kept. The exact arguments were reconstructed from the record and the raw run names; they are in the scripts' README.
 
-**Commands (main before the changes):** for each build and scale factor, S3-cold, then warm, then NVMe-cold (record section "2. Fair protocol").
+**Commands (main before the changes):** `drive.sh`, `handoff.sh` and `rep.sh` run `coldfair.sh` for each build and scale factor: S3-cold, then warm, then NVMe-cold (record section "2. Fair protocol"), plus the reuse-off warm and the `fix1r` second sample on fix1.
 
-**Answers:** as E1: the oracle with either NULL order, plus digest stability across protocols.
-
-**Gaps:**
-- The drivers used (`rung.sh`, `drive*.sh`, `analyze.py`, `oracle_check.py`, `repan.py`) are in a private S3 tarball, not in this repo.
-- The worker-count guard and the grow/shrink sequence exist here only in an older form: [scripts/drivers/fixladder.sh](scripts/drivers/fixladder.sh) and [scripts/drivers/rungs.sh](scripts/drivers/rungs.sh).
-- No file in the repo gives the full SHAs of the candidate Lakeserve commit or its DataFusion fork commit.
+**Answers:** as E1: the oracle with either NULL order (`oracle_check.py`), plus digest stability across protocols (`analyze.py`, `targets.py`).
 
 ---
 
@@ -223,40 +238,30 @@ Each rung is E1 steps 1–4; step 5 (reuse off) ran at 4 workers only. Repeats a
 | | |
 |---|---|
 | Record | [reports/2026-11-29-tpcds-clickhouse-rerun-26.11.5.8.md](reports/2026-11-29-tpcds-clickhouse-rerun-26.11.5.8.md) |
+| Scripts | [scripts/runs/2026-11-29-tpcds-clickhouse-rerun-26.11.5.8/](scripts/runs/2026-11-29-tpcds-clickhouse-rerun-26.11.5.8/README.md) |
 | Raw | [results/reports/2026-11-29-tpcds-clickhouse-rerun-perq.csv](results/reports/2026-11-29-tpcds-clickhouse-rerun-perq.csv); `2026-11-29-tpcds-clickhouse-rerun.tgz` (raw-data release, [raw/MANIFEST.csv](raw/MANIFEST.csv)) (ladder jsonl per mode and scale factor, counters, many-users jsonl, version A/B, logs, part listings) |
 | Earlier published runs (superseded, reproduced within ±5%) | ClickHouse 26.11.2.4 MergeTree: `results/statements/2026-11-26-clickhouse-sf{100,1000}-m8gd16.csv`. ClickHouse 26.11.4.11 on Iceberg: `results/statements/2026-11-28-tpcds-clickhouse-iceberg-sf{100,1000}.csv` and [reports/2026-11-28-tpcds-clickhouse-on-iceberg.md](reports/2026-11-28-tpcds-clickhouse-on-iceberg.md). |
-| Version | ClickHouse 26.11.5.8 from the official apt `stable` channel, pinned with `apt-get install clickhouse-{common-static,server,client}=26.11.5.8`. `SELECT version()` is recorded on every row. |
+| Version | ClickHouse 26.11.5.8 from the official apt `stable` channel, pinned with `apt-get install clickhouse-{common-static,server,client}=26.11.5.8` in the run's `ud-mt.sh` and `ud-ice.sh` (and now in [scripts/infra/ch-ud.sh](scripts/infra/ch-ud.sh) and [scripts/infra/ch-ice-ud.sh](scripts/infra/ch-ice-ud.sh)). `SELECT version()` is recorded on every row. |
 | Session settings | see [Harness](#harness) (`use_query_cache=0` plus the five standard-SQL settings), `max_memory_usage=0` |
-| Iceberg server only | filesystem cache `s3_cache` on the NVMe RAID, `max_size` 2000 GiB, `enable_filesystem_cache=1`, `iceberg_metadata_staleness_ms=60000`, `s3_allow_server_credentials_in_user_queries=1` ([scripts/infra/ch-ice-ud.sh](scripts/infra/ch-ice-ud.sh)) |
-| MergeTree server | [scripts/infra/ch-ud.sh](scripts/infra/ch-ud.sh): RAID0 of the NVMe disks at `/var/lib/clickhouse` |
+| Iceberg server only | filesystem cache `s3_cache` on the NVMe RAID, `max_size` 2000 GiB, `enable_filesystem_cache=1`, `iceberg_metadata_staleness_ms=60000`, `s3_allow_server_credentials_in_user_queries=1` (`ud-ice.sh`) |
+| MergeTree server | `ud-mt.sh`: RAID0 of the NVMe disks at `/var/lib/clickhouse` |
 | Hardware | us-west-2a, on-demand. One m8gd.16xlarge per mode (64 vCPU, 256 GB, 2 NVMe in RAID0), $3.69/h. One m8gd.xlarge client per server, over HTTP, one statement at a time. |
-| Data | MergeTree: [scripts/infra/ch-load.sh](scripts/infra/ch-load.sh) (SF100 2.6 min, 36.5 GB; SF1000 38 min, 357.4 GB). Iceberg: `IcebergS3` tables over Lakeserve's Iceberg tables, created from `ice-ddl.sql`. |
+| Data | MergeTree: [scripts/infra/ch-load.sh](scripts/infra/ch-load.sh) (SF100 2.6 min, 36.5 GB; SF1000 38 min, 357.4 GB). Iceberg: `IcebergS3` tables over Lakeserve's Iceberg tables, created from the run's `bundle/ice-ddl.sql`. |
 
 **Commands, in run order (per server):**
-- **MergeTree:**
+- **MergeTree** (`mt-run.sh`, then `ab.sh`):
   1. `ch-load.sh 100`.
-  2. SF100: cold (restart + page-cache drop), warm × 3, fuzz 11/23/37/59, then many users at 1/16/32/64.
+  2. SF100: `chladder.sh 100 m8gd16 cold,warm,fuzz` (cold = restart + page-cache drop, warm × 3, fuzz 11/23/37/59), then `conc.py clickhouse --sf 100 --users 1,16,32,64 --seconds 300 --warmup 60`.
   3. `ch-load.sh 1000`.
-  4. SF1000: cold, warm × 2, fuzz 11/23, then many users at 1/16/32.
-- **Iceberg:**
-  1. SF100: S3-cold (cache wiped), warm × 3, fuzz × 4, then local-cold (cache kept; waits until `system.filesystem_cache` stops growing).
-  2. SF1000: the same, with warm × 2 and fuzz 11/23.
-- **Timeouts:** 900 s at SF100, 1800 s at SF1000.
-- **Many users:** [harness/conc.py](harness/conc.py) `clickhouse`, 60 s warm-up and 300 s measured per level.
-- **Version A/B** after the runs: 26.11.5.8 → 26.11.2.4 → 26.11.5.8 on the MergeTree box.
+  4. SF1000: `TIMEOUT=1800 WARM_PASSES=2 FUZZ_SEEDS=11,23 chladder.sh 1000 m8gd16 cold,warm,fuzz`, then `conc.py clickhouse --sf 1000 --users 1,16,32 --seconds 300 --warmup 60`.
+  5. Version A/B after the runs: 26.11.5.8 → 26.11.2.4 → 26.11.5.8 on the MergeTree box (`ab.sh`).
+- **Iceberg** (`chladder.sh`):
+  1. SF100: S3-cold (cache wiped), warm × 3, fuzz × 4, then local-cold (`lcold`: cache kept; waits until `system.filesystem_cache` stops growing).
+  2. SF1000: the same, with warm × 2, fuzz 11/23 and `TIMEOUT=1800`.
 
-The closest scripted forms in this repo:
-- MergeTree: `./ladder.sh clickhouse 100 m8gd16` and `WARM_PASSES=2 FUZZ_SEEDS=11,23 TIMEOUT=1800 ./ladder.sh clickhouse 1000 m8gd16` ([scripts/client/ch1000.sh](scripts/client/ch1000.sh)).
-- Iceberg: `CH_DATABASE=tpcds_ice_sf100 ./ladder.sh clickhouse 100 iceberg cold,warm,fuzz` and `CH_DATABASE=tpcds_ice_sf1000 WARM_PASSES=2 FUZZ_SEEDS=11,23 ./ladder.sh clickhouse 1000 iceberg cold,warm,fuzz` ([scripts/drivers/chice.sh](scripts/drivers/chice.sh)).
+  The Iceberg client's driver was not recovered; the `chladder.sh` lines in the scripts' README follow from the record and from the file names `analyze.py` reads.
 
 **Answers:** `python compare.py res duckdb_nl <engine> SF` against the NULLS LAST oracle, on the first answer of each statement and seed.
-
-**Gaps:**
-- The rerun used `chladder.sh` (ladder.sh plus the keep-cache reset and counter snapshots), `chcounters.py`, `mt-run.sh`, `ab.sh`, `analyze.py`, `counters.py`, `perq.py`, `ud-*.sh` and `ice-ddl.sql`. None of them is in this repo.
-- The setup scripts install whatever `stable` is current. The 26.11.5.8 pin and the A/B version switch were manual.
-- `chice.sh` sets no `TIMEOUT`, so it would run SF1000 at 900 s, not the 1800 s that was used.
-- The exact `conc.py` command line is not recorded.
-- The full answers are on an internal host.
 
 ---
 
@@ -270,32 +275,27 @@ The closest scripted forms in this repo:
 | | |
 |---|---|
 | Record | [reports/2026-11-29-tpcds-databricks-serverless-ladder-rerun.md](reports/2026-11-29-tpcds-databricks-serverless-ladder-rerun.md) (second sample). First sample: [reports/2026-11-27-tpcds-databricks-serverless-ladder.md](reports/2026-11-27-tpcds-databricks-serverless-ladder.md). |
+| Scripts | [scripts/runs/2026-11-29-tpcds-databricks-serverless-ladder-rerun/](scripts/runs/2026-11-29-tpcds-databricks-serverless-ladder-rerun/README.md) |
 | Raw | [results/reports/2026-11-29-tpcds-databricks-rerun.csv](results/reports/2026-11-29-tpcds-databricks-rerun.csv), [results/reports/2026-11-29-tpcds-databricks-rerun-summary.csv](results/reports/2026-11-29-tpcds-databricks-rerun-summary.csv), [results/reports/2026-11-29-tpcds-databricks-rerun-deltas.csv](results/reports/2026-11-29-tpcds-databricks-rerun-deltas.csv). First sample: `results/statements/2026-11-27-databricks-*.csv` (every timed statement per size) and `results/reports/2026-11-27-tpcds-databricks-*.csv` (client and server time per statement). |
 | Version | dbsql 2026.46. u_build_hash `977caddbb1f5c46019706353401a32b8cbbd0466`, r_build_hash `f4d566620bd900e1856140b34f3a97cd992e1aac` (from `current_version()`). Photon is always on. |
-| Warehouses | Serverless PRO, 1 cluster (min = max = 1), 5-minute auto-stop, spot policy COST_OPTIMIZED. Medium 24 DBU/h, Large 40, X-Large 80. Premium workspace, Unity Catalog, AWS us-east-2. |
+| Warehouses | Serverless PRO, 1 cluster (min = max = 1), 5-minute auto-stop, spot policy COST_OPTIMIZED. Medium 24 DBU/h, Large 40, X-Large 80. Premium workspace, Unity Catalog, AWS us-east-2. Created by hand; [scripts/databricks/dbx-setup.sh](scripts/databricks/dbx-setup.sh) creates them with these settings. |
 | Settings | `SET use_cached_result = false` per session; `result_from_cache = false` was checked on all 4,017 timed statements. Disk cache as shipped. `STATEMENT_TIMEOUT` 900 s. |
 | Client | m8g.large in us-east-2a, Ubuntu 24.04 arm64. databricks-sql-connector 4.10.0, databricks-sdk 0.171.0, no pyarrow, OAuth M2M service principal. |
 | Statistic | server-side `total_time_ms` from query history ([scripts/databricks/dbx_hist.py](scripts/databricks/dbx_hist.py), [scripts/databricks/dbx_srv.py](scripts/databricks/dbx_srv.py)) |
-| Prices | $0.70 per DBU, list price: $16.80 / $28 / $56 per hour |
-| Data | managed Delta `tpcds_bench.sf100` / `sf1000`, built 2026-11-27 by [scripts/databricks/dbx-load.sh](scripts/databricks/dbx-load.sh) from the us-east-2 Parquet copy ([scripts/databricks/s3copy-sf1000.sh](scripts/databricks/s3copy-sf1000.sh)). Unchanged since then, checked with `information_schema` and with `count(*)` against `rowcounts.txt`. |
+| Prices | $0.70 per DBU, list price: $16.80 / $28 / $56 per hour. DBU use is estimated from running time, because the service principal could not read `system.billing.usage`. |
+| Data | managed Delta `tpcds_bench.sf100` / `sf1000`, built 2026-11-27 by [scripts/databricks/dbx-load.sh](scripts/databricks/dbx-load.sh) from the us-east-2 Parquet copy ([scripts/databricks/s3copy.sh](scripts/databricks/s3copy.sh)). Unchanged since then, checked with `information_schema` and with `count(*)` against `rowcounts.txt`. |
 
-**Commands, in run order:** the three warehouses ran at the same time, each running SF100, then SF1000, then an explicit stop. Per warehouse:
+**Commands, in run order:** the three warehouses ran at the same time, one `run-size.sh SIZE WAREHOUSE_ID` each on the client:
 
 ```
-dbx-ladder.sh 100 SIZE WAREHOUSE_ID                                          # cold, warm x3, fuzz 11,23,37,59
-WARM_PASSES=2 FUZZ_SEEDS=11,23 dbx-ladder.sh 1000 SIZE WAREHOUSE_ID          # cold, warm x2, fuzz 11,23
+WARM_PASSES=3 FUZZ_SEEDS=11,23,37,59 ./dbx-ladder.sh 100 SIZE WAREHOUSE_ID     # cold, warm x3, fuzz 11,23,37,59
+WARM_PASSES=2 FUZZ_SEEDS=11,23 ./dbx-ladder.sh 1000 SIZE WAREHOUSE_ID          # cold, warm x2, fuzz 11,23
+./dbxp.sh POST /api/2.0/sql/warehouses/WAREHOUSE_ID/stop '{}'                  # then wait for STOPPED
 ```
 
-In [scripts/databricks/dbx-ladder.sh](scripts/databricks/dbx-ladder.sh), cold means: stop the warehouse, wait for STOPPED plus 30 s, start it, wait for RUNNING, ping, then run one `qual` pass.
+`stopwatch.sh` on the driver host repeated the stop for Medium and Large until they reported STOPPED. In `dbx-ladder.sh`, cold means: stop the warehouse, wait for STOPPED plus 30 s, start it, wait for RUNNING, ping, then run one `qual` pass.
 
-**Answers:** `compare.py` against `duckdb_sp` (exact, or within a relative 1e-4). Digests were also compared across passes and with the first sample.
-
-**Gaps:**
-- The rerun's `run-size.sh`, `ana.py` and `stopwatch.sh` are in a private tarball, not in this repo.
-- The SF1000 environment variables above follow the record's protocol (2 warm passes, seeds 11 and 23). The exact rerun command line is not recorded.
-- The warehouses were created and configured by hand; no script does it.
-- The Databricks scripts read the workspace from `DATABRICKS_SERVER_HOSTNAME` and the service principal from `DATABRICKS_CLIENT_ID`, with its secret in `$WORK/.dbxp-secret`.
-- DBU use is estimated from running time, because the service principal could not read `system.billing.usage`.
+**Answers:** `compare.py` against `duckdb_sp` (exact, or within a relative 1e-4). Digests were also compared across passes and with the first sample (`dbx_an.py`, `ana.py`).
 
 ---
 
@@ -310,33 +310,27 @@ In [scripts/databricks/dbx-ladder.sh](scripts/databricks/dbx-ladder.sh), cold me
 | | |
 |---|---|
 | Record | [reports/2026-11-29-tpcds-duckdb-full.md](reports/2026-11-29-tpcds-duckdb-full.md). Protocol and harness changes: [reports/2026-11-29-tpcds-duckdb-design-and-smoke.md](reports/2026-11-29-tpcds-duckdb-design-and-smoke.md). |
+| Scripts | [scripts/runs/2026-11-29-tpcds-duckdb-full/](scripts/runs/2026-11-29-tpcds-duckdb-full/README.md) |
 | Raw | [results/statements/2026-11-29-tpcds-duckdb-full-ladder.csv](results/statements/2026-11-29-tpcds-duckdb-full-ladder.csv) (raw: `2026-11-29-tpcds-duckdb-full-ladder.jsonl.gz`) (every TPC-DS statement on both boxes; m8gd.48xlarge configs end in `-48xl`), [results/reports/2026-11-29-tpcds-duckdb-full-perq.csv](results/reports/2026-11-29-tpcds-duckdb-full-perq.csv) |
-| Version | DuckDB `v2.0.1 (8d78114e90)` from PyPI, embedded in Python. Extensions: iceberg `f979b5b28a`, httpfs `f71cfdb4bf`, aws `9ba41b09a0`, avro `4176191c96` (short hashes, as recorded). Version, extensions and settings are recorded on every row. |
+| Version | DuckDB `v2.0.1`, source id `8d78114e90a53823803660bf821f6073ac87da8c` (the commit of tag v2.0.1), from PyPI, embedded in Python. Extensions: iceberg `f979b5b28a`, httpfs `f71cfdb4bf`, aws `9ba41b09a0`, avro `4176191c96` (short ids, as DuckDB reports them; the full ids were not recorded). Version, extensions and settings are recorded on every row. |
 | Box A (matched price) | m8gd.16xlarge on-demand, us-west-2, 64 vCPU, 256 GB, 2 × 1.9 TB NVMe RAID0, $3.69/h. `DUCKDB_THREADS=64`, `DUCKDB_MEMORY_LIMIT=200GiB`, temp dir `/mnt/nvme/duck-tmp`, `enable_external_file_cache=true`. |
 | Box B (price ladder) | m8gd.48xlarge, us-west-2a, 192 vCPU, 768 GiB, 6 × 1.9 TB NVMe RAID0. Ran as Spot, priced at the on-demand $11.07/h. `threads=192`, `memory_limit=600GiB`. SF1000 only. |
 | Configurations | `DUCKDB_STORAGE=native` (local file); `DUCKDB_STORAGE=iceberg` with `DUCKDB_ICEBERG_STALENESS='60 seconds'` (primary); `iceberg` with no staleness (shipped default); `iceberg` with staleness + `DUCKDB_SPILL=1` (`external_file_cache_spill=true`) |
-| Data | Iceberg: the same Glue tables as Lakeserve, read only. Native: [scripts/duckdb/load_native.py](scripts/duckdb/load_native.py) (SF100 37 s, 30.8 GB file; SF1000 174 s, 301.8 GB file, on box A). The record does not describe box B's load. |
+| Data | Iceberg: the same Glue tables as Lakeserve, read only. Native: [scripts/duckdb/load_native.py](scripts/duckdb/load_native.py) (SF100 37 s, 30.8 GB file; SF1000 174 s, 301.8 GB file, on box A). Box B loaded its own SF1000 file the same way (`p2b.sh`, step `load1000`). |
 | Timeouts | 900 s (SF100) and 1800 s (SF1000), enforced by `interrupt()` |
 
-**Commands, in run order (box A):** each configuration ran in a fresh process with the page cache dropped first. The phases run in one process through `--protocol`, for example:
+**Commands, in run order:** `p2a.sh` on box A and `p2b.sh` on box B, in parallel. Each step is one `duck-ladder.sh STORAGE SF PROTOCOL` call: a fresh process with the page cache dropped first, all phases in that process through `--protocol`. For example (the `native100` and `native1000` steps):
 
 ```
-python tpcds_bench.py duckdb --sf 100  --protocol 'cold=qual*1;warm=qual*3;fuzz=11,23,37,59*1' ...
-python tpcds_bench.py duckdb --sf 1000 --protocol 'cold=qual*1;warm=qual*2;fuzz=11,23*1' ...
+./duck-ladder.sh native 100 "cold=qual*1;warm=qual*3;fuzz=11,23,37,59*1"
+TIMEOUT=1800 ./duck-ladder.sh native 1000 "cold=qual*1;warm=qual*2;fuzz=11,23*1"
 ```
 
-1. Each cold protocol was run twice (the `-r` repeats, cold only).
-2. The shipped-default configuration ran cold and warm only.
-3. Then many users ([E6](#e6-many-users-at-once)).
-
-Box B ran the SF1000 ladder in parallel with box A.
+1. Box A: load SF100 and SF1000, then per scale factor native, native cold repeat (`-r`), Iceberg with staleness, its cold repeat, Iceberg as shipped (cold and warm only); then the SF1000 spill configuration and `diag.py`.
+2. Then many users ([E6](#e6-many-users-at-once)).
+3. Box B: load SF1000, then native and Iceberg with staleness at SF1000.
 
 **Answers:** `compare.py res duckdb_nl <config> SF`. Native and Iceberg answers were also compared with each other.
-
-**Gaps:**
-- The drivers (`duck-ladder.sh`, `p2a.sh`, `p2b.sh`, `an.py`, `diag.py`) are not in this repo.
-- The exact command lines, including `--config` names and `--out` paths, are not recorded. The `--protocol` strings above follow the protocol in the record and the example in the harness's `--help`.
-- The full answers are only in private S3 tarballs.
 
 ---
 
@@ -348,25 +342,29 @@ Box B ran the SF1000 ladder in parallel with box A.
 - DuckDB native: 64.7k / 7.1k, 8.7 s;
 - DuckDB on Iceberg: 23.8k, 31.3 s.
 
-| Engine | Record | Raw | Build, hardware |
-|---|---|---|---|
-| Lakeserve 4 and 16 workers | [reports/2026-11-29-tpcds-candidate-ladder-many-users.md](reports/2026-11-29-tpcds-candidate-ladder-many-users.md) | [results/concurrency/2026-11-29-tpcds-candidate-bi-conc.csv](results/concurrency/2026-11-29-tpcds-candidate-bi-conc.csv) (raw: `2026-11-29-tpcds-candidate-bi-conc.jsonl.gz`) | candidate build of E2 |
-| ClickHouse MergeTree | [reports/2026-11-29-tpcds-clickhouse-rerun-26.11.5.8.md](reports/2026-11-29-tpcds-clickhouse-rerun-26.11.5.8.md) | inside `2026-11-29-tpcds-clickhouse-rerun.tgz` (raw-data release, [raw/MANIFEST.csv](raw/MANIFEST.csv)) | E3 |
-| DuckDB native and on Iceberg | [reports/2026-11-29-tpcds-duckdb-full.md](reports/2026-11-29-tpcds-duckdb-full.md) | [results/concurrency/2026-11-29-tpcds-duckdb-full-bi-conc.csv](results/concurrency/2026-11-29-tpcds-duckdb-full-bi-conc.csv) (raw: `2026-11-29-tpcds-duckdb-full-bi-conc.jsonl.gz`) | E5 box A |
+| Engine | Record | Raw | Build, hardware | Driver |
+|---|---|---|---|---|
+| Lakeserve 4 and 16 workers | [reports/2026-11-29-tpcds-candidate-ladder-many-users.md](reports/2026-11-29-tpcds-candidate-ladder-many-users.md) | [results/concurrency/2026-11-29-tpcds-candidate-bi-conc.csv](results/concurrency/2026-11-29-tpcds-candidate-bi-conc.csv) (raw: `2026-11-29-tpcds-candidate-bi-conc.jsonl.gz`) | candidate build of E2 | the driver's `bi:...` step with the run's `conc.py` ([scripts](scripts/runs/2026-11-29-tpcds-candidate-ladder-many-users/README.md)) |
+| ClickHouse MergeTree | [reports/2026-11-29-tpcds-clickhouse-rerun-26.11.5.8.md](reports/2026-11-29-tpcds-clickhouse-rerun-26.11.5.8.md) | inside `2026-11-29-tpcds-clickhouse-rerun.tgz` (raw-data release, [raw/MANIFEST.csv](raw/MANIFEST.csv)) | E3 | `mt-run.sh` with the run's `bundle/conc.py` ([scripts](scripts/runs/2026-11-29-tpcds-clickhouse-rerun-26.11.5.8/README.md)) |
+| DuckDB native and on Iceberg | [reports/2026-11-29-tpcds-duckdb-full.md](reports/2026-11-29-tpcds-duckdb-full.md) | [results/concurrency/2026-11-29-tpcds-duckdb-full-bi-conc.csv](results/concurrency/2026-11-29-tpcds-duckdb-full-bi-conc.csv) (raw: `2026-11-29-tpcds-duckdb-full-bi-conc.jsonl.gz`) | E5 box A | `p2a.sh` steps `conc100n`, `conc100i`, `conc1000n` with [harness/conc.py](harness/conc.py) ([scripts](scripts/runs/2026-11-29-tpcds-duckdb-full/README.md)) |
+
+The Lakeserve and ClickHouse runs used the same `conc.py`. `harness/conc.py` is the DuckDB run's version, which adds the DuckDB engine and leaves the other engines' code unchanged.
 
 The earlier, superseded many-users runs (Lakeserve fix1 and ClickHouse 26.11.2.4, [reports/2026-11-26-tpcds-concurrency-bi-lakeserve-clickhouse.md](reports/2026-11-26-tpcds-concurrency-bi-lakeserve-clickhouse.md)) are in `results/concurrency/2026-11-26-bi-conc-*.csv` ([results/concurrency/](results/concurrency/)).
 
-- **Workload:** [harness/conc.py](harness/conc.py). Each simulated user runs `MIX` (21 statements: q03 q07 q19 q27 q34 q42 q43 q46 q52 q53 q55 q59 q63 q68 q73 q79 q89 q96 q98 q13 q48) over `SEEDS` (qual, 11, 23, 37, 59) back to back. Each level has 60 s of warm-up, then 300 s measured, one sample. Memory is sampled every 2 s.
+- **Workload:** each simulated user runs `MIX` (21 statements: q03 q07 q19 q27 q34 q42 q43 q46 q52 q53 q55 q59 q63 q68 q73 q79 q89 q96 q98 q13 q48) over `SEEDS` (qual, 11, 23, 37, 59) back to back. Each level has 60 s of warm-up, then 300 s measured, one sample. Memory is sampled every 2 s.
 - **Levels:** 1/16/32/64 users at SF100; 1/16/32 at SF1000 (DuckDB native also ran 64 at SF1000). DuckDB on Iceberg ran SF100 only.
 
-**Commands:** the scripted Lakeserve form is in [scripts/drivers/bi_ls.sh](scripts/drivers/bi_ls.sh), which was used for the earlier fix1 run:
+**Commands** (as the drivers issue them):
 
 ```
-python conc.py lakeserve --sf 100  --users 1,16,32,64 --seconds 300 --warmup 60 --config CFG --out runs/conc-lakeserve-sf100.jsonl
-python conc.py lakeserve --sf 1000 --users 1,16,32    --seconds 300 --warmup 60 --config CFG --out runs/conc-lakeserve-sf1000.jsonl
+python conc.py lakeserve  --sf SF --users 1,16,32,64 --seconds 300 --warmup 60 --config cand-wN --out runs/conc-lakeserve-sfSF-cand-wN.jsonl   # 1,16,32 at SF1000
+python conc.py clickhouse --sf 100  --users 1,16,32,64 --seconds 300 --warmup 60 --config ch-mt-sf100  --out runs/conc-clickhouse-sf100.jsonl
+python conc.py clickhouse --sf 1000 --users 1,16,32    --seconds 300 --warmup 60 --config ch-mt-sf1000 --out runs/conc-clickhouse-sf1000.jsonl
+DUCKDB_STORAGE=native DUCKDB_MEMORY_LIMIT=200GiB python conc.py duckdb --sf 100 --users 1,16,32,64 --seconds 300 --warmup 60 --config native --out runs/conc-duckdb-sf100-native.jsonl
 ```
 
-DuckDB (from the design record): `conc.py duckdb --sf 100 --users 1,16,32,64 --seconds 300 --warmup 60`, with `DUCKDB_STORAGE` set to native or iceberg. Analysis: [harness/conc_an.py](harness/conc_an.py) `RUN.jsonl REF.jsonl`.
+Analysis: [harness/conc_an.py](harness/conc_an.py) (the runs used their own `conc_an.py` or `concan.py`).
 
 **Run order:**
 - Lakeserve: right after the SF100 rung, at 4 and at 16 workers, with the processes still warm (E2).
@@ -374,10 +372,6 @@ DuckDB (from the design record): `conc.py duckdb --sf 100 --users 1,16,32,64 --s
 - DuckDB: after its ladder on box A.
 
 **Answers:** every answer had to equal its single-user digest (or the published many-users digest), with one digest per statement across all users and levels.
-
-**Gaps:**
-- The candidate's driver (`drive*.sh`) is not in this repo, and the exact command lines of the 2026-11-29 runs are not recorded.
-- `harness/conc.py` and `scripts/client/conc.py` differ, and the records do not say which version ran.
 
 ---
 
@@ -387,7 +381,7 @@ DuckDB (from the design record): `conc.py duckdb --sf 100 --users 1,16,32,64 --s
 
 | README row | Source | Tool and reference |
 |---|---|---|
-| Lakeserve 507/515, 296/309; q23b | E1 record, section Correctness | `oracle_check.py` (not in this repo), `duckdb_sp` or `duckdb_nl`, either NULL order |
+| Lakeserve 507/515, 296/309; q23b | E1 record, section Correctness | [oracle_check.py](scripts/runs/2026-11-30-tpcds-main-refresh/oracle_check.py), `duckdb_sp` or `duckdb_nl`, either NULL order |
 | Databricks 507/515, 299/309 | E4 rerun record, section Correctness | [harness/compare.py](harness/compare.py) against `duckdb_sp` |
 | ClickHouse 401/515 (MergeTree), 402/515 (Iceberg), 238/309 | E3 record, section Correctness (identical + within 1e-4) | `compare.py res duckdb_nl <engine> SF` |
 | DuckDB 511/515, 306/309 | E5 record, section Correctness | `compare.py` against `duckdb_nl` |
@@ -396,50 +390,20 @@ DuckDB (from the design record): `conc.py duckdb --sf 100 --users 1,16,32,64 --s
 **To recheck one engine's answers:**
 1. Unpack the oracle as in README "Rerunning a benchmark".
 2. Run the harness with `--keep res`.
-3. Run `python compare.py res duckdb_sp lakeserve 100` (use `duckdb_nl` for ClickHouse and DuckDB).
-
-**Gaps:**
-- Lakeserve's "either NULL order" rule is implemented in `oracle_check.py`, which is not in this repo.
-- None of the engines' kept answers from the published runs are in this repo; only the oracle's are.
+3. Run `python compare.py res duckdb_sp lakeserve 100` (use `duckdb_nl` for ClickHouse and DuckDB), or for Lakeserve `ORACLE=<dir with nl/ and sp/> python oracle_check.py res 100`.
 
 ---
 
-## Gaps to close before publishing
+## Remaining gaps
 
-1. **Private source and binaries:**
-   - github.com/contrastdata/lakeserve is private until its public release; the forks contrastdata/datafusion and contrastdata/arrow-rs are public.
-   - Every benchmarked commit must be obtainable by a reader: Lakeserve 4de1fb93…, d096787403a1 and e93bfb87…, and the fork commits listed above. **Open item; no solution chosen.**
-   - The Lakeserve binaries (with recorded sha256) are only in a private bucket.
-2. **Short SHAs only:**
-   - The candidate Lakeserve commit `d096787403a1` and its DataFusion fork commit `919bb6aee946` (E2) appear only as 12 characters. No file in the repo now has their full SHAs.
-   - The E1 record also gives the published build's commits in short form.
-   - DuckDB's source id `8d78114e90` and the extension hashes are short (E5).
-3. **Scripts used but not in this repo:**
-   - E1/E2: `rung.sh`, `drive.sh`, `drive*.sh`, `analyze.py`, `repan.py`, `mkraw.py`, `oracle_check.py`.
-   - E3: `chladder.sh`, `chcounters.py`, `mt-run.sh`, `ab.sh` (the rerun's), `analyze.py`, `counters.py`, `perq.py`, `ud-*.sh`, `ice-ddl.sql`.
-   - E4: `run-size.sh`, `ana.py`, `stopwatch.sh`.
-   - E5: `duck-ladder.sh`, `p2a.sh`, `p2b.sh`, `an.py`, `diag.py`.
-   - Data: `spark.sh` and `tpcds.sql`, called by ice.sh.
-   - There is also no script that turns the raw data into the README figures.
-4. **Steps not captured by any script:**
-   - the dsqgen invocation;
-   - the Lakeserve build;
-   - the SF100 copy to us-east-2;
-   - Databricks warehouse creation and settings;
-   - the ClickHouse version pin and the A/B switch;
-   - the NVMe-cold and reuse-off steps;
-   - the alternating repeat sessions.
-5. **Unpinned versions:**
-   - not recorded at all: the tpcds-kit commit, the DuckDB used for the Parquet conversion, and pyspark on the client;
-   - resolved when the scripts run: the Ubuntu AMI (`current`), the ClickHouse `stable` packages and the client's pip packages;
-   - recorded but not scripted: Spark 4.1.4 / Iceberg 1.12.
-6. **Harness drift:** `harness/tpcds_bench.py` no longer matches the sha256 cited by the 2026-11-29 ClickHouse record. `harness/` and `scripts/client/` hold different versions of `tpcds_bench.py` and `conc.py`. Record which harness revision each run used, or commit it per run.
-7. **Private data:** every S3 bucket, Glue database and Delta table is private. The TPC-DS-derived data can be regenerated with gen.sh and ice.sh, once the pins above are fixed.
-8. **Raw data outside the release:** every run's results are in [results/](results/README.md) and its raw records in the raw-data release ([raw/README.md](raw/README.md)), but most runs' kept answers, query plans and counters were kept privately and are not published.
-9. **Run scripts' environment:** the scripts in `scripts/` were run from one host and keep its layout as defaults, now set from the environment: `WORK` (the working directory, `~/tpcds`), `CACHE`, `PY`, `LAKESERVE` and `DATAFUSION` (checkouts), `BENCH_BUCKET` and `BENCH_BUCKET_USE2`, and for `cluster.sh` `SUBNET`, `CLUSTER_SG`, `EXTRA_SGS` and `LAKESERVE_VERSION`. The two EC2 user-data scripts (`scripts/infra/main13-userdata.sh`, `devbox-ud.sh`) take the account ID in place of `ACCOUNT` in their bucket names. None of this is documented per script yet.
-10. **Records that do not back a published number:**
-    - investigations and A/B tests: `2026-11-25-tpcds-sf10-*`, `2026-11-26-tpcds-report-lakeserve-gap-profile`, `2026-11-26-tpcds-sf100-fix1-coordinator-builds-ab`, `2026-11-28-tpcds-q78-deep-profile`, `2026-11-29-tpcds-q78-drain-fix-ab`, `2026-11-29-tpcds-union-to-workers-{ab,design}`;
-    - superseded runs: the other `2026-11-26-*` ladder and concurrency records;
-    - the smoke run `2026-11-29-tpcds-duckdb-design-and-smoke`.
+1. **Lakeserve source.** github.com/contrastdata/lakeserve is private until its public release, so a reader cannot yet obtain the benchmarked Lakeserve commits (`4de1fb93cf4d6479614b8c5f640a1af194874fba`, `d096787403a1219972a4a71cbdc1dd05f3c86124`, `e93bfb877759d097da2a5b7d4b6f6ef04875f9f6` and the comparison builds above) or build them with [scripts/infra/build-lakeserve.sh](scripts/infra/build-lakeserve.sh). The forks contrastdata/datafusion and contrastdata/arrow-rs are public.
+2. **Binaries.** The Lakeserve binaries benchmarked (sha256 above) are kept privately and not published.
+3. **Kept answers and plans.** The runs' kept answers, query plans and most counters were kept privately and are not published. Every run's timings are in [results/](results/README.md), its raw records in the raw-data release ([raw/README.md](raw/README.md)), and the oracle's answers in that release.
+4. **Records that do not back a published number.** Decide which of these stay as published history:
+   - investigations and A/B tests: `2026-11-25-tpcds-sf10-*`, `2026-11-26-tpcds-report-lakeserve-gap-profile`, `2026-11-26-tpcds-sf100-fix1-coordinator-builds-ab`, `2026-11-28-tpcds-q78-deep-profile`, `2026-11-29-tpcds-q78-drain-fix-ab`, `2026-11-29-tpcds-union-to-workers-{ab,design}`;
+   - superseded runs: the other `2026-11-26-*` ladder and concurrency records;
+   - the smoke run `2026-11-29-tpcds-duckdb-design-and-smoke`;
+   - the main-refresh record cites `2026-11-30-tpcds-catalog-revalidate-ab.md`, which is not in the repository.
+5. **README figures.** The ratios, costs and "without its N slowest" table in README.md are computed from the per-statement CSVs in `results/reports/`; the script that computed them was not recovered.
 
-    Decide which of these stay as published history. The main-refresh record also cites `2026-11-30-tpcds-catalog-revalidate-ab.md`, which is not in the repo.
+Not recorded, and therefore reconstructed or pinned after the fact (each place above says so): the tpcds-kit commit, the converting DuckDB's version, the dsqgen command line, the exact Ubuntu image, the versions of httpx, pyarrow and pandas, the revision of spark.sh and tpcds.sql the data runs used, the drivers' exact arguments, the ClickHouse Iceberg client's driver, the oracle command lines, the full ids of DuckDB's extensions, and the full SHA of Lakeserve `2bb9d68d` (#367).

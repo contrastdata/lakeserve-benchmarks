@@ -399,7 +399,7 @@ Warm times are the median of 3 runs at 100 GB and 2 runs at 1 TB. Cold runs, new
 <details>
 <summary><b>Rerunning needs your own copy of the data</b></summary>
 
-The data the runs read is in private S3 buckets. To rerun, generate the data with `scripts/infra/gen.sh` (official TPC-DS generator to Parquet) and `scripts/infra/ice.sh` (Parquet to Iceberg).
+The data the runs read is in private S3 buckets and is not hosted publicly. The TPC-DS generator is deterministic, so to rerun, generate your own copy with `scripts/infra/gen.sh` (official TPC-DS generator to Parquet) and `scripts/infra/ice.sh` (Parquet to Iceberg), and check its row counts with `scripts/infra/verify-data.py` ([REPRODUCE.md](REPRODUCE.md#data)).
 
 </details>
 
@@ -425,7 +425,7 @@ The written records in [`reports/`](reports/) hold the full detail: exact builds
 
 ```text
 harness/      the benchmark runner, answer checker and analysis scripts
-scripts/      cluster setup, data generation and the scripts each run used
+scripts/      cluster setup, data generation, and in scripts/runs/ the scripts each published run used
 queries/      every query each engine ran, by engine and parameter set
 results/      every run's results, normalized: per statement, per many-users level, and the tables reports quote
 raw/          the manifest of the raw runs and reference answers, which are assets of a GitHub release
@@ -446,6 +446,7 @@ published comparisons with other engines and what it takes to reproduce them
 The runner reads `queries/` from next to itself:
 
 ```bash
+pip install -r harness/requirements.txt
 cp harness/*.py . && mkdir -p answers/duckdb_sp
 scripts/fetch-raw.sh duckdb_sp-sf100.tar.zst
 tar --zstd -xf raw/files/duckdb_sp-sf100.tar.zst -C answers/duckdb_sp
@@ -459,6 +460,6 @@ python harness/normalize.py statements runs/x.jsonl results/statements/DATE-NAME
 | Lakeserve | `LAKESERVE_URL`, `LAKESERVE_PASSWORD` |
 | ClickHouse | `CLICKHOUSE_URL` |
 | Databricks | `DATABRICKS_SERVER_HOSTNAME`, `DATABRICKS_HTTP_PATH`, and `DATABRICKS_CLIENT_ID` + `DATABRICKS_CLIENT_SECRET` or `DATABRICKS_TOKEN` |
-| DuckDB | `DUCKDB_STORAGE` (`parquet`, `native` or `iceberg`; `iceberg` also needs `AWS_ACCOUNT_ID`, the Glue catalog's account), `DUCKDB_THREADS`, `DUCKDB_MEMORY_LIMIT`, `DUCKDB_ICEBERG_STALENESS`, `DUCKDB_SPILL=1` (spill the Iceberg file cache to disk) |
+| DuckDB | `DUCKDB_STORAGE` (`parquet`, `native` or `iceberg`; `iceberg` also needs `AWS_ACCOUNT_ID`, the account whose Glue catalog holds the tables), `DUCKDB_THREADS`, `DUCKDB_MEMORY_LIMIT`, `DUCKDB_ICEBERG_STALENESS`, `DUCKDB_SPILL=1` (spill the Iceberg file cache to disk) |
 
 The data was kept in two private S3 buckets: Parquet and Iceberg in us-west-2, and Parquet and Delta in us-east-2, so to rerun from scratch, generate your own copy as described under [Known limitations](#known-limitations). No secrets are committed.
