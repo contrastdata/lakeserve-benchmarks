@@ -1,7 +1,7 @@
 """dbx_hist.py WAREHOUSE_ID START_EPOCH END_EPOCH OUT: dump query history with metrics for one warehouse window (Premium workspace)."""
 import json, subprocess, sys
 wh, t0, t1, out = sys.argv[1], int(float(sys.argv[2]) * 1000), int(float(sys.argv[3]) * 1000), sys.argv[4]
-D = "/mnt/flowbuild/agents/capy-jacob/tpcds-rerun"
+D = os.environ.get("WORK", os.path.expanduser("~/tpcds"))
 tok, n = None, 0
 with open(out, "w") as f:
     while True:

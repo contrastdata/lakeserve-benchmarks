@@ -9,31 +9,30 @@
 #   scripts/infra/cluster.sh launch      WORKERS=4 WORKER_TYPE=m8gd.8xlarge COORD_TYPE=m8gd.xlarge [SPOT=1]
 #   scripts/infra/cluster.sh grow        adds workers up to WORKERS (same WORKER_TYPE)
 #   scripts/infra/cluster.sh status      prints the coordinator's URL and each node's state
-#   scripts/infra/cluster.sh env         prints export lines for bench.py (LAKESERVE_PASSWORD is read
+#   scripts/infra/cluster.sh env         prints export lines for the runners (LAKESERVE_PASSWORD is read
 #                                         from the secret by the eval, never echoed to the terminal)
 #   scripts/infra/cluster.sh terminate   terminates every node and removes the client security group
 #
-# Needs an AWS session that can run instances and pass lakeserve-node (AWS_PROFILE=embrasure). The region is
+# Needs an AWS session that can run instances and pass lakeserve-node. The region is
 # CLUSTER_REGION (default us-west-2), not AWS_REGION, so a shell set up for another region still lands here.
 set -euo pipefail
 
 cmd="${1:?usage: cluster.sh launch|grow|status|env|terminate}"
 here="$(cd "$(dirname "$0")" && pwd)"
-root=/home/capy-jacob/.capy/worktrees/jam_01M883QXFWH0C2MN3JJ19KVY5W/embrasure
 export AWS_REGION="${CLUSTER_REGION:-us-west-2}" AWS_DEFAULT_REGION="${CLUSTER_REGION:-us-west-2}"
 NAME="${NAME:-tpcdsbench}"
 WORKERS="${WORKERS:-4}"
 WORKER_TYPE="${WORKER_TYPE:-m8gd.8xlarge}"
 COORD_TYPE="${COORD_TYPE:-m8gd.xlarge}"
-SUBNET="${SUBNET:-subnet-07740e057ed04d7f2}"
-CLUSTER_SG="${CLUSTER_SG:-sg-082300caf6c6fb354}"
+SUBNET="${SUBNET:?set SUBNET, a subnet of the cluster VPC}"
+CLUSTER_SG="${CLUSTER_SG:?set CLUSTER_SG, the security group that lets cluster members reach each other}"
 PROFILE_NAME="${PROFILE_NAME:-lakeserve-node}"
-BUCKET="${BUCKET:-lakeserve-bench-289473115160-usw2}"
+BUCKET="${BUCKET:-${BENCH_BUCKET:?set BUCKET or BENCH_BUCKET, the benchmark bucket}}"
 GLUE_DB="${GLUE_DB:-lakeserve_tpcds_bench_sf100}"
 SECRET="lakeserve/${NAME}"
 TAG="lakeserve-${NAME}"
-VERSION="$(cat "$root/infra/aws/images/lakeserve/VERSION")"
-SHA="$(awk -v a="${VERSION}/lakeserve-linux-aarch64.tar.gz" '$2 == a {print $1}' "$root/infra/aws/images/lakeserve/SHA256SUMS")"
+VERSION="${LAKESERVE_VERSION:?set LAKESERVE_VERSION, the release to install (such as v0.1.9)}"
+SHA="$(curl -fsSL "https://lakeserve.contrastdb.com/$VERSION/lakeserve-linux-aarch64.tar.gz.sha256" | cut -d ' ' -f 1)"
 ACCOUNT="$(aws sts get-caller-identity --query Account --output text)"
 
 nodes() {
@@ -147,10 +146,10 @@ launch() {
   if [ "${SPOT:-0}" = 1 ] && [[ "$name" == *worker* ]]; then
     market=(--instance-market-options 'MarketType=spot,SpotOptions={SpotInstanceType=one-time,InstanceInterruptionBehavior=terminate}')
   fi
-  aws ec2 run-instances --image-id "$AMI" --instance-type "$type" --subnet-id "$SUBNET" --security-group-ids $sgs sg-05662e283f24ff79d "${market[@]}" \
+  aws ec2 run-instances --image-id "$AMI" --instance-type "$type" --subnet-id "$SUBNET" --security-group-ids $sgs ${EXTRA_SGS:-} "${market[@]}" \
     --key-name tpcds-bench --iam-instance-profile "Name=$PROFILE_NAME" --user-data "$data" --metadata-options HttpTokens=required \
     --block-device-mappings 'DeviceName=/dev/sda1,Ebs={VolumeSize=30,VolumeType=gp3,DeleteOnTermination=true}' \
-    --tag-specifications "ResourceType=instance,Tags=[{Key=Name,Value=$name},{Key=cluster,Value=$TAG},{Key=purpose,Value=tpcds-bench-EMBB-113},{Key=owner,Value=EMBB-113}]" \
+    --tag-specifications "ResourceType=instance,Tags=[{Key=Name,Value=$name},{Key=cluster,Value=$TAG},{Key=purpose,Value=tpcds-bench}]" \
     --query 'Instances[0].InstanceId' --output text
 }
 

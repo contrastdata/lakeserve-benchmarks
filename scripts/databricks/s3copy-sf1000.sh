@@ -1,10 +1,12 @@
 #!/bin/bash
 # s3copy-sf1000.sh: server-side copy of SF1000 Parquet us-west-2 -> us-east-2, then key+size verification
 set -uo pipefail
-export AWS_PROFILE=embrasure AWS_MAX_ATTEMPTS=10
-S=s3://lakeserve-bench-289473115160-usw2/tpcds-bench/parquet/sf1000
-T=s3://lakeserve-bench-289473115160-use2/tpcds-bench/parquet/sf1000
-export AWS_CONFIG_FILE=/mnt/flowbuild/agents/capy-jacob/tpcds-rerun/.aws-config-copy
+: "${BENCH_BUCKET:?set BENCH_BUCKET, the benchmark bucket in us-west-2}"
+: "${BENCH_BUCKET_USE2:?set BENCH_BUCKET_USE2, the benchmark bucket in us-east-2}"
+export AWS_MAX_ATTEMPTS=10
+S=s3://$BENCH_BUCKET/tpcds-bench/parquet/sf1000
+T=s3://$BENCH_BUCKET_USE2/tpcds-bench/parquet/sf1000
+export AWS_CONFIG_FILE=${WORK:-$HOME/tpcds}/.aws-config-copy
 echo "[$(date -u +%FT%TZ)] copy start"
 aws s3 sync $S $T --source-region us-west-2 --region us-east-2 --only-show-errors; rc=$?
 echo "[$(date -u +%FT%TZ)] copy exit $rc"

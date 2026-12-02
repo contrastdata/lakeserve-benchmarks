@@ -1,5 +1,5 @@
 """load_native.py SF: DuckDB's own database file on local NVMe, loaded from the dsdgen Parquet in S3 that ClickHouse's
-MergeTree tables were loaded from (tpcds-bench/parquet/sfSF). Plain CREATE TABLE AS in file order: no sort, no keys."""
+MergeTree tables were loaded from (s3://$BENCH_BUCKET/tpcds-bench/parquet/sfSF). Plain CREATE TABLE AS in file order: no sort, no keys."""
 import os, sys, time
 import duckdb
 import tpcds_bench as tb
@@ -14,7 +14,7 @@ t_all = time.time()
 for t in tb.TABLES:
     t0 = time.time()
     con.execute(f"CREATE OR REPLACE TABLE {t} AS SELECT * FROM read_parquet("
-                f"'s3://lakeserve-bench-289473115160-usw2/tpcds-bench/parquet/sf{sf}/{t}/*.parquet')")
+                f"'s3://{os.environ['BENCH_BUCKET']}/tpcds-bench/parquet/sf{sf}/{t}/*.parquet')")
     n = con.execute(f"SELECT count(*) FROM {t}").fetchone()[0]
     print(f"{t}: {n} rows in {time.time() - t0:.0f} s", flush=True)
 con.execute("CHECKPOINT")

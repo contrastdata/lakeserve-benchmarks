@@ -1,8 +1,9 @@
 #!/bin/bash
-# gen.sh SF: TPC-DS dsdgen -> Parquet (DuckDB) -> s3://lakeserve-bench-289473115160-usw2/tpcds-bench/parquet/sfSF/
+# gen.sh SF: TPC-DS dsdgen -> Parquet (DuckDB) -> s3://$BENCH_BUCKET/tpcds-bench/parquet/sfSF/
 set -euo pipefail
+: "${BENCH_BUCKET:?set BENCH_BUCKET, the benchmark bucket in us-west-2}"
 SF=$1; N=$(nproc); R=/mnt/nvme/raw/sf$SF; P=/mnt/nvme/pq/sf$SF; K=/mnt/nvme/tpcds-kit/tools
-S3=s3://lakeserve-bench-289473115160-usw2/tpcds-bench/parquet/sf$SF
+S3=s3://$BENCH_BUCKET/tpcds-bench/parquet/sf$SF
 log() { echo "[$(date -u +%FT%TZ)] $*"; }
 if [ ! -x $K/dsdgen ]; then
   cd /mnt/nvme && [ -d tpcds-kit ] || git clone -q https://github.com/gregrahn/tpcds-kit.git

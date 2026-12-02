@@ -1,4 +1,4 @@
-"""Concurrency/BI throughput for EMBB-113: N users each run a dashboard mix back to back for a fixed time.
+"""Concurrency/BI throughput: N users each run a dashboard mix back to back for a fixed time.
 
   python conc.py ENGINE --sf 100 --users 1,16,32,64 --seconds 300 --warmup 60 --config NAME --out runs/conc-x.jsonl
 

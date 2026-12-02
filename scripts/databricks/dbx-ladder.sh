@@ -5,11 +5,11 @@
 #   fuzz:  one pass of each FUZZ_SEEDS dsqgen seed, caches warm, no statement repeated
 set -euo pipefail
 SF=$1 SIZE=$2 WH=$3 STEPS=${4:-cold,warm,fuzz}
-D=/mnt/flowbuild/agents/capy-jacob/tpcds-rerun; cd $D; mkdir -p runs-dbx
-export DATABRICKS_SERVER_HOSTNAME=dbc-22758334-11f0.cloud.databricks.com DATABRICKS_HTTP_PATH=/sql/1.0/warehouses/$WH
-export DATABRICKS_CLIENT_ID=045dda11-d984-41bb-8f52-37f833781ede DATABRICKS_CLIENT_SECRET=$(cat $D/.dbxp-secret)
+D=${WORK:-$HOME/tpcds}; cd $D; mkdir -p runs-dbx
+export DATABRICKS_SERVER_HOSTNAME=${DATABRICKS_SERVER_HOSTNAME:?set DATABRICKS_SERVER_HOSTNAME} DATABRICKS_HTTP_PATH=/sql/1.0/warehouses/$WH
+export DATABRICKS_CLIENT_ID=${DATABRICKS_CLIENT_ID:?set DATABRICKS_CLIENT_ID} DATABRICKS_CLIENT_SECRET=$(cat $D/.dbxp-secret)
 unset DATABRICKS_TOKEN DATABRICKS_ACCESS_TOKEN DATABRICKS_AUTH_TYPE
-PY=/mnt/flowbuild/agents/capy-jacob/dbxvenv/bin/python
+PY=${PY:-python3}
 OUT=runs-dbx/databricks-sf$SF-$SIZE.jsonl
 log(){ echo "[$(date -u +%FT%TZ)] $*"; }
 state(){ ./dbxp.sh GET /api/2.0/sql/warehouses/$WH | python3 -c 'import sys,json;print(json.load(sys.stdin).get("state"))'; }
