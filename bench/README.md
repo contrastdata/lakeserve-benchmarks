@@ -18,7 +18,7 @@ credentials they run with, and its bucket `lakeserve-bench-ACCOUNT-usw2`
 
 ## Workloads from other projects
 
-- **TPC-H and TPC-DS.** The queries in [c2/queries](c2/queries) are Apache DataFusion's TPC-H
+- **TPC-H and TPC-DS.** The queries in [tpch/queries](tpch/queries) are Apache DataFusion's TPC-H
   benchmark queries, and the TPC-DS queries are read from the DataFusion fork checked out beside
   this repository. The tables are generated with tpchgen-cli and DuckDB's `dbgen` and `dsdgen`.
   These workloads are derived from the TPC-H and TPC-DS benchmarks. Their results are not audited

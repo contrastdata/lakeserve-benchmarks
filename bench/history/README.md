@@ -17,7 +17,7 @@ queries with them (see `crates/lakeserve-common-datafusion/src/history`). These 
 - `drift.py` learns on one snapshot of TPC-H, appends a share of rows to the fact tables as new
   snapshots, and times the queries with the history that holds the old snapshots only.
 
-Suites: `tpch` (the 22 queries of `bench/c2`), `tpcds` (DataFusion's TPC-DS queries) and `job`
+Suites: `tpch` (the 22 queries of `bench/tpch`), `tpcds` (DataFusion's TPC-DS queries) and `job`
 (the Join Order Benchmark over IMDB; `JOB_QUERIES` names the directory of its `.sql` files, such as a
 checkout of `gregrahn/join-order-benchmark`). Environment: `LAKESERVE` (the binary), `PORT`.
 

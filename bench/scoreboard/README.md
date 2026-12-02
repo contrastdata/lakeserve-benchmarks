@@ -17,7 +17,7 @@ plan of `config.json` in two topologies, as `bench/modes` has them: `local`, one
 | Suite | Queries | Tables |
 |---|---|---|
 | `small` | the 12 short queries of `bench/modes/small.json` | TPC-H SF1 and SF10 |
-| `tpch` | TPC-H's 22 (`bench/c2`) | SF10 |
+| `tpch` | TPC-H's 22 (`bench/tpch`) | SF10 |
 | `tpcds` | DataFusion's TPC-DS queries | SF10 |
 | `clickbench` | ClickBench's 43 | `hits`, 100M rows |
 

@@ -64,7 +64,7 @@ commands, point lookups, small joins and previews. Run it with many passes (`--p
 mapping, a few thousand keys), as the side a left join keeps, and as a `UNION ALL` branch. It
 measures what a stage that carries rows held in memory changes.
 
-Suites: `tpch:DATABASE` (the queries of `bench/c2`), `tpcds:DATABASE` (DataFusion's TPC-DS queries;
+Suites: `tpch:DATABASE` (the queries of `bench/tpch`), `tpcds:DATABASE` (DataFusion's TPC-DS queries;
 `TPCDS_QUERIES` names their directory), `json:FILE` (a list of `[name, sql]`). Environment:
 `MODES_WAREHOUSE` (the local Iceberg warehouse that holds the databases), `MODES_LOCK` (a file every
 benchmark on the host locks, so that only one runs at a time).

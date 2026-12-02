@@ -27,8 +27,8 @@ ESTIMATE = re.compile(r"statistics=\[Rows=(Exact|Inexact|Absent)(?:\((\d+)\))?")
 def queries(suite, db, rest):
     if suite == "tpch":
         sys.argv = ["run.py", "lakeserve", db, os.devnull]
-        namespace = {"__file__": str(HERE.parent / "c2" / "run.py")}
-        source = (HERE.parent / "c2" / "run.py").read_text()
+        namespace = {"__file__": str(HERE.parent / "tpch" / "run.py")}
+        source = (HERE.parent / "tpch" / "run.py").read_text()
         exec(source.split("class Lakeserve")[0], namespace)
         yield from ((f"q{n}", sql) for n, sql in namespace["queries"](db + ".{}"))
     else:
