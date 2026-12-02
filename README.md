@@ -459,6 +459,6 @@ python harness/normalize.py statements runs/x.jsonl results/statements/DATE-NAME
 | Lakeserve | `LAKESERVE_URL`, `LAKESERVE_PASSWORD` |
 | ClickHouse | `CLICKHOUSE_URL` |
 | Databricks | `DATABRICKS_SERVER_HOSTNAME`, `DATABRICKS_HTTP_PATH`, and `DATABRICKS_CLIENT_ID` + `DATABRICKS_CLIENT_SECRET` or `DATABRICKS_TOKEN` |
-| DuckDB | `DUCKDB_STORAGE` (`parquet`, `native` or `iceberg`), `DUCKDB_THREADS`, `DUCKDB_MEMORY_LIMIT`, `DUCKDB_ICEBERG_STALENESS`, `DUCKDB_SPILL=1` (spill the Iceberg file cache to disk) |
+| DuckDB | `DUCKDB_STORAGE` (`parquet`, `native` or `iceberg`; `iceberg` also needs `AWS_ACCOUNT_ID`, the Glue catalog's account), `DUCKDB_THREADS`, `DUCKDB_MEMORY_LIMIT`, `DUCKDB_ICEBERG_STALENESS`, `DUCKDB_SPILL=1` (spill the Iceberg file cache to disk) |
 
 The data was kept in two private S3 buckets: Parquet and Iceberg in us-west-2, and Parquet and Delta in us-east-2, so to rerun from scratch, generate your own copy as described under [Known limitations](#known-limitations). No secrets are committed.

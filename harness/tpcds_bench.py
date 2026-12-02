@@ -1,4 +1,4 @@
-"""TPC-DS runner for the EMBB-113 scale ladder: one engine, a list of parameter seeds, N passes.
+"""TPC-DS runner for the scale ladder: one engine, a list of parameter seeds, N passes.
 
   python tpcds_bench.py ENGINE --sf 100 --seeds qual,11 --passes 1 --phase cold --out runs/x.jsonl [--queries q01,q05]
 
@@ -79,7 +79,7 @@ class DuckDB:
                     self.con.execute(f"INSTALL {ext}; LOAD {ext}")
                 self.con.execute("CREATE SECRET glue_s3 (TYPE s3, PROVIDER credential_chain, REGION 'us-west-2')")
                 stale = os.environ.get("DUCKDB_ICEBERG_STALENESS")
-                self.con.execute(f"ATTACH '{os.environ.get('AWS_ACCOUNT_ID', '289473115160')}' AS glue "
+                self.con.execute(f"ATTACH '{os.environ['AWS_ACCOUNT_ID']}' AS glue "
                                  f"(TYPE iceberg, ENDPOINT_TYPE glue{f', MAX_TABLE_STALENESS {stale!r}' if stale else ''})")
                 self.storage += f" max_table_staleness={stale or 'default'}"
                 db = os.environ.get("DUCKDB_GLUE_DB", f"lakeserve_tpcds_bench_sf{a.sf}")

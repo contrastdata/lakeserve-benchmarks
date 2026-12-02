@@ -4,13 +4,12 @@
 #        start.sh BUILD cluster PORT CACHE_PREFIX   (coordinator + 2 workers; mesh on PORT+10, workers PORT+11/12)
 # Writes the started process ids to pids/BUILD-MODE and logs to logs/.
 set -u
-source "$HOME/.config/research-box/storage.sh" 2>/dev/null
-W=/mnt/flowbuild/agents/capy-jacob/tpcds-rerun
+W=${WORK:-$HOME/tpcds}
 BUILD=$1; MODE=$2; PORT=$3; CACHE=$4
 BIN=$W/bin/lakeserve-$BUILD
 mkdir -p $W/pids $W/logs
 source $W/glue-catalog.env
-eval "$(aws configure export-credentials --profile embrasure --format env)"
+eval "$(aws configure export-credentials --format env)"
 export LAKESERVE_SESSION__LAKESERVE__REUSE__ENABLED=false
 if [ "$MODE" = single ]; then
   export LAKESERVE_MEMORY__FRACTION=0.2 LAKESERVE_BLOCK_CACHE__DISK__PATH=$CACHE LAKESERVE_BLOCK_CACHE__DISK__SIZE=12884901888

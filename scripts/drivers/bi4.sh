@@ -1,8 +1,9 @@
 #!/bin/bash
 # bi4.sh: shrink to 4 workers, Lakeserve BI on fix1, then redo the fix1 4-worker ladder rungs cut short by Spot evictions.
 set -uo pipefail
-export AWS_PROFILE=embrasure CLUSTER_REGION=us-west-2 BINARY_S3=s3://lakeserve-bench-289473115160-usw2/tmp/tpcdsbench-bin
-cd /mnt/flowbuild/agents/capy-jacob/tpcds-rerun
+: "${BENCH_BUCKET:?set BENCH_BUCKET, the benchmark bucket in us-west-2}"
+export CLUSTER_REGION=us-west-2 BINARY_S3=s3://$BENCH_BUCKET/tmp/tpcdsbench-bin
+cd "${WORK:-$HOME/tpcds}"
 K="-i $HOME/.ssh/tpcds-bench.pem -o StrictHostKeyChecking=accept-new -o ConnectTimeout=10"
 C="ssh $K ubuntu@$(cat client.ip)"
 log() { echo "[$(date -u +%FT%TZ)] $*"; }

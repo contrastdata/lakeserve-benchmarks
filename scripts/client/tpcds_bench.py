@@ -1,4 +1,4 @@
-"""TPC-DS runner for the EMBB-113 scale ladder: one engine, a list of parameter seeds, N passes.
+"""TPC-DS runner for the scale ladder: one engine, a list of parameter seeds, N passes.
 
   python tpcds_bench.py ENGINE --sf 100 --seeds qual,11 --passes 1 --phase cold --out runs/x.jsonl [--queries q01,q05]
 

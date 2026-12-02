@@ -38,7 +38,7 @@ All entries share this setup. Each entry lists only what differs.
 | DuckDB native | `CREATE OR REPLACE TABLE t AS SELECT * FROM read_parquet(...)`, no sort, no keys, then `CHECKPOINT`. | [scripts/duckdb/load_native.py](scripts/duckdb/load_native.py) `SF` |
 | Databricks Delta | Parquet copied to us-east-2, then plain CTAS, `ANALYZE ... FOR ALL COLUMNS`, predictive optimization disabled, row counts checked. | [scripts/databricks/s3copy-sf1000.sh](scripts/databricks/s3copy-sf1000.sh), [scripts/databricks/dbx-load.sh](scripts/databricks/dbx-load.sh) `SF WAREHOUSE_ID` |
 
-**Where it lives:** private S3 buckets in us-west-2 (Parquet, Iceberg) and us-east-2 (Parquet copy, Delta). To rerun, regenerate with gen.sh and ice.sh into your own bucket and Glue databases. Every script above hard-codes the original bucket and must be edited.
+**Where it lives:** private S3 buckets in us-west-2 (Parquet, Iceberg) and us-east-2 (Parquet copy, Delta). To rerun, regenerate with gen.sh and ice.sh into your own bucket and Glue databases. The scripts take the bucket from `BENCH_BUCKET` (us-west-2) and `BENCH_BUCKET_USE2` (us-east-2), and stop if it is not set.
 
 **Gaps:**
 - The tpcds-kit commit and the converting DuckDB version are not pinned.
@@ -294,7 +294,7 @@ In [scripts/databricks/dbx-ladder.sh](scripts/databricks/dbx-ladder.sh), cold me
 - The rerun's `run-size.sh`, `ana.py` and `stopwatch.sh` are in a private tarball, not in this repo.
 - The SF1000 environment variables above follow the record's protocol (2 warm passes, seeds 11 and 23). The exact rerun command line is not recorded.
 - The warehouses were created and configured by hand; no script does it.
-- `dbx-ladder.sh` hard-codes an internal path, the workspace host and a service-principal client ID.
+- The Databricks scripts read the workspace from `DATABRICKS_SERVER_HOSTNAME` and the service principal from `DATABRICKS_CLIENT_ID`, with its secret in `$WORK/.dbxp-secret`.
 - DBU use is estimated from running time, because the service principal could not read `system.billing.usage`.
 
 ---
@@ -436,15 +436,8 @@ DuckDB (from the design record): `conc.py duckdb --sf 100 --users 1,16,32,64 --s
 6. **Harness drift:** `harness/tpcds_bench.py` no longer matches the sha256 cited by the 2026-11-29 ClickHouse record. `harness/` and `scripts/client/` hold different versions of `tpcds_bench.py` and `conc.py`. Record which harness revision each run used, or commit it per run.
 7. **Private data:** every S3 bucket, Glue database and Delta table is private. The TPC-DS-derived data can be regenerated with gen.sh and ice.sh, once the pins above are fixed.
 8. **Raw data outside the release:** every run's results are in [results/](results/README.md) and its raw records in the raw-data release ([raw/README.md](raw/README.md)), but most runs' kept answers, query plans and counters were kept privately and are not published.
-9. **Internal references in the scripts:** the reports and READMEs no longer carry internal context, but the run scripts do:
-   - thread IDs in `harness/conc.py`, `harness/tpcds_bench.py`, `scripts/client/{conc,tpcds_bench}.py` and `scripts/infra/cluster.sh`;
-   - internal paths (`/mnt/flowbuild/...`, `~/.capy/...`, an internal worktree in `cluster.sh`'s `root=`) and the `embrasure` AWS profile in `scripts/databricks/`, `scripts/drivers/`, `scripts/infra/` and `scripts/tpcds-sf10/`;
-   - `cluster.sh` also mentions `bench.py`, from a kit that is not in this repository.
-10. **Account identifiers in the scripts:**
-    - the AWS account ID inside bucket names, in 18 files under `harness/` and `scripts/` (including the default `AWS_ACCOUNT_ID` in `harness/tpcds_bench.py`);
-    - the Databricks workspace hostname in `scripts/databricks/`;
-    - subnet and security-group IDs in `cluster.sh`.
-11. **Records that do not back a published number:**
+9. **Run scripts' environment:** the scripts in `scripts/` were run from one host and keep its layout as defaults, now set from the environment: `WORK` (the working directory, `~/tpcds`), `CACHE`, `PY`, `LAKESERVE` and `DATAFUSION` (checkouts), `BENCH_BUCKET` and `BENCH_BUCKET_USE2`, and for `cluster.sh` `SUBNET`, `CLUSTER_SG`, `EXTRA_SGS` and `LAKESERVE_VERSION`. The two EC2 user-data scripts (`scripts/infra/main13-userdata.sh`, `devbox-ud.sh`) take the account ID in place of `ACCOUNT` in their bucket names. None of this is documented per script yet.
+10. **Records that do not back a published number:**
     - investigations and A/B tests: `2026-11-25-tpcds-sf10-*`, `2026-11-26-tpcds-report-lakeserve-gap-profile`, `2026-11-26-tpcds-sf100-fix1-coordinator-builds-ab`, `2026-11-28-tpcds-q78-deep-profile`, `2026-11-29-tpcds-q78-drain-fix-ab`, `2026-11-29-tpcds-union-to-workers-{ab,design}`;
     - superseded runs: the other `2026-11-26-*` ladder and concurrency records;
     - the smoke run `2026-11-29-tpcds-duckdb-design-and-smoke`.

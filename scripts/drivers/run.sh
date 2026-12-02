@@ -1,14 +1,13 @@
 #!/usr/bin/env bash
 set -u
-source "$HOME/.config/research-box/storage.sh" 2>/dev/null
-W=/mnt/flowbuild/agents/capy-jacob/tpcds-rerun; C=/mnt/flowbuild/agents/capy-jacob/cache
-PY=/mnt/flowbuild/agents/capy-jacob/lakeserve/venv/bin/python
-export W BENCH=/mnt/flowbuild/agents/capy-jacob/lsfix2/lakeserve/bench PASSES=${PASSES:-3}
-Q=/mnt/flowbuild/agents/capy-jacob/lsfix2/datafusion/datafusion/core/tests/tpc-ds
+W=${WORK:-$HOME/tpcds}; C=${CACHE:-$HOME/tpcds-cache}
+PY=${PY:-python3}
+export W BENCH=${LAKESERVE:-$HOME/lakeserve}/bench PASSES=${PASSES:-3}
+Q=${DATAFUSION:-$HOME/datafusion}/datafusion/core/tests/tpc-ds
 cd $W
 port() { for _ in $(seq 1 240); do (echo > /dev/tcp/127.0.0.1/$1) 2>/dev/null && return 0; sleep 0.5; done; echo "PORT $1 NEVER OPENED"; return 1; }
 stop() { for f in "$@"; do kill $(tr , ' ' < pids/$f) 2>/dev/null; done; sleep 5; }
-aws sts get-caller-identity --profile embrasure > /dev/null; echo STS $?
+aws sts get-caller-identity > /dev/null; echo STS $?
 echo "##### single $(date -u) load: $(cut -d' ' -f1-3 /proc/loadavg)"
 ./start.sh main7 single 15301 $C/subresult-ab-A; ./start.sh fix17 single 15302 $C/subresult-ab-B; ./start.sh main8 single 15303 $C/subresult-E-ab-A
 port 15301 && port 15302 && port 15303; sleep 5

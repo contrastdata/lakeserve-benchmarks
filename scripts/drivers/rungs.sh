@@ -1,8 +1,9 @@
 #!/bin/bash
 # rungs.sh: SF1000 Lakeserve ladder at 16 (rerun after the 04:08 spot eviction), 8 and 4 workers, with a worker-count guard.
 set -uo pipefail
-export AWS_PROFILE=embrasure CLUSTER_REGION=us-west-2 BINARY_S3=s3://lakeserve-bench-289473115160-usw2/tmp/tpcdsbench-bin WORKER_TYPE=m8gd.4xlarge SPOT=1
-cd /mnt/flowbuild/agents/capy-jacob/tpcds-rerun
+: "${BENCH_BUCKET:?set BENCH_BUCKET, the benchmark bucket in us-west-2}"
+export CLUSTER_REGION=us-west-2 BINARY_S3=s3://$BENCH_BUCKET/tmp/tpcdsbench-bin WORKER_TYPE=m8gd.4xlarge SPOT=1
+cd "${WORK:-$HOME/tpcds}"
 K="-i $HOME/.ssh/tpcds-bench.pem -o StrictHostKeyChecking=accept-new -o ConnectTimeout=10"
 C="ssh $K ubuntu@$(cat client.ip)"
 log() { echo "[$(date -u +%FT%TZ)] $*"; }
