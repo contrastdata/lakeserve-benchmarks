@@ -65,7 +65,7 @@ def scale_factor(database):
 def tpch(fmt, database, numbers=range(1, 23)):
     """The TPC-H queries `numbers` for `database` as (number, sql), tables named by `fmt`."""
     for n in numbers:
-        sql = (BENCH / "c2" / "queries" / f"q{n}.sql").read_text().strip().rstrip(";")
+        sql = (BENCH / "tpch" / "queries" / f"q{n}.sql").read_text().strip().rstrip(";")
         if n == 11:
             # FRACTION is 0.0001 / SF by the TPC-H specification.
             sql = sql.replace("0.0001", f"{0.0001 / scale_factor(database):.10f}")

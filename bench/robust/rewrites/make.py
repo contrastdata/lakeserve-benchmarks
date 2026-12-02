@@ -5,14 +5,14 @@ replaced by a derived table of its rows whose keys are in the reducing tables' k
 join order. Each IN subquery reads one table, so the sweep permutes the same FROM lists as in the
 original queries.
 
-Usage: python make.py   (writes qN.sql beside this file from bench/c2/queries)
+Usage: python make.py   (writes qN.sql beside this file from bench/tpch/queries)
 """
 
 import pathlib
 import re
 
 HERE = pathlib.Path(__file__).resolve().parent
-SOURCE = HERE.parents[1] / "c2" / "queries"
+SOURCE = HERE.parents[1] / "tpch" / "queries"
 
 
 def nations_of(region):
