@@ -1,4 +1,4 @@
-# Concurrency/BI throughput and memory: Lakeserve 4w/16w vs ClickHouse, TPC-DS SF100 and SF1000 (EMBB-113)
+# Concurrency/BI throughput and memory: Lakeserve 4w/16w vs ClickHouse, TPC-DS SF100 and SF1000
 
 **Question:** when 1–64 users run a dashboard mix at the same time, what throughput and latency does each engine sustain? How does memory behave as concurrency rises? Do the answers stay correct?
 
@@ -76,7 +76,7 @@ ClickHouse MemoryTracking peaks:
 ## Raw data
 - **Per level:** `results/concurrency/2026-11-26-bi-conc-{lakeserve,clickhouse}-sf{100,1000}.csv` ([results](../results/concurrency/)).
 - **Every query and memory sample:** `2026-11-26-bi-conc-{lakeserve,clickhouse}-sf{100,1000}.jsonl.gz` in the raw-data release ([raw/MANIFEST.csv](../raw/MANIFEST.csv)).
-- **Scripts:** `conc.py` and `conc_an.py` in `/mnt/flowbuild/agents/capy-jacob/tpcds-rerun/` on the Research host.
+- **Scripts:** [`conc.py`](../harness/conc.py) and [`conc_an.py`](../harness/conc_an.py).
 
 ## Caveats
 - **Measurement window:** 300 s per level, each measured once.

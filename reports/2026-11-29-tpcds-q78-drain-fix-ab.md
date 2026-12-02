@@ -1,4 +1,4 @@
-# TPC-DS q78 drain fix: A/B on a 4-worker cluster (EMBB-113 phase 1), 2026-11-29
+# TPC-DS q78 drain fix: A/B on a 4-worker cluster (phase 1), 2026-11-29
 
 **Question.** Does porting apache/datafusion#25312 (ordered partial aggregation materializes completed groups once and emits slices) onto the DataFusion fork fix q78 at SF1000 without slowing or changing anything else in the 16-statement aggregate-heavy set?
 
@@ -7,15 +7,15 @@
 | name | Lakeserve | DataFusion fork | arrow-rs fork | sha256 |
 |---|---|---|---|---|
 | base `rel-e93bfb87` | main e93bfb87 | `lakeserve` 7473479b | 7d1954ae | b0f761a4e4128da238f44c9191e201966062bbce4ce9e88f0d461a0ebb8d1fb2 |
-| fix `fix-e93bfb87` | main e93bfb87 | 7473479b + 919bb6ae (contrastdata/datafusion branch `capy/ordered-partial-emit-once`) | 7d1954ae | a66a5dd3913d175bc95298618a8c0534baf4c0fbb8cc5652a072f1164743b35b |
+| fix `fix-e93bfb87` | main e93bfb87 | 7473479b + 919bb6ae (the ordered-partial emit-once change on contrastdata/datafusion) | 7d1954ae | a66a5dd3913d175bc95298618a8c0534baf4c0fbb8cc5652a072f1164743b35b |
 
-Binaries: s3://lakeserve-bench-289473115160-usw2/tmp/embb113-q78/bin/{rel,fix}-e93bfb87/. Note: the other stream's s3://…/tmp/embb113-snowflake/main-e93bfb87 build of the same commit has a different sha256 (6ee45d53…), so it was not used as the base.
+The binaries were kept privately and are not published. Note: another build of the same commit, made for a separate benchmark, has a different sha256 (6ee45d53…), so it was not used as the base.
 
 ## Setup
 
-- Cluster embb113-q78, us-west-2, spot: coordinator m8gd.xlarge + 4 x m8gd.4xlarge workers (list $0.23064/h + 4 x $0.92256/h = $3.92/h). Instances i-0c97d8d32ba0ec358 (coordinator), i-075190552353d6a33, i-03e873cc297de3cdd, i-0603b7a695339bf80, i-0fba228c9b4c94073.
+- Cluster: us-west-2, spot: coordinator m8gd.xlarge + 4 x m8gd.4xlarge workers (list $0.23064/h + 4 x $0.92256/h = $3.92/h).
 - Data: Glue databases lakeserve_tpcds_bench_sf1000 and lakeserve_tpcds_bench_sf100 (Parquet on S3).
-- Client: dev box i-00cb7ff9a2b3d9ad4 (m8gd.8xlarge), PySpark Connect, harness abq.py. The fork's and Lakeserve's test suites ran on the same dev box during the first two passes (client load only; the cluster did not share it).
+- Client: a shared m8gd.8xlarge development host, PySpark Connect, harness abq.py. The fork's and Lakeserve's test suites ran on the same host during the first two passes (client load only; the cluster did not share it).
 - Settings: `lakeserve.reuse.rows=false` (no result reuse), `enable_migration_aggregate=true` (default), query timeout 600 s.
 - Protocol: 3 alternating passes (base, fix, fix, base, base, fix). Each pass first swaps the binary on all 5 nodes (`cluster.sh use` waits until every node reports the expected sha256), then runs the 16 statements at SF1000 twice (rep 0 is a warm-up, rep 1 is measured), the 16 plus q78 at SF100 twice (same), then q78 at SF1000 once. Before and after every pass, all 5 nodes reported the expected sha256 and 4 workers were running (log: ph1ab.log).
 - Statistic: median of the 3 measured runs (one per pass). CPU is the sum over the 4 workers of /proc/stat busy CPU-seconds during the query, median.
@@ -71,7 +71,7 @@ No statement is slower by more than 10% and more than 0.25 s at either scale fac
 ## Correctness
 
 - Every statement returned the same answer (same digest) in every run of both builds, at both scale factors.
-- SF1000: the digests are identical to this stream's earlier runs on 2026-11-28 (prof and E2 builds), which were checked against the oracles: matching duckdb_nl except q74 and q76 (match the NULLS FIRST oracle duckdb_sp), q49 (the known decimal-division difference), and q75 (an empty answer, digest da39a3ee…, as before). q78 matches the oracle.
+- SF1000: the digests are identical to the earlier runs on 2026-11-28 (prof and E2 builds, [q78 deep profile](2026-11-28-tpcds-q78-deep-profile.md)), which were checked against the oracles: matching duckdb_nl except q74 and q76 (match the NULLS FIRST oracle duckdb_sp), q49 (the known decimal-division difference), and q75 (an empty answer, digest da39a3ee…, as before). q78 matches the oracle.
 - SF100 (compare.py): 15 of 16 identical to duckdb_sp; q49 differs by the known decimal rounding. q78 matches. The base is identical.
 - No errors or timeouts.
 

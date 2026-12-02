@@ -1,6 +1,6 @@
-# TPC-DS SF100 + SF1000 ladder and many users on the candidate Lakeserve (main + #367 + #368, DataFusion fork #126), 4/8/16 workers (EMBB-113)
+# TPC-DS SF100 + SF1000 ladder and many users on the candidate Lakeserve (main + #367 + #368, DataFusion fork #126), 4/8/16 workers
 
-Thread EMBB-113, stream "lakeserve", 2026-11-29 07:48–12:31 UTC.
+Runs: 2026-11-29 07:48–12:31 UTC.
 
 ## Question
 
@@ -10,21 +10,20 @@ How does the candidate build (everything currently proposed: coordinator builds 
 
 | Name | Lakeserve (contrastdata/lakeserve) | DataFusion fork | arrow-rs fork | Profile | Binary sha256 |
 |---|---|---|---|---|---|
-| **candidate** | d096787403a1 (lakeserve#368 head, branch capy/union-to-workers; stacked on #367 head 2bb9d68d, contains origin/main e93bfb87) | 919bb6aee946 (contrastdata/datafusion#126 head = branch lakeserve 7473479b + one commit, the port of apache/datafusion#25312) | 7d1954ae4e06 (branch lakeserve, as main pins it) | fast-release, aarch64, Rust 1.99.0 | 09d8decfb2a9acd3de57dceace84789f7374ee6ed3afd309c741530ac6207494 |
+| **candidate** | d096787403a1 (lakeserve#368 head, the union-to-workers change; stacked on #367 head 2bb9d68d, contains origin/main e93bfb87) | 919bb6aee946 (contrastdata/datafusion#126 head = branch lakeserve 7473479b + one commit, the port of apache/datafusion#25312) | 7d1954ae4e06 (branch lakeserve, as main pins it) | fast-release, aarch64, Rust 1.99.0 | 09d8decfb2a9acd3de57dceace84789f7374ee6ed3afd309c741530ac6207494 |
 | fix1 (published) | e93bfb87 + 2bb9d68d (#367) | 7473479b | 7d1954ae | fast-release | a94baa283d5a4f7b1af830d811c17e13e4a24382b0ae75d8e654d42c98c57bae |
 | main (cold-fairness record) | e93bfb87 | 7473479b | 7d1954ae | fast-release | 6ee45d532163cb7101f55be2149aebf292de6c42087a3ef4c3b0fcbb50b97932 |
 
 - origin/main was e93bfb87 at the start (07:48 UTC) and still at the end (12:30 UTC).
-- Built with `cargo build --locked --profile fast-release -p lakeserve` on the dev box i-00cb7ff9a2b3d9ad4 (m8gd.8xlarge), from `git archive` of the three exact commits placed side by side (lakeserve/, datafusion/, arrow-rs/), as Cargo.toml's path dependencies expect.
-- Published at `s3://lakeserve-bench-289473115160-usw2/tmp/embb113-candidate/d0967874/lakeserve` (+ `.sha256`).
+- Built with `cargo build --locked --profile fast-release -p lakeserve` on an m8gd.8xlarge build host, from `git archive` of the three exact commits placed side by side (lakeserve/, datafusion/, arrow-rs/), as Cargo.toml's path dependencies expect.
 - Sanity before benchmarking: `cargo test --locked -j 3 -p lakeserve-distributed` passed (412 tests, 0 failed). On the cluster, EXPLAIN of q75 and q05 at SF100 and SF1000 shows `PartitionedUnionExec` under `Placement: fan_out(4), full`, so the union is exchanged on the workers. q78 keeps its ordered partial aggregation (`ordering_mode=PartiallySorted`); the drain fix itself is not visible in a plan, so it was confirmed by timing (q78 SF100 warm 1.14 s against 2.45 s on fix1, q39a 0.29 s against 0.93 s) and by the oracle answers.
 - Every node reported the expected sha256 (checked with sha256sum on each node, not only the sync status) before every rung, BI run and repeat round.
 
 ## Hardware, data, settings
 
-- **Cluster** `embb113-lakeserve`, us-west-2: coordinator m8gd.xlarge (on-demand) + m8gd.4xlarge workers (Spot), block cache on NVMe at 60% of the volume. Priced as published: 4w $3.92/h, 8w $7.61/h, 16w $15.00/h (on-demand list incl. coordinator).
+- **Cluster**, us-west-2: coordinator m8gd.xlarge (on-demand) + m8gd.4xlarge workers (Spot), block cache on NVMe at 60% of the volume. Priced as published: 4w $3.92/h, 8w $7.61/h, 16w $15.00/h (on-demand list incl. coordinator).
 - **Client:** m8gd.xlarge in the same subnet, Spark Connect, one statement at a time (ladder) or N sessions (BI).
-- **Data:** Glue `lakeserve_tpcds_bench_sf100` / `_sf1000`, Iceberg v2 at s3://lakeserve-bench-289473115160-usw2/tpcds-bench/iceberg/.
+- **Data:** Glue `lakeserve_tpcds_bench_sf100` / `_sf1000`, Iceberg v2 in S3, us-west-2.
 - **Statements:** published `queries/lakeserve` sets: qual (103 statements) and dsqgen seeds 11/23/37/59 (SF100) or 11/23 (SF1000). "94" = the statements ClickHouse also answers (the published geomean set). Timeout 900 s (SF100), 1800 s (SF1000).
 - **Caches:** `lakeserve.reuse.rows=false` on every session (no whole-result reuse); block cache and join-build reuse as shipped. The reuse-off control pass sets `lakeserve.reuse.enabled=false` (no cross-query reuse of any kind).
 - **Sequence:** 4 workers (SF1000 rung, SF100 rung, BI SF100, BI SF1000, repeats) → grow to 8 (SF1000, SF100) → grow to 16 (SF1000, SF100, BI SF100, BI SF1000, repeats) → shrink to 8 (repeats). Same order as the published fix1 ladder (4 → 8 → 16, SF1000 before SF100 at each size).
@@ -171,8 +170,8 @@ The BI mix contains no union or ordered-aggregate statements, so the candidate s
 - The 8-worker flags were repeated on 8 workers after the cluster shrank back from 16. The 8 remaining workers are the same hosts as in the 8-worker ladder.
 - BI ran right after the SF100 rung at 4 workers and right after the SF100 rung at 16 workers, with the processes warm; the published 4-worker BI ran after a restart.
 - Spot: no evictions (worker count unchanged before and after every rung, BI run and repeat round).
-- Mistake: the first grow to 8 workers launched two m8gd.8xlarge on-demand instances (i-015b936391ff01076, i-04af57976067933d1) because the driver did not pass the worker type. The guard stopped the run before any measurement; they were terminated after 13 minutes and the grow was redone with m8gd.4xlarge Spot.
-- The on-demand vCPU quota (300) was nearly full with other streams' instances; all workers in the record are m8gd.4xlarge Spot.
+- Mistake: the first grow to 8 workers launched two m8gd.8xlarge on-demand instances because the driver did not pass the worker type. The guard stopped the run before any measurement; they were terminated after 13 minutes and the grow was redone with m8gd.4xlarge Spot.
+- The on-demand vCPU quota (300) was nearly full with other instances in the account; all workers in the record are m8gd.4xlarge Spot.
 
 ## Spend (list price, on-demand rates)
 
@@ -182,12 +181,12 @@ The BI mix contains no union or ordered-aggregate statements, so the candidate s
 | Coordinator m8gd.xlarge ($0.23064/h) | 4.6 | $1.1 |
 | Client m8gd.xlarge | 4.7 | $1.1 |
 | Mistaken 2 × m8gd.8xlarge ($1.84512/h) | 0.44 | $0.8 |
-| Dev box m8gd.8xlarge ($1.84512/h), started by this stream 07:48, stopped 12:31; shared with the snowflake stream's build at 08:00–08:10 and otherwise idle | 4.7 | $8.7 |
+| Build host m8gd.8xlarge ($1.84512/h), started 07:48, stopped 12:31; shared with another build at 08:00–08:10 and otherwise idle | 4.7 | $8.7 |
 | S3 requests (about 1M GETs) | | $0.4 |
-| **Total** | | **about $48** of the $75 stream budget |
+| **Total** | | **about $48** |
 
 ## Files
 
 - Per statement and per run: [results/statements/2026-11-29-tpcds-candidate-ladder.csv](../results/statements/2026-11-29-tpcds-candidate-ladder.csv) (raw records: `2026-11-29-tpcds-candidate-ladder.jsonl.gz` in the raw-data release, [raw/MANIFEST.csv](../raw/MANIFEST.csv)) (every ladder, repeat and sanity record, field `run` names scale, workers and protocol) and [results/reports/2026-11-29-tpcds-candidate-ladder-perq.csv](../results/reports/2026-11-29-tpcds-candidate-ladder-perq.csv) (candidate warm/cold per statement beside published fix1 and the 2026-11-28 fix1/main).
 - BI: [results/concurrency/2026-11-29-tpcds-candidate-bi-conc.csv](../results/concurrency/2026-11-29-tpcds-candidate-bi-conc.csv) (raw records: `2026-11-29-tpcds-candidate-bi-conc.jsonl.gz` in the raw-data release, [raw/MANIFEST.csv](../raw/MANIFEST.csv)) (every query and 2 s memory sample).
-- Full answers, plans, S3/block-cache counters and client logs: `s3://lakeserve-bench-289473115160-usw2/tmp/embb113-lakeserve/lakeserve-results.tgz`; scripts (rung.sh, drive*.sh, analyze.py, oracle_check.py, repan.py, conc.py, tpcds_bench.py): `…/tmp/embb113-lakeserve/scripts.tgz`.
+- Full answers, plans, S3/block-cache counters, client logs and the run's scripts (rung.sh, drive*.sh, analyze.py, oracle_check.py, repan.py, conc.py, tpcds_bench.py) were kept privately and are not published.

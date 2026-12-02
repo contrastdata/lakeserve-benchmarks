@@ -1,6 +1,6 @@
-# Union branches on the workers: design note (EMBB-113, stream "union")
+# Union branches on the workers: design note
 
-Status: implemented on `capy/union-to-workers` at 5f8d6660 (one commit on lakeserve#367's head 2bb9d68d); measured in [the A/B record](2026-11-29-tpcds-union-to-workers-ab.md). Opened as contrastdata/lakeserve#368 (head d0967874, which adds code docs and one test to the benchmarked 5f8d6660), stacked on #367.
+Status: implemented as the union-to-workers change at 5f8d6660 (one commit on lakeserve#367's head 2bb9d68d); measured in [the A/B record](2026-11-29-tpcds-union-to-workers-ab.md). Opened as contrastdata/lakeserve#368 (head d0967874, which adds code docs and one test to the benchmarked 5f8d6660), stacked on #367.
 
 ## The plan today, and why
 

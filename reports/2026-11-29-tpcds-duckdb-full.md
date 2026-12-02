@@ -1,6 +1,6 @@
-# DuckDB to the ClickHouse standard: full TPC-DS ladder, many users and price ladder (EMBB-113, 2026-11-29)
+# DuckDB to the ClickHouse standard: full TPC-DS ladder, many users and price ladder (2026-11-29)
 
-Stream "duckdb", thread EMBB-113. This is phase 2: the full run that follows the design and smoke record `2026-11-29-tpcds-duckdb-design-and-smoke.md`. Every protocol, setting and harness change is the one described there, except where this record says otherwise. Phase 2 ran from 07:38:56 to 13:04:59 UTC on 2026-11-29.
+This is phase 2: the full run that follows the design and smoke record `2026-11-29-tpcds-duckdb-design-and-smoke.md`. Every protocol, setting and harness change is the one described there, except where this record says otherwise. Phase 2 ran from 07:38:56 to 13:04:59 UTC on 2026-11-29.
 
 **Question.** How does DuckDB do under the standards the ClickHouse comparison used: matched-price hardware, the same Iceberg tables and its own native storage, TPC-DS SF100 and SF1000 with the published statements and parameter sets, the published cold, warm and fuzzed protocols, and the many-users BI mix? Two follow-ups: why are a few SF1000 Iceberg statements slow, and how does DuckDB do on one m8gd.48xlarge, the closest single box to Lakeserve 16 workers at $15/h?
 
@@ -15,16 +15,16 @@ Stream "duckdb", thread EMBB-113. This is phase 2: the full run that follows the
 ## Builds, hardware, settings
 
 - **DuckDB 2.0.1** `v2.0.1 (8d78114e90)` from PyPI, Python embedded. Extensions: iceberg `f979b5b28a`, httpfs `f71cfdb4bf`, aws `9ba41b09a0`, avro `4176191c96`. This is the same release as the oracle. The version string, extension hashes and settings are recorded on every statement row.
-- **Box A, matched price:** m8gd.16xlarge i-0232d1baec3db06d4 (64 vCPU Graviton4, 256 GB, 2 × 1.9 TB NVMe RAID0), on-demand, us-west-2. It is priced at **$3.69/h** (list price $3.69024), the box and price ClickHouse got. Lakeserve 4 workers costs $3.92/h. Settings: `threads=64`, `memory_limit=200GiB`, `temp_directory=/mnt/nvme/duck-tmp`, `enable_external_file_cache=true`. Statement timeouts are 900 s at SF100 and 1800 s at SF1000.
-- **Box B, price ladder:** m8gd.48xlarge i-086fdd956b170eca1 (192 vCPU, 768 GiB, 6 × 1.9 TB NVMe RAID0), us-west-2a. Settings: `threads=192`, `memory_limit=600GiB`, timeout 1800 s. **It ran as Spot**, because the account's on-demand vCPU quota (300) did not allow another 192 vCPUs. **It is priced at the on-demand list price, $11.07/h** ($11.07072); Spot was about $3.9/h at the time. Spot does not change the hardware, and the box was not interrupted.
-- **Data:** for Iceberg, Glue `lakeserve_tpcds_bench_sf100` / `_sf1000` (Iceberg v2 at s3://lakeserve-bench-289473115160-usw2/tpcds-bench/iceberg/), both read only. These are the same files Lakeserve and ClickHouse-on-Iceberg read. For native, `/mnt/nvme/db/tpcds_sf{100,1000}.duckdb`, loaded with `CREATE TABLE AS SELECT *` from the dsdgen Parquet that ClickHouse MergeTree was loaded from. The tables have no sort key and no indexes. Loading took 37 s at SF100 (30.8 GB file) and 174 s at SF1000 (301.8 GB) on box A.
+- **Box A, matched price:** m8gd.16xlarge (64 vCPU Graviton4, 256 GB, 2 × 1.9 TB NVMe RAID0), on-demand, us-west-2. It is priced at **$3.69/h** (list price $3.69024), the box and price ClickHouse got. Lakeserve 4 workers costs $3.92/h. Settings: `threads=64`, `memory_limit=200GiB`, `temp_directory=/mnt/nvme/duck-tmp`, `enable_external_file_cache=true`. Statement timeouts are 900 s at SF100 and 1800 s at SF1000.
+- **Box B, price ladder:** m8gd.48xlarge (192 vCPU, 768 GiB, 6 × 1.9 TB NVMe RAID0), us-west-2a. Settings: `threads=192`, `memory_limit=600GiB`, timeout 1800 s. **It ran as Spot**, because the account's on-demand vCPU quota (300) did not allow another 192 vCPUs. **It is priced at the on-demand list price, $11.07/h** ($11.07072); Spot was about $3.9/h at the time. Spot does not change the hardware, and the box was not interrupted.
+- **Data:** for Iceberg, Glue `lakeserve_tpcds_bench_sf100` / `_sf1000` (Iceberg v2 in S3, us-west-2), both read only. These are the same files Lakeserve and ClickHouse-on-Iceberg read. For native, `/mnt/nvme/db/tpcds_sf{100,1000}.duckdb`, loaded with `CREATE TABLE AS SELECT *` from the dsdgen Parquet that ClickHouse MergeTree was loaded from. The tables have no sort key and no indexes. Loading took 37 s at SF100 (30.8 GB file) and 174 s at SF1000 (301.8 GB) on box A.
 - **Iceberg configurations:** `iceberg-st60` is the primary row: `MAX_TABLE_STALENESS '60 seconds'`, mirroring ClickHouse's `iceberg_metadata_staleness_ms=60000`. `iceberg-default` is the shipped default, which re-reads metadata on every statement. `iceberg-st60-spill` is st60 plus `SET external_file_cache_spill=true`, so blocks evicted from the in-memory file cache go to the NVMe temp directory instead of being dropped. Spill is not DuckDB's default.
 - **No result cache.** DuckDB has none. Warm data comes from the buffer pool, the in-memory external file cache (Iceberg) and the OS page cache (native).
 - **Protocols** (as in the smoke record; one process per configuration, run in sequence on an otherwise idle box):
   - Cold: page cache dropped and a fresh process, one `qual` pass. For native this is "cold, data on local disk"; for Iceberg it is "cold, first read from S3".
   - Warm: 3 passes at SF100 and 2 at SF1000; median per statement.
   - Fuzzed: seeds 11/23/37/59 at SF100 and 11/23 at SF1000, one pass each; geomean over seeds per statement.
-  - Each cold protocol was run twice (the `-r` runs, cold only). The shipped-default rows ran cold and warm only, as agreed.
+  - Each cold protocol was run twice (the `-r` runs, cold only). The shipped-default rows ran cold and warm only, as planned.
   - "geo94" is the geomean over the 94 statements ClickHouse answers, the published geomean set. "suite" is the sum over all 103 statements. Times are client wall time, including fetching every row.
 - **S3 bytes:** each statement records the bytes the box received on its network interface (`rx_mb`), which on these boxes is S3 traffic.
 
@@ -75,11 +75,11 @@ Lakeserve is the candidate build (main + #367 + #368, DataFusion fork #126) from
 - **Native:** at 26% lower price, DuckDB is 1.18× faster than Lakeserve 16w on the typical warm statement. Its suite is level (138.8 against 143.3 s), and it is faster on 74/103 statements. Fuzzed it is 1.26× faster, and cold over local disk 1.05× faster.
 - **Iceberg:** Lakeserve 16w is 1.9× faster warm (suite 1.6×), and 2.1× faster on the first read from S3. DuckDB is faster on 16/103 statements.
 - **Scaling from 64 to 192 vCPU:** warm native goes from 0.703 to 0.544 (1.3×) and Iceberg from 2.454 to 1.230 (2.0×). The Iceberg gain is mostly cache capacity: with 600 GiB, both warm passes received 0 GB from S3, against about 245–250 GB each on box A.
-- Box B ran SF1000 only, without repeats or many users, as agreed. Its oracle check is the same as box A's (306/309, see Correctness).
+- Box B ran SF1000 only, without repeats or many users, as planned. Its oracle check is the same as box A's (306/309, see Correctness).
 
 ## Why the slow SF1000 Iceberg statements are slow (q68, q79, q72)
 
-Method: for each of q68, q79, q72, q37 and q03, a fresh process ran the statement twice (qual seed), then ran `EXPLAIN ANALYZE` on it, recording the S3 bytes received for each run. This was done native and on Iceberg st60 on box A (`diag.py`; output in the S3 tarball under `diag/`).
+Method: for each of q68, q79, q72, q37 and q03, a fresh process ran the statement twice (qual seed), then ran `EXPLAIN ANALYZE` on it, recording the S3 bytes received for each run. This was done native and on Iceberg st60 on box A (`diag.py`; the output was kept privately).
 
 | Statement | Iceberg run 0 | Iceberg run 1 | native run 0 | native run 1 | Iceberg in the ladder, warm (S3 bytes received in the warm passes) |
 |---|--:|--:|--:|--:|--:|
@@ -95,7 +95,7 @@ Method: for each of q68, q79, q72, q37 and q03, a fresh process ran the statemen
   3. In-cache warm geo drops to 1.996 (spill) and 1.230 (box B).
 - **No missing pushdown.** `EXPLAIN ANALYZE` shows the same predicates in `ICEBERG_SCAN` as in the native `Table Scan`. That includes the constant filters (`ss_store_sk IN (…37 stores)`, `d_year`, `d_dom`) and the join-derived dynamic filters (`ss_sold_date_sk IN PRF(d_date_sk)`, `ss_customer_sk IN PRF(c_customer_sk)`, `ss_hdemo_sk IN PRF(hd_demo_sk)`). Neither mode prunes store_sales row groups: q68 scans 1,144/1,144 row groups in 802 Iceberg files, and 24,694/24,694 natively. Neither layout is sorted on the filter columns, and Iceberg is not partitioned on them. Native q72 does prune `inventory` and `catalog_returns` (1,353/6,714 and 263/1,234 row groups), because their native row groups follow the load order; the Iceberg files read in full (16 and 61 files). Pruning is not what makes q72 slow on Iceberg, though: in cache, Iceberg q72 takes 2.59 s, against 3.43 s native.
 - **What remains once data is in cache:** q68 on Iceberg is 1.85 s against 0.42 s native (4.4×), and q79 2.69 against 0.78 s. This is Parquet decoding against DuckDB's own format, inferred from the plans showing the same operators and row counts. It was not measured separately.
-- No tuning was done around these findings, as agreed.
+- No tuning was done around these findings.
 - **Native also misses at SF1000 on box A.** Native warm (0.703) is barely faster than native cold (0.742), and q68 native takes 3.5 s warm in the ladder against 0.42 s on its second run in a fresh process. The 301.8 GB native file does not fit in the 200 GiB buffer pool, so warm passes read evicted blocks back from NVMe. On box B (600 GiB), native warm is 0.544 against 0.677 cold.
 
 ## Spill A/B (`external_file_cache_spill`, SF1000 Iceberg st60, box A)
@@ -132,7 +132,7 @@ This is the published conc.py mix: 21 store-sales statements × 5 parameter sets
 - **SF1000 native at 64 users reaches the memory limit.** DuckDB's own memory reached 214.7 GB, which is `memory_limit`; process RSS was 218 GB and the OS had 43 GB available. Nothing failed, but the tail grew (p99 86 s, max 121 s). The slowest statements under load at 32 users were q59 (31.6 s, against 2.8 s alone), q68 (28.3 against 0.43 s) and q89 (23.0 against 0.49 s).
 - Peak RSS at SF100: 26.5 GB native and 25.2 GB Iceberg (at 64 users).
 - **Errors: none.** Every statement returned one digest across all users and levels (0 statements with more than one digest, in all three runs).
-- SF1000 on Iceberg was not run with many users (not in the agreed plan). DuckDB is embedded, so the users share one process with the harness, and there is no client network hop (see Caveats).
+- SF1000 on Iceberg was not run with many users (not in the plan). DuckDB is embedded, so the users share one process with the harness, and there is no client network hop (see Caveats).
 
 ## Correctness
 
@@ -153,24 +153,24 @@ This is the published conc.py mix: 21 store-sales statements × 5 parameter sets
 - The Lakeserve and ClickHouse figures are recorded numbers (candidate build 2026-11-29, ClickHouse 2026-11-26/28). They were not rerun in this window and ran on different hosts.
 - Cold and fuzzed are single passes. SF1000 warm is the median of 2 passes. Each BI level is one 300 s sample.
 - On box A at SF1000, both the Iceberg warm numbers and the per-statement warm numbers depend on which blocks survived eviction. For example, q23b took 14.4 s cold and 56.8 s warm on Iceberg st60. Per-statement warm numbers at SF1000 Iceberg on box A are therefore noisy. The suite-level numbers repeat within 4% (cold repeat).
-- Box B was Spot (priced at on-demand list). Its 192 Spot vCPUs from 07:39 to 08:31 UTC may briefly have limited other streams' Spot launches.
+- Box B was Spot (priced at on-demand list). Its 192 Spot vCPUs from 07:39 to 08:31 UTC may briefly have limited other Spot launches in the account.
 - Box A ran the many-users runs after the ladder in the same session. Each configuration started a fresh process with the page cache dropped, but the box itself was not rebooted.
 
 ## Spend (list price, on-demand rates)
 
 | Item | Time (UTC) | Hours | Cost |
 |---|---|--:|--:|
-| Box A m8gd.16xlarge i-0232d1baec3db06d4, on-demand, $3.69/h | 07:38:54 – 13:07 (terminate) | 5.47 | $20.18 |
-| Box B m8gd.48xlarge i-086fdd956b170eca1, Spot, priced at $11.07/h | 07:38:56 – 08:31:40 | 0.88 | $9.73 |
+| Box A m8gd.16xlarge, on-demand, $3.69/h | 07:38:54 – 13:07 (terminate) | 5.47 | $20.18 |
+| Box B m8gd.48xlarge, Spot, priced at $11.07/h | 07:38:56 – 08:31:40 | 0.88 | $9.73 |
 | S3 GET requests and Glue calls (about 3 TB received, all in-region) | | | under $0.50 |
-| **Phase 2 total** | | | **about $30.4 of the $40 budget** |
+| **Phase 2 total** | | | **about $30.4** |
 
-Phase 1 (smoke) cost about $5.4, so the stream total is about $35.8. Both instances were terminated, and `aws ec2 wait instance-terminated` confirmed it: box B at 08:31:40Z, box A at 13:08Z.
+Phase 1 (smoke) cost about $5.4, so the total for both phases is about $35.8. Both instances were terminated, and `aws ec2 wait instance-terminated` confirmed it: box B at 08:31:40Z, box A at 13:08Z.
 
 ## Raw data
 
 - Per-statement rows from every TPC-DS run on both boxes, with config, seed, pass, phase, version, seconds, rx_mb, rows and digest: [results/statements/2026-11-29-tpcds-duckdb-full-ladder.csv](../results/statements/2026-11-29-tpcds-duckdb-full-ladder.csv) (raw records: `2026-11-29-tpcds-duckdb-full-ladder.jsonl.gz` in the raw-data release, [raw/MANIFEST.csv](../raw/MANIFEST.csv)). 5,253 rows; the 48xl rows have config names ending `-48xl`.
 - Per-statement summary: [results/reports/2026-11-29-tpcds-duckdb-full-perq.csv](../results/reports/2026-11-29-tpcds-duckdb-full-perq.csv). Columns: sf, config, q, ch94, cold, warm (median), fuzz (geomean over seeds), and S3 MB per phase.
 - Many-users: [results/concurrency/2026-11-29-tpcds-duckdb-full-bi-conc.csv](../results/concurrency/2026-11-29-tpcds-duckdb-full-bi-conc.csv) (raw records: `2026-11-29-tpcds-duckdb-full-bi-conc.jsonl.gz` in the raw-data release, [raw/MANIFEST.csv](../raw/MANIFEST.csv)), with every query and the 2 s memory samples.
-- Full answers, `EXPLAIN ANALYZE` output (`diag/`), and all logs (load, p2a, per-step): `s3://lakeserve-bench-289473115160-usw2/tmp/embb113-duckdb/p2-16xl-results.tgz` (box A) and `…/p2-48xl-results.tgz` (box B). Copies are unpacked on Research at `~/.capy/work/embb113/duckdb/p2/{a,b}/`.
-- Harness: `~/.capy/work/embb113/duckdb/bench/` (tpcds_bench.py, conc.py, load_native.py, duck-ladder.sh, p2a.sh, p2b.sh, an.py, diag.py, compare.py).
+- Full answers, `EXPLAIN ANALYZE` output (`diag/`), and all logs (load, p2a, per-step) from both boxes were kept privately and are not published.
+- Harness: [harness/tpcds_bench.py](../harness/tpcds_bench.py), [harness/conc.py](../harness/conc.py), [harness/compare.py](../harness/compare.py) and [scripts/duckdb/load_native.py](../scripts/duckdb/load_native.py). The other scripts (duck-ladder.sh, p2a.sh, p2b.sh, an.py, diag.py) were kept privately and are not published.

@@ -1,4 +1,4 @@
-# Lakeserve TPC-DS scale ladder, fuzzing and concurrency: report and gap profile (EMBB-113, 2026-11-26)
+# Lakeserve TPC-DS scale ladder, fuzzing and concurrency: report and gap profile (2026-11-26)
 
 This report covers four records:
 - [SF100 ladder](2026-11-26-tpcds-sf100-ladder-lakeserve-clickhouse.md)
@@ -120,7 +120,7 @@ CPU figures are from `/proc/stat` on every node around one warm run, at SF1000 o
   - 17 statements differ from the oracle at SF100, and 16 at SF1000. Most of the differences come from decimal division truncating ratios to 2 decimals. q77 and q80 also lose their ROLLUP grand-total labels.
 
 ## Spend
-The estimate is about $175 at on-demand list prices for every instance in this thread, against the $300 check-in and the $500 cap. The Spot workers were cheaper than that. This figure does not come from billing.
+The estimate is about $175 at on-demand list prices for every instance in these runs. The Spot workers were cheaper than that. This figure does not come from billing.
 
 ## Open items
 - **Databricks** XL (and Medium/Large) serverless ladder: blocked until an account admin reactivates the account. The storage credential and the us-east-2 data copy are ready.

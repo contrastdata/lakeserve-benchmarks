@@ -1,6 +1,6 @@
-# TPC-DS SF100 + SF1000: union branches exchanged on the workers (capy/union-to-workers) vs #367 head
+# TPC-DS SF100 + SF1000: union branches exchanged on the workers vs #367 head
 
-Thread EMBB-113 (stream "union"), 2026-11-28 to 2026-11-29. Follows [the cold-fairness audit](2026-11-28-tpcds-cold-fairness-nvme-cold.md) and [the fix1 A/B](2026-11-26-tpcds-sf100-fix1-coordinator-builds-ab.md). The design note is [2026-11-29-tpcds-union-to-workers-design.md](2026-11-29-tpcds-union-to-workers-design.md).
+Recorded 2026-11-28 to 2026-11-29. Follows [the cold-fairness audit](2026-11-28-tpcds-cold-fairness-nvme-cold.md) and [the fix1 A/B](2026-11-26-tpcds-sf100-fix1-coordinator-builds-ab.md). The design note is [2026-11-29-tpcds-union-to-workers-design.md](2026-11-29-tpcds-union-to-workers-design.md).
 
 ## Question
 
@@ -11,15 +11,15 @@ Can the union work in TPC-DS q75 and q05 (today joined, unioned and aggregated o
 | Name | Lakeserve (contrastdata/lakeserve) | DataFusion / arrow-rs forks | Profile | sha256 of binary |
 |---|---|---|---|---|
 | base | 2bb9d68d (lakeserve#367 head = main e93bfb87 + #367) | as pinned by 2bb9d68d | fast-release, aarch64 | e5304b7ad3b208d4d85389137a2e3662a4e6fd3354bb5483c05986ed15203a86 |
-| change | 5f8d6660 (branch capy/union-to-workers, one commit on 2bb9d68d) | same | fast-release, aarch64 | f4ed5b88e2c20aec447313148bc9208868954111aa2beb348beba0b7156a1dd0 |
+| change | 5f8d6660 (the union-to-workers change, one commit on 2bb9d68d) | same | fast-release, aarch64 | f4ed5b88e2c20aec447313148bc9208868954111aa2beb348beba0b7156a1dd0 |
 
-The change adds a planner rule (ExchangeUnionBranches) that pushes a hash exchange below a union, one per branch, and an operator (PartitionedUnionExec) that unions the branch exchanges partition by partition. It applies only when the existing placement leaves the coordinator computing over more gathered bytes than one exchange's price (128 MiB) and the rewrite lowers that. No query names or plan shapes are hard-coded. Binaries were built on the dev box and published to s3://lakeserve-bench-289473115160-usw2/tmp/embb113-union/bin/{base,change}/. Before every rung and every repeat round, every node was checked on the expected sha.
+The change adds a planner rule (ExchangeUnionBranches) that pushes a hash exchange below a union, one per branch, and an operator (PartitionedUnionExec) that unions the branch exchanges partition by partition. It applies only when the existing placement leaves the coordinator computing over more gathered bytes than one exchange's price (128 MiB) and the rewrite lowers that. No query names or plan shapes are hard-coded. Binaries were built on a shared development host; they were kept privately and are not published. Before every rung and every repeat round, every node was checked on the expected sha.
 
 ## Hardware and setup
 
-- Cluster embb113-union, us-west-2: coordinator m8gd.xlarge on-demand. Workers were m8gd.4xlarge spot: 4 workers first, then grown to 16 workers (all spot) for the 16-worker rungs. The worker count was checked before and after every rung, there were no evictions, and both builds ran on the same nodes.
-- Client m8gd.xlarge on-demand in the same subnet, connected over Spark Connect. Data: Iceberg tables in Glue lakeserve_tpcds_bench_sf100 and lakeserve_tpcds_bench_sf1000 (s3://lakeserve-bench-289473115160-usw2/tpcds-bench/iceberg).
-- Prices used for cost (us-west-2 on-demand list, even for spot): m8gd.4xlarge $0.92256/h, m8gd.xlarge $0.23064/h, dev box m8gd.8xlarge $1.84512/h.
+- Cluster in us-west-2: coordinator m8gd.xlarge on-demand. Workers were m8gd.4xlarge spot: 4 workers first, then grown to 16 workers (all spot) for the 16-worker rungs. The worker count was checked before and after every rung, there were no evictions, and both builds ran on the same nodes.
+- Client m8gd.xlarge on-demand in the same subnet, connected over Spark Connect. Data: Iceberg tables in Glue lakeserve_tpcds_bench_sf100 and lakeserve_tpcds_bench_sf1000, in us-west-2.
+- Prices used for cost (us-west-2 on-demand list, even for spot): m8gd.4xlarge $0.92256/h, m8gd.xlarge $0.23064/h, development host m8gd.8xlarge $1.84512/h.
 - Caching: lakeserve.reuse.rows = false (LAKESERVE_REUSE=off), so no complete-result reuse. Block cache and join-build reuse were on, as in the earlier ladders. No other load ran on the cluster.
 
 ## Protocol
@@ -137,12 +137,12 @@ Mean throughput was 23,562 statements/h on base and 23,748 on change (+0.8%, wit
 - Cold and fuzz are single samples. Every flag was repeated with the builds alternating on the same cluster, as described above.
 - The 128 MiB exchange price comes from the existing cost model, measured on 4 workers. It was not tuned for this change, which is why q77 on 16 workers is slightly slower.
 - Not run: an 8-worker rung, and the ClickBench and short-query scoreboard cells.
-- Cost, at list prices: about $51 for the whole stream.
+- Cost, at list prices: about $51 for the whole experiment.
   - Coordinator, client and the first 4 workers: 00:09–05:56Z (5.8 h) at $4.15/h, $24.0.
   - The 12 added workers: 04:39–05:56Z (1.3 h) at $11.07/h, $14.2.
-  - The dev box's share: 23:14–05:56Z (6.7 h) at $1.845/h, $12.4. The dev box stays up for other streams.
+  - The development host's share: 23:14–05:56Z (6.7 h) at $1.845/h, $12.4. The host stays up for other work.
 
 ## Raw data
 
 - Per statement: [results/reports/2026-11-29-tpcds-union-to-workers-ab.csv](../results/reports/2026-11-29-tpcds-union-to-workers-ab.csv). Columns are sf, workers, phase, seed, query, base_s, change_s, statistic and digest_equal. The statistic is a single sample for cold and fuzz, and the min of 3 (SF100) or 2 (SF1000) for warm.
-- All run JSONL, the repeats, the concurrency run and the EXPLAIN plans: s3://lakeserve-bench-289473115160-usw2/tmp/embb113-union/raw/union-runs.tgz (14.8 MB).
+- All run JSONL, the repeats, the concurrency run and the EXPLAIN plans (14.8 MB) were kept privately and are not published.

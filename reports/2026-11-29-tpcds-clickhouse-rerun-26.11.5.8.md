@@ -1,4 +1,4 @@
-# TPC-DS SF100 and SF1000: ClickHouse 26.11.5.8 rerun on its own storage (MergeTree) and on Lakeserve's Iceberg tables, every protocol (EMBB-113, 2026-11-29)
+# TPC-DS SF100 and SF1000: ClickHouse 26.11.5.8 rerun on its own storage (MergeTree) and on Lakeserve's Iceberg tables, every protocol (2026-11-29)
 
 **Question.** Do the published ClickHouse TPC-DS numbers (26.11.2.4 on MergeTree, 2026-11-26, and 26.11.4.11 on Iceberg, 2026-11-28) still hold on the latest stable ClickHouse? This run uses one version for both storage modes and the published protocols, and it adds the new cold protocol from the cold-fairness record: cold over local disk for ClickHouse on Iceberg, with its filesystem cache kept.
 
@@ -12,7 +12,7 @@ Correctness is unchanged:
 - The same statements disagree with the DuckDB oracle.
 - No statement timed out.
 
-Stream "clickhouse", run 2026-11-29 06:10–15:08 UTC.
+Run 2026-11-29 06:10–15:08 UTC.
 
 ## Builds and settings
 - **ClickHouse 26.11.5.8**, the newest version in the official apt `stable` channel on 2026-11-29 (`packages.clickhouse.com/deb stable`; the channel lists 26.11.2.4, 26.11.3.10, 26.11.4.11 and 26.11.5.8). It was pinned with `apt-get install clickhouse-{common-static,server,client}=26.11.5.8` on both servers, and `SELECT version()` reported 26.11.5.8 in every timed record.
@@ -30,9 +30,9 @@ Stream "clickhouse", run 2026-11-29 06:10–15:08 UTC.
 - **Statements:** `queries/clickhouse` as published: the qualification set plus seeds 11/23/37/59, 103 statements each. Only the published dialect changes are applied, and no statement was rewritten.
 
 ## Hardware, topology and price (us-west-2a, on-demand list)
-- **MergeTree server:** i-07f9eaa6871af5961, m8gd.16xlarge (64 vCPU, 256 GB, 2 NVMe in RAID0 mounted at /var/lib/clickhouse), $3.69/h.
-- **Iceberg server:** i-01bec7aa08c985903, m8gd.16xlarge, RAID0 at /mnt/nvme holding the filesystem cache, $3.69/h.
-- **Clients:** one m8gd.xlarge ($0.2306/h) per server, each used for nothing else: i-0cf1f35fbb8cca2fd for MergeTree and i-004ff16e8000a9f93 for Iceberg. Each talks HTTP to its server, one statement at a time.
+- **MergeTree server:** m8gd.16xlarge (64 vCPU, 256 GB, 2 NVMe in RAID0 mounted at /var/lib/clickhouse), $3.69/h.
+- **Iceberg server:** m8gd.16xlarge, RAID0 at /mnt/nvme holding the filesystem cache, $3.69/h.
+- **Clients:** one m8gd.xlarge ($0.2306/h) per server, each used for nothing else, one for MergeTree and one for Iceberg. Each talks HTTP to its server, one statement at a time.
 - **Why two servers and not one, sequentially:**
   - Splitting the work halves the wall time (about 9 h instead of about 16 h) with the same server-hours.
   - The published MergeTree and Iceberg runs were on separate boxes too, so each mode still has an exclusive server and client.
@@ -40,7 +40,7 @@ Stream "clickhouse", run 2026-11-29 06:10–15:08 UTC.
 - **On-demand, not Spot:** each server holds hours of state (the loaded MergeTree data, or the populated cache). An eviction would have forced a reload and a rerun, and on-demand pricing would have charged that rerun at full price. Every instance stayed up the whole time; server uptime was checked before and after every timed pass, and none restarted except at the protocol's own restarts.
 
 ## Data
-- **MergeTree:** `ch-load.sh` (published DDL: `ORDER BY` each table's TPC-DS primary key, `allow_nullable_key=1`) from `s3://lakeserve-bench-289473115160-usw2/tpcds-bench/parquet/sf{100,1000}/`. Every row count matches the published load (store_sales 287,997,024 at SF100). All merges finished before the runs started.
+- **MergeTree:** `ch-load.sh` (published DDL: `ORDER BY` each table's TPC-DS primary key, `allow_nullable_key=1`) from the SF100 and SF1000 dsdgen Parquet in S3 (us-west-2). Every row count matches the published load (store_sales 287,997,024 at SF100). All merges finished before the runs started.
 
   | | load time | on disk | active parts |
   |---|--:|--:|--:|
@@ -48,7 +48,7 @@ Stream "clickhouse", run 2026-11-29 06:10–15:08 UTC.
   | SF1000 | 38 min | 357.4 GB | 78 |
 
   The SF1000 table set is larger than RAM (256 GB), so warm SF1000 passes also read NVMe: about 1.08 TB of OS reads per warm pass.
-- **Iceberg:** `IcebergS3` tables from the published `ice-ddl.sql` over `s3://…/tpcds-bench/iceberg/lakeserve_tpcds_bench_sf{100,1000}.db/`. These are the Iceberg v2 tables Lakeserve reads (Spark 4.1.4 / Iceberg 1.12, zstd, 256 MB files). store_sales has 2,879,987,999 rows at SF1000.
+- **Iceberg:** `IcebergS3` tables from the published `ice-ddl.sql` over the Iceberg tables of Glue databases `lakeserve_tpcds_bench_sf100` / `_sf1000`, in us-west-2. These are the Iceberg v2 tables Lakeserve reads (Spark 4.1.4 / Iceberg 1.12, zstd, 256 MB files). store_sales has 2,879,987,999 rows at SF1000.
 
 ## Protocol
 The order per server:
@@ -222,7 +222,7 @@ Latencies are in seconds; memory is `MemoryTracking` or `MemoryResident`, sample
 | Iceberg server, m8gd.16xlarge, 06:10–15:08 UTC | 8.97 | 33.09 |
 | two m8gd.xlarge clients | 15.45 | 3.57 |
 | S3 requests (about 40k GET/HEAD/LIST) | – | ≈0.02 |
-| **total** | | **≈60.6** (stream budget $90) |
+| **total** | | **≈60.6** |
 
 All four instances were terminated:
 - MergeTree server and client: terminate requested at 12:38 UTC, both reported shutting-down.
@@ -238,7 +238,7 @@ All four instances were terminated:
 ## Raw data and scripts
 - **Per-statement numbers, new and published side by side:** [results/reports/2026-11-29-tpcds-clickhouse-rerun-perq.csv](../results/reports/2026-11-29-tpcds-clickhouse-rerun-perq.csv).
 - **Every timed record:** `2026-11-29-tpcds-clickhouse-rerun.tgz` (raw-data release, [raw/MANIFEST.csv](../raw/MANIFEST.csv)). It holds the ladder, A/B and many-users jsonl for each mode and scale factor, the counter snapshots and the part listings; the logs are not kept. The ladders and A/B runs are normalized as `results/statements/2026-11-29-clickhouse-rerun-*.csv` and the many-users runs as `results/concurrency/2026-11-29-clickhouse-rerun-*.csv`.
-- **Full answers, scripts and the oracle comparison output:** `~/.capy/work/embb113/clickhouse/` on Research. The scripts are `chladder.sh`, `chcounters.py`, `mt-run.sh`, `ab.sh`, `analyze.py`, `counters.py` and `perq.py`, plus `ud-*.sh` for instance setup. The full answers are under `res/ch-mt` and `res/ch-ice`, and the oracle diffs are in `compare-*.txt`.
+- **Full answers, scripts and the oracle comparison output** were kept privately and are not published. The scripts are `chladder.sh`, `chcounters.py`, `mt-run.sh`, `ab.sh`, `analyze.py`, `counters.py` and `perq.py`, plus `ud-*.sh` for instance setup.
 
 ## Per statement (s)
 

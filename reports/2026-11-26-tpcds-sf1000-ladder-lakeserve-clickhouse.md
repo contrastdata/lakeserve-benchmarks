@@ -1,9 +1,9 @@
-# TPC-DS SF1000: Lakeserve 4/8/16 workers vs self-hosted ClickHouse, cold, warm and fuzzed (EMBB-113)
+# TPC-DS SF1000: Lakeserve 4/8/16 workers vs self-hosted ClickHouse, cold, warm and fuzzed
 
 **Question.** At SF1000, how does Lakeserve on Iceberg/S3 scale over 4, 8 and 16 workers, and how does it compare with self-hosted ClickHouse at a matched hourly price? This is the second rung of the scale ladder after [SF100](2026-11-26-tpcds-sf100-ladder-lakeserve-clickhouse.md). Databricks is still blocked because the account is inactive, and Snowflake is out of scope.
 
 ## Builds
-- **Lakeserve:** the same build as SF100. contrastdata/lakeserve main `ca6462de`, DataFusion fork `e3d73306`, arrow-rs fork `7d1954a`, profile `fast-release`, sha256 `045fc0f9…6a87` (tpcdsbench-bin/main13). This build does **not** include the coordinator fix in [lakeserve#367](https://github.com/contrastdata/lakeserve/pull/367). A ladder on that fix is running and will be recorded separately.
+- **Lakeserve:** the same build as SF100. contrastdata/lakeserve main `ca6462de`, DataFusion fork `e3d73306`, arrow-rs fork `7d1954a`, profile `fast-release`, sha256 `045fc0f9…6a87` (main13). This build does **not** include the coordinator fix in [lakeserve#367](https://github.com/contrastdata/lakeserve/pull/367). A ladder on that fix is running and will be recorded separately.
 - **ClickHouse:** 26.11.2.4, with the same settings as SF100: `use_query_cache=0` plus the SQL-standard settings `join_use_nulls`, `union_default_mode=DISTINCT`, `aggregate_functions_null_for_empty`, `cast_keep_nullable` and `prefer_column_name_to_alias`.
 - **Oracle:** DuckDB 2.0.1 on an i8g.4xlarge, over the same Parquet. It ran once with Spark's NULL order (the reference for Lakeserve) and once with NULLS LAST (the reference for ClickHouse), on all three parameter sets.
 
@@ -14,7 +14,7 @@ These match SF100.
 - **Client:** a separate m8gd.xlarge in the same AZ.
 
 ## Data
-- **Source:** TPC-DS SF1000 from dsdgen, converted to ZSTD Parquet, 235 GB at s3://lakeserve-bench-289473115160-usw2/tpcds-bench/parquet/sf1000/. Row counts are in rowcounts.txt there.
+- **Source:** TPC-DS SF1000 from dsdgen, converted to ZSTD Parquet, 235 GB in S3 (us-west-2). Row counts were recorded with the data (rowcounts.txt).
 - **Lakeserve:** Iceberg v2 in Glue `lakeserve_tpcds_bench_sf1000`, written by Spark 4.1.4 / Iceberg 1.12 CTAS, unpartitioned, 256 MB target files.
 - **ClickHouse:** MergeTree `tpcds_sf1000` on local NVMe, ordered by each table's primary key, with merges finished before the run.
 
@@ -104,7 +104,7 @@ Over all 103 statements, Lakeserve has these warm geomean and warm sum:
   | q18 | 1.0 s | 6.6 s |
 
 ## Per statement
-All configurations are in [results/reports/2026-11-26-tpcds-sf1000-ladder.csv](../results/reports/2026-11-26-tpcds-sf1000-ladder.csv). The CSV gives cold as a single pass, warm as the mean of 2 and fuzz as a single pass per seed, with ERR for failures. The run jsonl files (per-pass time, row count and result digest) are under `/mnt/flowbuild/agents/capy-jacob/tpcds-rerun/runs-ec2/` on the Research host.
+All configurations are in [results/reports/2026-11-26-tpcds-sf1000-ladder.csv](../results/reports/2026-11-26-tpcds-sf1000-ladder.csv). The CSV gives cold as a single pass, warm as the mean of 2 and fuzz as a single pass per seed, with ERR for failures. The run jsonl files (per-pass time, row count and result digest) are `2026-11-26-{lakeserve,clickhouse}-sf1000-*.jsonl.gz` in the raw-data release ([raw/MANIFEST.csv](../raw/MANIFEST.csv)).
 
 ## Caveats
 - **Fewer passes than SF100:** 2 warm passes and 2 fuzz seeds, so the warm figure is a mean of 2.

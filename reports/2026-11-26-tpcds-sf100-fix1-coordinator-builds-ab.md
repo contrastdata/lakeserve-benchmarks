@@ -1,6 +1,6 @@
 # TPC-DS SF100: coordinator-collected join build sides cut into stages (fix1) vs main14
 
-Thread EMBB-113, 2026-11-26. Follows [the SF100 ladder](2026-11-26-tpcds-sf100-ladder-lakeserve-clickhouse.md), which found q28 and q88 coordinator-bound (about 8 s at every worker count, with the coordinator using 63 CPU-seconds against 1-5 per worker).
+2026-11-26. Follows [the SF100 ladder](2026-11-26-tpcds-sf100-ladder-lakeserve-clickhouse.md), which found q28 and q88 coordinator-bound (about 8 s at every worker count, with the coordinator using 63 CPU-seconds against 1-5 per worker).
 
 ## Question
 
@@ -11,14 +11,14 @@ Does cutting the build sides of CrossJoin and CollectLeft joins into their own s
 | Name | Lakeserve (contrastdata/lakeserve) | DataFusion fork | arrow-rs fork | Profile | sha256 of binary |
 |---|---|---|---|---|---|
 | main14 | e93bfb87 (main, #366) | as pinned by e93bfb87 | as pinned by e93bfb87 | fast-release, aarch64 | e46587cb15f213f99f147ceb997d75eba94a463632e2d851507efe45a9050507 |
-| fix1 | e93bfb87 + 2bb9d68d (branch capy/stage-coordinator-builds) | same | same | fast-release, aarch64 | a94baa283d5a4f7b1af830d811c17e13e4a24382b0ae75d8e654d42c98c57bae |
+| fix1 | e93bfb87 + 2bb9d68d (the stage-coordinator-builds change) | same | same | fast-release, aarch64 | a94baa283d5a4f7b1af830d811c17e13e4a24382b0ae75d8e654d42c98c57bae |
 
 The change: `StagePlanner::cut` and `replicated_scans` (crates/lakeserve-distributed/src/planner/mod.rs) skipped child 0 of every join with `collects_left`, so a collected build side over table files executed inside the coordinator. Both now walk every child.
 
 ## Hardware and setup
 
 - Cluster lakeserve-tpcdsbench, us-west-2a: coordinator m8gd.xlarge, **15** m8gd.4xlarge spot workers. Worker 6 was evicted by AWS at 04:08 UTC, before this A/B, so both builds ran on the same 15 workers. The A/B is like-for-like; the absolute numbers are not the 16-worker ladder numbers.
-- Client m8gd.xlarge in the same subnet, Spark Connect. Data: Iceberg in Glue `lakeserve_tpcds_bench_sf100` (s3://lakeserve-bench-289473115160-usw2/tpcds-bench/iceberg).
+- Client m8gd.xlarge in the same subnet, Spark Connect. Data: Iceberg in Glue `lakeserve_tpcds_bench_sf100`, in us-west-2.
 - Builds switched with `cluster.sh use <name>`, which waits until every node reports the build's sha256. Each switch restarts every node.
 - Caching as in the ladder: `lakeserve.reuse.rows = false` (no complete-result reuse); block cache and join-build reuse on.
 
@@ -61,4 +61,4 @@ Every statement in both ladders and the repeat returned the same row digest on m
 
 - 15 workers, not 16 (spot eviction), equal for both builds.
 - Ladder order was main14 first, fix1 second, not interleaved; the repeat was interleaved and is the regression evidence.
-- The test-suite results for the change (new tests/coordinator_inputs.rs fails on main and passes with the fix; lakeserve-distributed tests, clippy and fmt clean) were reported by the subagent that wrote it and are re-checked by CI on the pull request.
+- The test-suite results for the change (new tests/coordinator_inputs.rs fails on main and passes with the fix; lakeserve-distributed tests, clippy and fmt clean) were reported by the author of the change and are re-checked by CI on the pull request.

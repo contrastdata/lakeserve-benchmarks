@@ -1,9 +1,9 @@
-# TPC-DS SF100: Lakeserve 4/8/16 workers vs self-hosted ClickHouse, cold, warm and fuzzed (EMBB-113)
+# TPC-DS SF100: Lakeserve 4/8/16 workers vs self-hosted ClickHouse, cold, warm and fuzzed
 
 **Question.** At SF100, how does Lakeserve on Iceberg/S3 scale over 4, 8 and 16 workers, and how does it compare with self-hosted ClickHouse at a matched hourly price, cold, warm and on parameters it has not seen? Databricks serverless was planned in the same run but is blocked (the account is inactive, see Caveats).
 
 ## Builds
-- **Lakeserve** contrastdata/lakeserve main `ca6462de` (#358, includes #359 runtime filters on large builds and #361/#362), DataFusion fork `e3d73306` and arrow-rs fork `7d1954a` (the pins CI builds against), profile `fast-release`. Binary sha256 `045fc0f9c1af04f8a3625cc6b935235fde4e3bf471b52c369db08a1f04346a87` at s3://lakeserve-bench-289473115160-usw2/tmp/tpcdsbench-bin/main13/.
+- **Lakeserve** contrastdata/lakeserve main `ca6462de` (#358, includes #359 runtime filters on large builds and #361/#362), DataFusion fork `e3d73306` and arrow-rs fork `7d1954a` (the pins CI builds against), profile `fast-release`. Binary sha256 `045fc0f9c1af04f8a3625cc6b935235fde4e3bf471b52c369db08a1f04346a87` (build main13).
 - **ClickHouse** 26.11.2.4 (official apt `stable`), default settings except: `use_query_cache=0`, `join_use_nulls=1`, `union_default_mode=DISTINCT`, `aggregate_functions_null_for_empty=1`, `cast_keep_nullable=1`, `prefer_column_name_to_alias=1` (SQL-standard semantics), `max_memory_usage=0`.
 - **Oracle** DuckDB 2.0.1 over the same Parquet, once with Spark's NULL order (for Lakeserve) and once with NULLS LAST (ClickHouse's).
 
@@ -14,9 +14,9 @@
 
 ## Data
 TPC-DS SF100 from tpcds-kit dsdgen (gregrahn/tpcds-kit), 16-way parallel, converted to ZSTD Parquet. Row counts match the spec (store_sales 287,997,024). Each engine reads its native layout as loaded, with no sorting or partitioning beyond what is listed:
-- **Lakeserve:** Iceberg v2 in Glue `lakeserve_tpcds_bench_sf100` (written by Spark 4.1.4 / Iceberg 1.12 CTAS, 256 MB target files, unpartitioned) at s3://lakeserve-bench-289473115160-usw2/tpcds-bench/iceberg/.
+- **Lakeserve:** Iceberg v2 in Glue `lakeserve_tpcds_bench_sf100` (written by Spark 4.1.4 / Iceberg 1.12 CTAS, 256 MB target files, unpartitioned), in us-west-2.
 - **ClickHouse:** MergeTree `tpcds_sf100` on local NVMe, ORDER BY each table's TPC-DS primary key, all merges finished before the runs.
-- **Source Parquet:** s3://lakeserve-bench-289473115160-usw2/tpcds-bench/parquet/sf100/ (and a us-east-2 copy for Databricks).
+- **Source Parquet:** the dsdgen Parquet files in S3 in us-west-2 (and a us-east-2 copy for Databricks).
 
 ## Protocol
 - **Queries:** dsqgen (netezza dialect) gives the qualification parameter set plus four seeds (11, 23, 37, 59), 103 statements each (q14, q23, q24 and q39 have two). Between engines only the syntax changes: interval literals, quoted aliases (backticks for Lakeserve), zero-padded date literals, lower-case identifiers for ClickHouse, and q90's alias `at` renamed `at1`.
@@ -157,7 +157,7 @@ Cold is the single cold pass, warm the median of 3, fuzz the geomean over 4 seed
 | q98 | 0.35 | 0.35 | 0.35 | 0.31 | 0.28 | 0.29 | 0.19 | 0.19 | 0.19 |
 | q99 | 0.25 | 0.22 | 0.21 | 0.16 | 0.12 | 0.12 | 0.20 | 0.20 | 0.20 |
 
-Raw per-statement numbers for every rung and phase: [results/reports/2026-11-26-tpcds-sf100-ladder.csv](../results/reports/2026-11-26-tpcds-sf100-ladder.csv). Full JSONL records (every pass, digest, row count), the harness (tpcds_bench.py, ladder.sh, qsplit.py, compare.py) and the per-statement placement list are on the client at /opt/bench and in /mnt/flowbuild/agents/capy-jacob/tpcds-rerun on Research.
+Raw per-statement numbers for every rung and phase: [results/reports/2026-11-26-tpcds-sf100-ladder.csv](../results/reports/2026-11-26-tpcds-sf100-ladder.csv). Full JSONL records (every pass, digest, row count), the harness (tpcds_bench.py, ladder.sh, qsplit.py, compare.py) and the per-statement placement list were kept privately and are not published.
 
 ## Caveats
 - **Databricks:** not run. Every warehouse create or start is refused with `DENY_NEW_AND_EXISTING_RESOURCES`, reason `INACTIVE` (dated 2026-08-27). The account needs reactivating.
