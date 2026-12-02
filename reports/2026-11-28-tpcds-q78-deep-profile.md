@@ -1,4 +1,4 @@
-# TPC-DS q78 deep profile: where Lakeserve's CPU goes (EMBB-113, 2026-11-28)
+# TPC-DS q78 deep profile: where Lakeserve's CPU goes (2026-11-28)
 
 ## Question
 At SF1000 on 4 workers q78 took 138 s with every worker at about 13.4 of 16 cores (about 1,850 CPU-s each). ClickHouse ran it in 20.6 s on one m8gd.16xlarge. The [gap report](2026-11-26-tpcds-report-lakeserve-gap-profile.md) (item 3) attributed this to per-row cost in the three sales/returns anti-join aggregations. Where exactly does the CPU go, and what would fix it?
@@ -9,7 +9,7 @@ Almost none of it is per-row work. About 95% of worker CPU is spent in one opera
 ## Builds
 - Lakeserve `contrastdata/lakeserve` origin/main **e93bfb877759d097da2a5b7d4b6f6ef04875f9f6** (fetched 23:15 UTC; lakeserve#367 not included).
 - DataFusion fork `contrastdata/datafusion` branch `lakeserve` head **7473479b8c075b9ce8c0b378d31f4e580cc4ec98** (one commit, #125, ahead of e3d73306 used by the 2026-11-26 ladder). arrow-rs fork `contrastdata/arrow-rs` `lakeserve` head **7d1954ae4e063c12ce189c8600d9df315e6a89b2** (same as the ladder).
-- Built on the shared dev box i-00cb7ff9a2b3d9ad4 (m8gd.8xlarge), rustc 1.99.0, `cargo build --locked -p lakeserve`:
+- Built on a shared m8gd.8xlarge development host, rustc 1.99.0, `cargo build --locked -p lakeserve`:
 
 | name | profile | flags | binary sha256 |
 |---|---|---|---|
@@ -22,15 +22,15 @@ Every node reported the expected sha256 (`cluster.sh use`) before each set of ru
 The E2 patch (local only, never pushed; diff in [results/reports/2026-11-28-tpcds-q78-e2-drain.diff](../results/reports/2026-11-28-tpcds-q78-e2-drain.diff)) changes one function, `OrderedPartialAggregateStream::handle_draining_final` in `datafusion/physical-plan/src/aggregates/ordered_partial_stream.rs`: after input ends it takes all partial states with the existing `take_state_batch()` (one `EmitTo::All`) and emits `batch_size` slices of that batch, instead of looping `next_output_batch()` (repeated `EmitTo::First(batch_size)`).
 
 ## Hardware, topology, price
-- Own cluster `embb113-q78`: coordinator m8gd.xlarge (on-demand) and 4 workers m8gd.4xlarge (Spot, one-time), us-west-2a, Ubuntu 24.04, kernel 7.0.0-1018-aws. List price $0.92256/h per worker and $0.23064/h coordinator, so **$3.92/h**, the same shape and price as every published 4-worker number.
-- Client: the dev box (same VPC/AZ), pyspark-client 4.3.0 over Spark Connect; per-node CPU from `/proc/stat` (busy = total − idle − iowait) sampled over ssh just before and after each statement.
+- A dedicated cluster: coordinator m8gd.xlarge (on-demand) and 4 workers m8gd.4xlarge (Spot, one-time), us-west-2a, Ubuntu 24.04, kernel 7.0.0-1018-aws. List price $0.92256/h per worker and $0.23064/h coordinator, so **$3.92/h**, the same shape and price as every published 4-worker number.
+- Client: the development host (same VPC/AZ), pyspark-client 4.3.0 over Spark Connect; per-node CPU from `/proc/stat` (busy = total − idle − iowait) sampled over ssh just before and after each statement.
 - Worker count was 4 before and after every run; no Spot eviction happened.
 
 ## Dataset and settings
-- Glue `lakeserve_tpcds_bench_sf1000` (Iceberg on s3://lakeserve-bench-289473115160-usw2/tpcds-bench/iceberg/), qualification parameters (`queries/lakeserve/qual/q78.sql`, unmodified).
+- Glue `lakeserve_tpcds_bench_sf1000` (Iceberg in S3, us-west-2), qualification parameters (`queries/lakeserve/qual/q78.sql`, unmodified).
 - `SET lakeserve.reuse.rows = false` on every session (complete-result reuse off; join-build reuse and data caches as shipped). Warm: block cache and page cache filled by earlier runs; servers restart on each build switch, so the first run after a switch is reported but the median uses the warm runs listed.
 - E1 only: `SET datafusion.execution.enable_migration_aggregate = false` (falls back to the older GroupedHashAggregateStream). Everything else default.
-- Concurrency 1. The dev box was also running other subagents' builds; it is only the client, so this does not affect worker timings.
+- Concurrency 1. The development host was also running other builds; it is only the client, so this does not affect worker timings.
 
 ## Results: q78, SF1000, 4 workers
 
@@ -63,7 +63,7 @@ Totals: 7,550 operator CPU-s against about 7,650 CPU-s measured by /proc/stat; s
 | scans | store_sales / catalog_sales / web_sales decode (time_elapsed_processing) | 165 / 14 / 35 | 171 / 15 / 39 | 161 / 14 / 36 | 553M / 289M / 145M rows after the runtime filter |
 | | everything else (shuffle readers, filters, projections, returns scans) | ~30 | ~30 | ~30 | |
 
-The per-worker split is even (each worker's store_sales partial aggregate spent 1,334–1,362 s emitting), so this is not skew. Full metrics: [results/reports/2026-11-28-tpcds-q78-opsum.txt](../results/reports/2026-11-28-tpcds-q78-opsum.txt); full EXPLAIN ANALYZE text for all three builds is in S3 (below).
+The per-worker split is even (each worker's store_sales partial aggregate spent 1,334–1,362 s emitting), so this is not skew. Full metrics: [results/reports/2026-11-28-tpcds-q78-opsum.txt](../results/reports/2026-11-28-tpcds-q78-opsum.txt); full EXPLAIN ANALYZE text for all three builds was kept privately and is not published.
 
 ### perf on worker 1 (whole query, -F 199, frame-pointer call graphs, 397,890 samples)
 By self time:
@@ -93,7 +93,7 @@ So after the first ~25 s the cluster does nothing useful for about 110 s.
 - Each branch is one hash shuffle on the two join keys, then a partial aggregate, a shuffle on the three group keys, and the final aggregate. There are no extra repartitions: 9 exchanges for 6 scans and 3 aggregations, and the final joins are co-partitioned on the group keys.
 - Group keys are `d_year` (int32), `*_item_sk` and `*_customer_sk` (int64, nullable). They go through `GroupValuesColumn` with null tracking, not a specialised packed path. The sums are `spark_checked_sum` on int (quantity) and decimal sums.
 - The partial aggregates reduce nothing: reduction factor 99–100%, because (year, item, customer) is nearly unique per sale. Partial aggregation is pure overhead here.
-- **DuckDB 2.0.1** (SF100 Parquet from S3 on the dev box, 32 threads): 1.81 s and 44 CPU-s for the warm EXPLAIN ANALYZE. Plan (`raw` S3 tarball): `d_year = 2000` on all three date_dim scans, the inner join with date_dim *below* a native ANTI hash join, a single-phase hash group by per branch, and two LEFT joins. 149M rows scanned in total. Scaled ×10, that is roughly 440 CPU-s for SF1000 on one node, against Lakeserve's ~820 CPU-s after the fix, which also pays for shuffles.
+- **DuckDB 2.0.1** (SF100 Parquet from S3 on the development host, 32 threads): 1.81 s and 44 CPU-s for the warm EXPLAIN ANALYZE. Plan: `d_year = 2000` on all three date_dim scans, the inner join with date_dim *below* a native ANTI hash join, a single-phase hash group by per branch, and two LEFT joins. 149M rows scanned in total. Scaled ×10, that is roughly 440 CPU-s for SF1000 on one node, against Lakeserve's ~820 CPU-s after the fix, which also pays for shuffles.
 - **ClickHouse**: not run (no box launched). Its published 20.6 s on 64 cores bounds its CPU at about 1,300 CPU-s.
 
 ## Ranked fix candidates (expected saving from this profile)
@@ -142,7 +142,7 @@ Only q78 has the pathological case, millions of groups under a constant ordered 
 4. q23b at SF1000 (known wrong answers since #364) was not run here.
 
 ## Caveats
-- One profiled worker and one perf run (fp call graphs; Rust std frames are present, but libc memmove frames are unresolved because the report was symbolised on the dev box). The EXPLAIN ANALYZE totals from all four workers agree with it.
+- One profiled worker and one perf run (fp call graphs; Rust std frames are present, but libc memmove frames are unresolved because the report was symbolised on the development host). The EXPLAIN ANALYZE totals from all four workers agree with it.
 - The A/B of the other 16 statements is a single run per cell, so treat differences below about 20% as noise.
 - E1/E2 are experiments, not proposed benchmark settings. Published q78 numbers stay as recorded until a fix lands on main.
 - The DataFusion fork head (7473479b) is one commit (#125, single-aggregation spilling) ahead of the ladder's e3d73306; q78 time is the same as on the ladder build.
@@ -159,13 +159,13 @@ Only q78 has the pathological case, millions of groups under a constant ordered 
   - `2026-11-28-tpcds-q78-perf-incl.txt`
   - `2026-11-28-tpcds-q78-flamegraph-w1.svg` (full names) and `-flamegraph-w1-short.svg` (generics stripped)
   - `2026-11-28-tpcds-q78-perf.folded.gz`
-- In S3, s3://lakeserve-bench-289473115160-usw2/tmp/embb113-q78/perf/:
+- Kept privately and not published:
   - `q78-sf1000-w1-perf.data` (114 MB; needs the prof-e93bfb87 binary, build-id 77fbeeb0b18a88e8ede9297a851a69bdac66673e)
   - `q78-sf1000-w1.folded`
   - `q78-explain-plans.tgz` (EXPLAIN / EXTENDED / ANALYZE for rel, E1 and E2, all-statement EXPLAINs, DuckDB plan and profile)
-- Binaries: s3://lakeserve-bench-289473115160-usw2/tmp/embb113-q78/bin/{rel,prof,e2-drain}-e93bfb87/.
+  - the rel, prof and e2-drain binaries
 
 ## Spend (list price)
 - Cluster: 4× m8gd.4xlarge + m8gd.xlarge at $3.92/h, 23:20 → 01:21 UTC (terminated and verified), 2.0 h: **about $7.9**.
-- Dev box share: about 0.5 h of m8gd.8xlarge for three builds, DuckDB and perf processing, at $1.845/h: **about $0.9**.
-- **Total: about $8.8** of the $20 stream budget. S3 storage of the artefacts is negligible.
+- Development host share: about 0.5 h of m8gd.8xlarge for three builds, DuckDB and perf processing, at $1.845/h: **about $0.9**.
+- **Total: about $8.8**. S3 storage of the artefacts is negligible.

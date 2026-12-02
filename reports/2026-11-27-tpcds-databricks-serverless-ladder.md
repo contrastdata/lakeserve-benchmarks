@@ -1,6 +1,6 @@
 # TPC-DS SF100/SF1000 ladder: Databricks serverless SQL (Medium / Large / XL)
 
-Thread: EMBB-113 ("Rerun Lakeserve on TPC-DS"). Status: **complete** (2026-11-27 21:05 UTC). Sections were added as each warehouse size and scale factor finished; numbers written earlier were not edited afterwards.
+Status: **complete** (2026-11-27 21:05 UTC). Sections were added as each warehouse size and scale factor finished; numbers written earlier were not edited afterwards.
 
 ## Question
 
@@ -8,19 +8,19 @@ How does Databricks serverless SQL, at Medium, Large and XL, compare on the same
 
 ## Engine and hardware
 
-- **Workspace.** Databricks Premium account 4b6ffa1d-062e-4ac9-b9e8-69518602e1ff, workspace 7474658859887413 (`dbc-22758334-11f0`), AWS us-east-2. Unity Catalog metastore `metastore_aws_us_east_2`.
+- **Workspace.** Databricks Premium account, AWS us-east-2. Unity Catalog metastore `metastore_aws_us_east_2`.
 - **Engine version.** `current_version()` returned dbsql_version 2026.46 (u_build_hash 977caddb). Photon is on, as serverless always is.
 - **Warehouses.** These are serverless PRO warehouses, each with 1 cluster (min = max = 1) and a 5-minute auto-stop:
-  - Medium: `tpcds-bench-M`, 4520a67fb34d9e6a, 24 DBU/h.
-  - Large: `tpcds-bench-L`, 5e24a5589795560d, 40 DBU/h.
-  - XL: `tpcds-bench-XL`, f93fa0af3d22f30e, 80 DBU/h.
+  - Medium: `tpcds-bench-M`, 24 DBU/h.
+  - Large: `tpcds-bench-L`, 40 DBU/h.
+  - XL: `tpcds-bench-XL`, 80 DBU/h.
 - **Price used.** Serverless SQL list price of $0.70/DBU, which gives M $16.80/h, L $28/h and XL $56/h. For reference, the earlier runs priced Lakeserve 4× m8gd.4xlarge at $3.92/h, 16× at $15.0/h, and ClickHouse m8gd.16xlarge at $3.69/h.
-- **Client.** `tpcds_bench.py` ran on the Research host with databricks-sql-connector 4.10.0 (no pyarrow), authenticating as OAuth M2M service principal `lakeserve-bench`. The client is not in us-east-2, so client wall time includes about 80 ms of network and polling per statement. The main comparison statistic is therefore the **server-side** `total_time_ms` from query history (compile + queue + execute + fetch). Client wall time is shown beside it.
+- **Client.** `tpcds_bench.py` ran on a client host with databricks-sql-connector 4.10.0 (no pyarrow), authenticating as OAuth M2M service principal `lakeserve-bench`. The client is not in us-east-2, so client wall time includes about 80 ms of network and polling per statement. The main comparison statistic is therefore the **server-side** `total_time_ms` from query history (compile + queue + execute + fetch). Client wall time is shown beside it.
 
 ## Data
 
-- **Source.** The same dsdgen Parquet files the Lakeserve and ClickHouse runs read, copied to `s3://lakeserve-bench-289473115160-use2/tpcds-bench/parquet/sf{100,1000}/`. The SF1000 copy is 970 objects and 251.4 GB, done server-side on 2026-11-27, with every key and size verified against the us-west-2 source.
-- **Tables.** Managed Delta tables in `tpcds_bench.sf100` and `tpcds_bench.sf1000` (catalog storage `s3://lakeserve-bench-289473115160-use2/tpcds-bench/delta/`). Each was built with a plain `CREATE OR REPLACE TABLE … AS SELECT * FROM parquet.\`…\``, with no partitioning or liquid clustering, so the physical row order is the same as the files the other engines read. After loading, `ANALYZE TABLE … COMPUTE STATISTICS FOR ALL COLUMNS` ran on all 24 tables. Predictive optimization is disabled on the catalog, so no background OPTIMIZE or ANALYZE runs between passes.
+- **Source.** The same dsdgen Parquet files the Lakeserve and ClickHouse runs read, copied to S3 in us-east-2. The SF1000 copy is 970 objects and 251.4 GB, done server-side on 2026-11-27, with every key and size verified against the us-west-2 source.
+- **Tables.** Managed Delta tables in `tpcds_bench.sf100` and `tpcds_bench.sf1000` (catalog storage in S3 in us-east-2). Each was built with a plain `CREATE OR REPLACE TABLE … AS SELECT * FROM parquet.\`…\``, with no partitioning or liquid clustering, so the physical row order is the same as the files the other engines read. After loading, `ANALYZE TABLE … COMPUTE STATISTICS FOR ALL COLUMNS` ran on all 24 tables. Predictive optimization is disabled on the catalog, so no background OPTIMIZE or ANALYZE runs between passes.
 - **Row counts.** All 24 tables match `rowcounts.txt` at both scale factors.
 - **Load times.** SF100 took 3.0 min on Medium. SF1000 took 5.0 min on Large: 3.5 min of CTAS and 1.3 min of ANALYZE.
 

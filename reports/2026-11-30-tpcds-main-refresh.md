@@ -1,10 +1,10 @@
-# TPC-DS SF100 + SF1000 on current Lakeserve main, 4 workers (main-refresh, EMBB-113), 2026-11-30
+# TPC-DS SF100 + SF1000 on current Lakeserve main, 4 workers (main-refresh), 2026-11-30
 
-Thread EMBB-113, stream "main-refresh", 2026-11-30 19:31–22:19 UTC.
+Run 2026-11-30 19:31–22:19 UTC.
 
 ## Question
 
-What do the published 4-worker TPC-DS numbers look like on Lakeserve main as of 2026-11-30, which adds lakeserve#370 (catalog revalidation no longer holds up queries), datafusion#127 (cheaper integer IN-list filter in scans) and Victor's datafusion#103 and #119 to the published build? Are all answers still right, and is any statement slower?
+What do the published 4-worker TPC-DS numbers look like on Lakeserve main as of 2026-11-30, which adds lakeserve#370 (catalog revalidation no longer holds up queries), datafusion#127 (cheaper integer IN-list filter in scans) and datafusion#103 and #119 to the published build? Are all answers still right, and is any statement slower?
 
 ## Builds
 
@@ -16,15 +16,15 @@ What do the published 4-worker TPC-DS numbers look like on Lakeserve main as of 
 | no103 (diagnostic) | 4de1fb93 | 540b93a4 with a5a64bd6 (#103) reversed | 7d1954ae | fast-release | baefb4a3e74fd317e5db131e4cd599987f4d73917f8ad47b24f0aebe4622a285 |
 
 - What differs between pub and main, checked by comparing git trees: Lakeserve f32314c6 (#369, release scripts only, not in the binary) and 4de1fb93 (#370: `table_max_staleness_secs` 60 → 600 s plus two invalidations). DataFusion 85cee2cf..540b93a4: a5a64bd6 (#103, `pre_selection_scatter` copies bitmaps a word at a time), cff6da46 (#119, the exact join-key check is credited only with what it adds to the Bloom test under it), f2b4da6b (#127, range-bitmap IN lists) and five dependabot commits that touch only `.github/workflows` and `docs/pyproject.toml`. After 540b93a4 the branch has only further dependabot CI/docs bumps (head 9f16e3da at 19:10 UTC).
-- Main does not pin fork commits; its release workflow builds against the fork branch heads. Built as the published build was: `cargo build --locked --profile fast-release -p lakeserve` from GitHub tarballs (equivalent to `git archive`) of the three exact commits side by side (lakeserve/, datafusion/, arrow-rs/), on dev box i-00cb7ff9a2b3d9ad4 (m8gd.8xlarge), target dir on the instance store (/mnt/b; nothing on /mnt/flowbuild). 5 min 11 s from scratch. The diagnostic variants were built the same way, by reverse-applying the GitHub patch of one commit each.
+- Main does not pin fork commits; its release workflow builds against the fork branch heads. Built as the published build was: `cargo build --locked --profile fast-release -p lakeserve` from GitHub tarballs (equivalent to `git archive`) of the three exact commits side by side (lakeserve/, datafusion/, arrow-rs/), on an m8gd.8xlarge build instance, with the target dir on its instance store. 5 min 11 s from scratch. The diagnostic variants were built the same way, by reverse-applying the GitHub patch of one commit each.
 - No unit tests were run on main; correctness rests on the oracle and the published answers below.
-- Binaries: `s3://lakeserve-bench-289473115160-usw2/tmp/embb113-mainref/bin/{main,pub,no119,no103}/lakeserve` (+ `.sha256`); pub is a copy of `tmp/embb113-candidate/d0967874/lakeserve` (sha checked). Every node reported the expected sha256 (sha256sum on each node) and 4 registered workers before every rung and every repeat session.
+- Binaries: main, pub, no119 and no103, each with a `.sha256`, kept privately and not published; pub is a copy of the 2026-11-29 candidate binary built from d0967874 (sha checked). Every node reported the expected sha256 (sha256sum on each node) and 4 registered workers before every rung and every repeat session.
 
 ## Hardware, data, settings (as published)
 
-- **Cluster** `lakeserve-mainref`, us-west-2: coordinator m8gd.xlarge (on-demand, i-0c6142f48029a67a5) + 4 × m8gd.4xlarge workers (Spot: i-05813f61e0c1beb73, i-02e339ccae4b4cc99, i-0bd74df3948dbfccf, i-0910efc338431baad), block cache on NVMe at 60% of the volume. Priced at $3.92/h (on-demand list incl. coordinator). No Spot reclaim (4 workers registered before and after every step).
-- **Client:** m8gd.xlarge on-demand (i-09af611b4658aca39), same subnet, Spark Connect, one statement at a time. Nothing else ran on the cluster or client.
-- **Data:** Glue `lakeserve_tpcds_bench_sf100` / `_sf1000`, Iceberg v2 at s3://lakeserve-bench-289473115160-usw2/tpcds-bench/iceberg/.
+- **Cluster** `lakeserve-mainref`, us-west-2: coordinator m8gd.xlarge (on-demand) + 4 × m8gd.4xlarge workers (Spot), block cache on NVMe at 60% of the volume. Priced at $3.92/h (on-demand list incl. coordinator). No Spot reclaim (4 workers registered before and after every step).
+- **Client:** m8gd.xlarge on-demand, same subnet, Spark Connect, one statement at a time. Nothing else ran on the cluster or client.
+- **Data:** Glue `lakeserve_tpcds_bench_sf100` / `_sf1000`, Iceberg v2 in us-west-2.
 - **Statements:** published `queries/lakeserve` sets: qual (103) and dsqgen seeds 11/23/37/59 (SF100) or 11/23 (SF1000). "94" = the set ClickHouse also answers (`ch94`). Timeout 900 s (SF100), 1800 s (SF1000).
 - **Caches:** `lakeserve.reuse.rows=false` on every session. Block cache and join-build reuse as shipped; the reuse-off control sets `lakeserve.reuse.enabled=false`.
 - **Protocol per rung** (rung.sh, unchanged from 2026-11-29-tpcds-candidate-ladder-many-users.md), SF1000 first, then SF100: (1) S3-cold: stop every node, wipe the block cache, drop the page cache, start, one qual pass; (2) warm: 2 passes (SF1000) or 3 (SF100), median per statement; (3) fuzz: one pass per seed, same processes; (4) NVMe-cold: stop, keep the block cache, drop the page cache, start, one qual pass; (5) one warm pass with `reuse.enabled=false`. S3 and block-cache counters scraped from every node before and after each step.
@@ -72,7 +72,7 @@ Repeat protocol: sessions in the order main, pub, no119, no103, main, pub, no119
 | 100 | q23a | 3.497 | 3.512 | | | 1.00 | | |
 | 100 | q42 (control) | 0.115 | 0.124 | | | 0.93 | | |
 
-**Verdict: no real slowdown.** Every flagged statement is within ±2% of the published binary on the same nodes, or faster (q24b 0.87, q22 0.94); q24b is bimodal from session to session (main 4.86 / 5.48, pub 5.88 / 5.95). Removing #119 or #103 changes nothing outside ±2% (q24b ±6%, the same bimodality). So neither of Victor's changes has a measurable cost on these statements, and no measurable gain either. The flags in the single-pass cold and new-parameter runs are the same long statements (q09, q22, q23a/b, q24a/b, q28, q47, q59, q93…) and were not repeated separately. SF100 S3-cold q13 (0.77 → 1.83 s) and q09 (1.15 → 1.60 s) are single-pass S3-read outliers; their warm and NVMe-cold times are unchanged.
+**Verdict: no real slowdown.** Every flagged statement is within ±2% of the published binary on the same nodes, or faster (q24b 0.87, q22 0.94); q24b is bimodal from session to session (main 4.86 / 5.48, pub 5.88 / 5.95). Removing #119 or #103 changes nothing outside ±2% (q24b ±6%, the same bimodality). So neither change has a measurable cost on these statements, and no measurable gain either. The flags in the single-pass cold and new-parameter runs are the same long statements (q09, q22, q23a/b, q24a/b, q28, q47, q59, q93…) and were not repeated separately. SF100 S3-cold q13 (0.77 → 1.83 s) and q09 (1.15 → 1.60 s) are single-pass S3-read outliers; their warm and NVMe-cold times are unchanged.
 
 ## Correctness
 
@@ -98,14 +98,14 @@ Repeat protocol: sessions in the order main, pub, no119, no103, main, pub, no119
 | Workers 4 × m8gd.4xlarge ($0.92256/h), 19:35–22:19 | 4 × 2.73 | $10.1 |
 | Coordinator m8gd.xlarge ($0.23064/h) | 2.73 | $0.63 |
 | Client m8gd.xlarge | 2.73 | $0.63 |
-| Dev box m8gd.8xlarge ($1.84512/h): 19:31–19:38 build, 19:57–20:06 variants | 0.27 | $0.50 |
+| Build instance m8gd.8xlarge ($1.84512/h): 19:31–19:38 build, 19:57–20:06 variants | 0.27 | $0.50 |
 | S3 requests (~0.3M GETs) | | $0.1 |
-| **Total** | | **about $11.9** of the $20 cap |
+| **Total** | | **about $11.9** |
 
-Teardown: cluster and client terminated at 22:19 UTC and confirmed with `aws ec2 describe-instances` (all six `terminated`); client security group and the `lakeserve/mainref` secret deleted; dev box i-00cb7ff9a2b3d9ad4 `stopped` (since 20:06 UTC). Nothing else was touched.
+Teardown: cluster and client terminated at 22:19 UTC and confirmed with `aws ec2 describe-instances` (all six `terminated`); client security group and the `lakeserve/mainref` secret deleted; build instance `stopped` (since 20:06 UTC). Nothing else was touched.
 
 ## Files
 
 - [results/reports/2026-11-30-tpcds-main-refresh-perq.csv](../results/reports/2026-11-30-tpcds-main-refresh-perq.csv): same columns as the candidate perq CSV, workers=4, `sf` written as 100 / 1000. The `cand_*` columns hold **this run (main)**; `pubfix1_*`, `cffix1_*`, `cfmain_*` are copied from the candidate CSV for reference. The published-build comparison values are the candidate CSV's `cand_*` columns at workers=4.
 - [results/statements/2026-11-30-tpcds-main-refresh.csv](../results/statements/2026-11-30-tpcds-main-refresh.csv) (raw records: `2026-11-30-tpcds-main-refresh.jsonl.gz` in the raw-data release, [raw/MANIFEST.csv](../raw/MANIFEST.csv)): every timed statement (ladder and repeats, field `run`).
-- Kit, logs, counters and kept answers: Research `~/.capy/work/embb113/main-refresh/` (kit/drive.sh, rung.sh, analyze.py, repan.py, mkraw.py, oracle_check.py; kit/pulled/latest.tgz).
+- The kit (drive.sh, rung.sh, analyze.py, repan.py, mkraw.py, oracle_check.py), logs, counters and kept answers were kept privately and are not published.

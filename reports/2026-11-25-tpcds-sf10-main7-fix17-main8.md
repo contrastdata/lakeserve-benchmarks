@@ -1,33 +1,33 @@
 # TPC-DS SF10: Lakeserve main7 vs fix17 vs main8 (single node and local cluster)
 
-Thread EMBB-113. Recorded 2026-11-25.
+Recorded 2026-11-25.
 
 ## Question
 
-Did the four optimizer fixes #299, #307, #313 and #318 change TPC-DS, and did Victor's later multi-node changes help or hurt on a workload neither was tuned on?
+Did the four optimizer fixes #299, #307, #313 and #318 change TPC-DS, and did the later multi-node changes help or hurt on a workload neither was tuned on?
 
 ## Builds
 
-All three builds are Lakeserve 0.1.8 with the fast-release profile, built by EMBB-104 in `/mnt/flowbuild/agents/capy-jacob/lsfix2`.
+All three builds are Lakeserve 0.1.8 with the fast-release profile.
 
 | Name | Lakeserve | DataFusion fork | arrow-rs | sha256 (first 16) |
 |---|---|---|---|---|
 | main7 | main before #298; the exact commit is not recorded (built about 19:20 UTC on 2026-11-24, before #299 merged) | the fork head at that time | the fork head at that time | f393ba8b3ec186cf |
-| fix17 | main with #299, #307, #313, #308 and #317, plus #318 (per EMBB-104) | 107a114 | 7d1954a | 50a9438000d5d8ff |
-| main8 | 4de9e591 (#325). It has #299, #307 and #313, and Victor's #314, #324, #278, #321, #319 and #325, but **not #318** | 70af10d (#114) | 7d1954a | ebc773a1906152c8 |
+| fix17 | main with #299, #307, #313, #308 and #317, plus #318 | 107a114 | 7d1954a | 50a9438000d5d8ff |
+| main8 | 4de9e591 (#325). It has #299, #307 and #313, and the multi-node changes #314, #324, #278, #321, #319 and #325, but **not #318** | 70af10d (#114) | 7d1954a | ebc773a1906152c8 |
 
 ## Setup
 
-- **Host:** Research, 16-core Neoverse-V2 with 123 GB RAM. It is shared, with a load average of 10–25 during both phases, from other threads' cargo builds (EMBB-104 ran niced compiles throughout).
-- **Data:** TPC-DS SF10, Glue database `lakeserve_tpcds_sf10` (catalog 289473115160, us-west-2), Iceberg on `s3://lakeserve-bench-289473115160-usw2/iceberg`.
+- **Host:** a shared 16-core Neoverse-V2 machine with 123 GB RAM. It had a load average of 10–25 during both phases, from other cargo builds (niced compiles ran throughout).
+- **Data:** TPC-DS SF10, Glue database `lakeserve_tpcds_sf10` in us-west-2, stored as Iceberg in S3.
 - **Queries:** the 99 DataFusion `tests/tpc-ds` queries, which make 103 statements (14, 23, 24 and 39 split into a and b), run through Spark Connect.
 - **Topologies:**
   - Single node: one coordinator per build, with `LAKESERVE_MEMORY__FRACTION=0.2` and a 12 GiB disk block cache.
-  - Local cluster: a coordinator and 2 workers per build, all on Research, each with `MEMORY__FRACTION=0.15` and a 6 GiB block cache.
-- **Protocol:** all builds run side by side. Each statement runs on every build in turn, in one untimed warming pass and then 3 timed passes, with the build order rotating each pass. Reuse is off (`lakeserve.reuse.enabled=false` in the session and `LAKESERVE_SESSION__LAKESERVE__REUSE__ENABLED=false` at startup). The block caches are warm, and the data was already on disk from LAKE-9's runs.
+  - Local cluster: a coordinator and 2 workers per build, all on the same host, each with `MEMORY__FRACTION=0.15` and a 6 GiB block cache.
+- **Protocol:** all builds run side by side. Each statement runs on every build in turn, in one untimed warming pass and then 3 timed passes, with the build order rotating each pass. Reuse is off (`lakeserve.reuse.enabled=false` in the session and `LAKESERVE_SESSION__LAKESERVE__REUSE__ENABLED=false` at startup). The block caches are warm, and the data was already on disk from earlier runs.
 - **Correctness:** every result is hashed, with rows sorted and floats rounded to 9 significant digits, and the hashes are compared across builds and across passes.
 - **Cost:** none. This is a local host, so the run is not priced.
-- **Harness:** `/mnt/flowbuild/agents/capy-jacob/tpcds-rerun/` (`abn.py`, `start.sh`, `run.sh`).
+- **Harness:** `abn.py`, `start.sh` and `run.sh` (see Raw data).
 
 ## Run 1: 2026-11-25 01:14–01:42 UTC
 
@@ -58,7 +58,7 @@ On single node, every per-statement difference larger than 10% is under 0.25 s i
 
 **Reading:**
 - **The four optimizer fixes did not hurt TPC-DS.** fix17 against main7 is flat in both topologies.
-- **Victor's changes help on the cluster:** about 7% less CPU, q14a 35% faster, and q78 and q80 faster.
+- **The multi-node changes help on the cluster:** about 7% less CPU, q14a 35% faster, and q78 and q80 faster.
 - **Two possible cluster regressions in main8:** q23a (+0.7–1.2 s) and q72 (+0.4–0.7 s). Run 2 rechecks both.
 
 ## Caveats
@@ -74,7 +74,7 @@ Every timed statement of both runs, one node and cluster: `results/statements/20
 
 ## Run 2: 2026-11-25 01:56–02:37 UTC, adding main9 (current main)
 
-**main9:** lakeserve `fa7de428` (origin/main at #327, with #318, #326 and #322), DataFusion fork 70af10d, arrow-rs 7d1954a, fast-release profile, sha256 96b28e84d3ec7ddc. The setup and protocol match run 1, with four builds side by side. The host load average was 11–30, and EMBB-104's niced clippy/test pass ran alongside.
+**main9:** lakeserve `fa7de428` (origin/main at #327, with #318, #326 and #322), DataFusion fork 70af10d, arrow-rs 7d1954a, fast-release profile, sha256 96b28e84d3ec7ddc. The setup and protocol match run 1, with four builds side by side. The host load average was 11–30, and a niced clippy/test pass ran alongside.
 
 **Correctness:** all 103 statements return identical answers on all four builds, in both topologies, on every pass. There were no errors and no timeouts.
 
@@ -102,6 +102,6 @@ Wall time on this host swings by up to 2 s on sub-second statements; one pass of
 ## Conclusions
 
 - **The four optimizer fixes (#299, #307, #313, #318) are neutral on TPC-DS SF10:** fix17 against main7 is flat in time and CPU, on both topologies and in both runs. They don't help TPC-DS, and they don't hurt it.
-- **Victor's multi-node work (#314, #324 and the rest) cuts cluster CPU by about 6–7%,** with large repeatable cuts on q14a, q78, q47 and q31. Single-node time and CPU don't change.
+- **The multi-node work (#314, #324 and the rest) cuts cluster CPU by about 6–7%,** with large repeatable cuts on q14a, q78, q47 and q31. Single-node time and CPU don't change.
 - **Current main (main9) keeps those cluster CPU gains and returns identical answers.** Its wall-time totals sit inside the host noise, from −3% to +3% against main7.
 - No statement regresses in both runs, by time or by CPU.

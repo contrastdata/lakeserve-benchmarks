@@ -1,6 +1,6 @@
-# TPC-DS SF100/SF1000 rerun: Databricks serverless SQL Medium / Large / XL (EMBB-113, 2026-11-29)
+# TPC-DS SF100/SF1000 rerun: Databricks serverless SQL Medium / Large / XL (2026-11-29)
 
-Thread: EMBB-113, stream "databricks". Runs: 2026-11-29 06:10–07:20 UTC. This record adds a second sample next to the published [2026-11-27 ladder](2026-11-27-tpcds-databricks-serverless-ladder.md). That record is unchanged.
+Runs: 2026-11-29 06:10–07:20 UTC. This record adds a second sample next to the published [2026-11-27 ladder](2026-11-27-tpcds-databricks-serverless-ladder.md). That record is unchanged.
 
 ## Question
 
@@ -10,18 +10,18 @@ If we rerun the published Databricks protocol exactly, on the same warehouses, d
 
 ## Engine, warehouses and client
 
-- **Workspace.** Databricks Premium workspace 7474658859887413 (`dbc-22758334-11f0`), AWS us-east-2, Unity Catalog.
+- **Workspace.** Databricks Premium workspace, AWS us-east-2, Unity Catalog.
 - **Engine version.** `current_version()` returned dbsql_version **2026.46**, u_build_hash 977caddbb1f5c46019706353401a32b8cbbd0466 and r_build_hash f4d566620bd900e1856140b34f3a97cd992e1aac. This is the same build as the published run. Photon is always on in serverless.
 - **Warehouses.** These are the same three warehouses as published, unchanged. Each is serverless PRO with 1 cluster (min = max = 1), a 5-minute auto-stop and spot policy COST_OPTIMIZED:
-  - Medium: `tpcds-bench-M`, 4520a67fb34d9e6a, 24 DBU/h, $16.80/h.
-  - Large: `tpcds-bench-L`, 5e24a5589795560d, 40 DBU/h, $28/h.
-  - XL: `tpcds-bench-XL`, f93fa0af3d22f30e, 80 DBU/h, $56/h.
-- **Client (changed, an improvement).** The client was a new m8g.large in **us-east-2a** (i-09fc1c40e213b4a69, Ubuntu 24.04 arm64, chrony on the Amazon time source). It ran `tpcds_bench.py` with databricks-sql-connector 4.10.0 and databricks-sdk 0.171.0, without pyarrow (the same versions as published), as OAuth M2M service principal `lakeserve-bench`. The published client was the Research host, outside us-east-2, which added about 80 ms per statement. Databricks does not say which AZ serverless compute runs in, so the client is in the same region, and same-AZ is not guaranteed. **Server-side times from query history are the primary statistic, as published.** They do not depend on where the client is. Client wall time is shown beside them; it is now 2–3% above server-side, against 4–6% before.
+  - Medium: `tpcds-bench-M`, 24 DBU/h, $16.80/h.
+  - Large: `tpcds-bench-L`, 40 DBU/h, $28/h.
+  - XL: `tpcds-bench-XL`, 80 DBU/h, $56/h.
+- **Client (changed, an improvement).** The client was a new m8g.large in **us-east-2a** (Ubuntu 24.04 arm64, chrony on the Amazon time source). It ran `tpcds_bench.py` with databricks-sql-connector 4.10.0 and databricks-sdk 0.171.0, without pyarrow (the same versions as published), as OAuth M2M service principal `lakeserve-bench`. The published client was a host outside us-east-2, which added about 80 ms per statement. Databricks does not say which AZ serverless compute runs in, so the client is in the same region, and same-AZ is not guaranteed. **Server-side times from query history are the primary statistic, as published.** They do not depend on where the client is. Client wall time is shown beside them; it is now 2–3% above server-side, against 4–6% before.
 - **Concurrency.** The three warehouses ran at the same time, one ladder per warehouse: SF100, then SF1000, then an explicit stop. The published SF1000 runs were also concurrent; at SF100, Medium ran alone and Large and XL ran together. The warehouses are separate compute, and the client was almost idle (one statement in flight per warehouse).
 
 ## Data
 
-- Managed Delta tables `tpcds_bench.sf100` and `tpcds_bench.sf1000` (storage `s3://lakeserve-bench-289473115160-use2/tpcds-bench/delta/`). They were built 2026-11-27 by plain CTAS from the same dsdgen Parquet the other engines read, with no clustering, followed by ANALYZE. Predictive optimization is disabled on the catalog.
+- Managed Delta tables `tpcds_bench.sf100` and `tpcds_bench.sf1000` (stored in S3 in us-east-2). They were built 2026-11-27 by plain CTAS from the same dsdgen Parquet the other engines read, with no clustering, followed by ANALYZE. Predictive optimization is disabled on the catalog.
 - **Checked before the run.** There are 24 tables per schema. `information_schema.tables` shows them created 2026-11-27 05:29–05:31 (SF100) and 05:49–05:52 (SF1000), last altered 05:32 and 05:53 (the ANALYZE). Nothing has touched them since. `count(*)` matches `rowcounts.txt` for all 24 tables at both scales: 959,037,905 rows at SF100 and 6,347,386,005 at SF1000.
 
 ## Protocol (identical to `dbx-ladder.sh`)
@@ -119,7 +119,7 @@ The service principal cannot read `system.billing.usage`: `INSUFFICIENT_PERMISSI
 | XL (includes 3.9 min idle, see below) | 50.0 min | 66.6 | 46.62 |
 | **Databricks total** | | **131.4** | **92.00** |
 | Client m8g.large, us-east-2, about 1.3 h at $0.0898/h | | | about 0.12 |
-| **Stream total (list price)** | | | **about 92.1** (budget $125) |
+| **Total (list price)** | | | **about 92.1** |
 
 The published ladder cost about $117, but that included both data loads, a Small warehouse start and 5-minute auto-stop tails. This rerun stopped each warehouse explicitly, so there was no auto-stop tail.
 
@@ -130,16 +130,16 @@ The published ladder cost about $117, but that included both data loads, a Small
 
 ## Final state
 
-All three warehouses were confirmed **STOPPED** at 07:20 UTC (`GET /api/2.0/sql/warehouses/{id}`). The client instance was terminated after this record was written (see the stream's instances.txt). Victor's warehouses were not touched.
+All three warehouses were confirmed **STOPPED** at 07:20 UTC (`GET /api/2.0/sql/warehouses/{id}`). The client instance was terminated after this record was written. No other warehouse was touched.
 
 ## Caveats
 
 - **Region and data layout.** As published: us-east-2, Delta tables without clustering, while the Lakeserve and ClickHouse numbers come from us-west-2.
 - **Samples.** Each cold and fuzz value is a single sample. This rerun is the second sample, and the two agree within ±6% on every 94-statement total.
-- **Client wall time.** It is not comparable with the published client column, because the client moved from Research to us-east-2.
+- **Client wall time.** It is not comparable with the published client column, because the client moved from a host outside us-east-2 into us-east-2.
 
 ## Raw data
 
 - Per-statement numbers: [results/reports/2026-11-29-tpcds-databricks-rerun.csv](../results/reports/2026-11-29-tpcds-databricks-rerun.csv). Columns: sf, size, phase, seed, q, client_s, server_s, n, pub_server_s, pub_client_s. Warm values are medians.
 - Phase summaries: [results/reports/2026-11-29-tpcds-databricks-rerun-summary.csv](../results/reports/2026-11-29-tpcds-databricks-rerun-summary.csv). Per-statement changes above 10%: [results/reports/2026-11-29-tpcds-databricks-rerun-deltas.csv](../results/reports/2026-11-29-tpcds-databricks-rerun-deltas.csv).
-- Everything else is in `s3://lakeserve-bench-289473115160-usw2/tmp/embb113-databricks/dbx-rerun-2026-11-29.tgz` (100 MB): bench jsonl, query history with metrics, every kept answer, logs and the scripts (`dbx-ladder.sh` copy, `run-size.sh`, `ana.py`, `stopwatch.sh`).
+- Everything else (bench jsonl, query history with metrics, every kept answer, logs and the scripts: a `dbx-ladder.sh` copy, `run-size.sh`, `ana.py`, `stopwatch.sh`) was kept privately and is not published.

@@ -1,12 +1,12 @@
-# TPC-DS SF100 and SF1000: cold-read fairness audit and NVMe-resident cold protocol for Lakeserve (EMBB-113, 2026-11-28)
+# TPC-DS SF100 and SF1000: cold-read fairness audit and NVMe-resident cold protocol for Lakeserve (2026-11-28)
 
-**Question.** Jacob asked whether the published cold numbers compare like with like. ClickHouse on MergeTree keeps its data on local NVMe, so its "cold" pass reads local NVMe, while Lakeserve's published cold pass reads S3. This record (1) audits every published cold and warm protocol from the scripts and raw logs, (2) defines a fair NVMe-resident cold protocol, and (3) re-runs Lakeserve on 4 workers with S3-cold, NVMe-resident cold and warm passes, with per-node S3 request counters around every timed pass.
+**Question.** Do the published cold numbers compare like with like? ClickHouse on MergeTree keeps its data on local NVMe, so its "cold" pass reads local NVMe, while Lakeserve's published cold pass reads S3. This record (1) audits every published cold and warm protocol from the scripts and raw logs, (2) defines a fair NVMe-resident cold protocol, and (3) re-runs Lakeserve on 4 workers with S3-cold, NVMe-resident cold and warm passes, with per-node S3 request counters around every timed pass.
 
-Runs: 2026-11-28 23:28 UTC to 2026-11-29 02:24 UTC. Stream "cold", thread EMBB-113.
+Runs: 2026-11-28 23:28 UTC to 2026-11-29 02:24 UTC.
 
 ## 1. Audit: what each published protocol really measured
 
-Sources: `tpcds-rerun/ladder.sh`, `cluster.sh`, `ch-ud.sh`, `ch-ice-ud.sh`, `chice.sh`, `chice-restart.sh`, `dbx-ladder.sh`, `tpcds_bench.py`, the raw ladder logs and jsonl, the Databricks record.
+Sources: `ladder.sh`, `cluster.sh`, `ch-ud.sh`, `ch-ice-ud.sh`, `chice.sh`, `chice-restart.sh`, `dbx-ladder.sh`, `tpcds_bench.py`, the raw ladder logs and jsonl, the Databricks record.
 
 | Engine | Protocol | Where the bytes come from on the timed pass | What is cold | Fair? |
 |---|---|---|---|---|
@@ -35,10 +35,10 @@ Order per build and scale factor: (a), (c), (b), then the reuse-off warm on fix1
 
 - **Builds** (fast-release, aarch64; DataFusion fork `lakeserve` 7473479b, arrow-rs fork `lakeserve` 7d1954ae, as pinned by e93bfb87; 2bb9d68d does not change the pins):
   - **fix1** = e93bfb87 + 2bb9d68d (lakeserve#367, open), sha256 `a94baa283d5a4f7b1af830d811c17e13e4a24382b0ae75d8e654d42c98c57bae`. This is the binary behind every published Lakeserve TPC-DS number.
-  - **main** = origin/main e93bfb87 (unchanged since 23:10 UTC), sha256 `6ee45d532163cb7101f55be2149aebf292de6c42087a3ef4c3b0fcbb50b97932` (the program's shared build, `s3://…/tmp/embb113-snowflake/main-e93bfb87/`).
-  - Every node reported the expected sha before each build's runs (`cluster.sh use`). Binaries staged in `s3://lakeserve-bench-289473115160-usw2/tmp/embb113-cold/bin/`.
+  - **main** = origin/main e93bfb87 (unchanged since 23:10 UTC), sha256 `6ee45d532163cb7101f55be2149aebf292de6c42087a3ef4c3b0fcbb50b97932`.
+  - Every node reported the expected sha before each build's runs (`cluster.sh use`).
 - **Hardware:** coordinator m8gd.xlarge (on-demand) + 4 × m8gd.4xlarge workers (Spot), us-west-2, block cache at 60% of each node's NVMe (560 GB per worker). Priced at $3.92/h as published. Client: m8gd.xlarge in the same VPC, one statement at a time. The worker count was checked before and after every run: 4 throughout, no evictions.
-- **Data:** Glue `lakeserve_tpcds_bench_sf100` / `_sf1000`, Iceberg v2 in `s3://lakeserve-bench-289473115160-usw2/tpcds-bench/iceberg/`.
+- **Data:** Glue `lakeserve_tpcds_bench_sf100` / `_sf1000`, Iceberg v2 in S3, us-west-2.
 - **Statements:** the published `queries/lakeserve/qual` set (103 statements); geomeans and sums are over the 94 that ClickHouse also answers. Timeout 900 s (SF100) and 1800 s (SF1000). Result reuse off (`lakeserve.reuse.rows=false`) on every pass.
 - **Counters:** `lakeserve_object_store_get_requests_total` / `get_bytes_total` (they sit below every cache, so they count real S3 requests) scraped from every node right before and after each timed pass.
 
@@ -99,7 +99,7 @@ ClickHouse's small fact-filtered scans (q03, q37, q82, q92) stay 5–10× faster
 
 ## Spend (list price, not billing)
 
-Cluster ($3.92/h) and client m8gd.xlarge ($0.2306/h) from 23:21 to about 02:30 UTC, about 3.2 h: **about $13.3**, plus about $0.3 of S3 requests. Total **about $13.6** against the $30 stream budget.
+Cluster ($3.92/h) and client m8gd.xlarge ($0.2306/h) from 23:21 to about 02:30 UTC, about 3.2 h: **about $13.3**, plus about $0.3 of S3 requests. Total **about $13.6**.
 
 ## Caveats
 
@@ -112,4 +112,4 @@ Cluster ($3.92/h) and client m8gd.xlarge ($0.2306/h) from 23:21 to about 02:30 U
 
 - Per-statement records: [results/statements/2026-11-28-tpcds-cold-fairness-lakeserve.csv](../results/statements/2026-11-28-tpcds-cold-fairness-lakeserve.csv) (raw records: `2026-11-28-tpcds-cold-fairness-lakeserve.jsonl.gz` in the raw-data release, [raw/MANIFEST.csv](../raw/MANIFEST.csv)) (field `run` names build, scale and protocol).
 - S3 / block-cache counters before and after each pass, plus block-cache sizes and meminfo after each restart: `2026-11-28-tpcds-cold-fairness-counters.txt` (raw-data release, [raw/MANIFEST.csv](../raw/MANIFEST.csv)).
-- Full answers, logs and scripts: `s3://lakeserve-bench-289473115160-usw2/tmp/embb113-cold/cold-results.tgz` and `scripts.tgz`.
+- Full answers, logs and scripts were kept privately and are not published.

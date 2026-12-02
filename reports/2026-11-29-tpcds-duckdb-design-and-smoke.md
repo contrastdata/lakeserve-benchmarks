@@ -1,10 +1,10 @@
-# DuckDB to the ClickHouse standard: design, harness and smoke test (EMBB-113, 2026-11-29) — SMOKE
+# DuckDB to the ClickHouse standard: design, harness and smoke test (2026-11-29) — SMOKE
 
-**Status: smoke test (phase 1).** These are single-sample smoke numbers that check the harness and set the phase 2 plan. They are not the publishable comparison. Phase 2 runs the full suites below after the parent confirms the budget ($30 allotted).
+**Status: smoke test (phase 1).** These are single-sample smoke numbers that check the harness and set the phase 2 plan. They are not the publishable comparison. Phase 2 runs the full suites below.
 
 **Question.** How does DuckDB do under the standards the ClickHouse comparison used: matched-price hardware, the same Iceberg tables and its own native storage, TPC-DS SF100 and SF1000 with the published statements and parameter sets, the published cold, warm and fuzzed protocols, and the many-users BI mix?
 
-Stream "duckdb", thread EMBB-113. Smoke ran from 06:07 to 07:33 UTC on 2026-11-29.
+Smoke ran from 06:07 to 07:33 UTC on 2026-11-29.
 
 ## Design (for phase 2)
 
@@ -20,8 +20,8 @@ Stream "duckdb", thread EMBB-113. Smoke ran from 06:07 to 07:33 UTC on 2026-11-2
 
 | Mode | What DuckDB reads | Counterpart |
 |---|---|---|
-| **Iceberg** | Glue `lakeserve_tpcds_bench_sf100` / `_sf1000`, read only. `ATTACH '289473115160' AS glue (TYPE iceberg, ENDPOINT_TYPE glue, MAX_TABLE_STALENESS '60 seconds')`, S3 secret from the instance role, one view per table. These are the same Iceberg v2 files Lakeserve and ClickHouse-on-Iceberg read. | ClickHouse `IcebergS3` |
-| **Native** | `/mnt/nvme/db/tpcds_sfSF.duckdb`, opened read only, loaded with plain `CREATE TABLE AS SELECT * FROM read_parquet('s3://…/tpcds-bench/parquet/sfSF/<table>/*.parquet')`. These are the dsdgen Parquet files ClickHouse's MergeTree tables were loaded from. File order, no sort, no keys, no indexes. Loading takes 37 s at SF100 (30.8 GB file) and 178 s at SF1000 (301.8 GB). | ClickHouse MergeTree |
+| **Iceberg** | Glue `lakeserve_tpcds_bench_sf100` / `_sf1000`, read only. `ATTACH '<AWS account id>' AS glue (TYPE iceberg, ENDPOINT_TYPE glue, MAX_TABLE_STALENESS '60 seconds')`, S3 secret from the instance role, one view per table. These are the same Iceberg v2 files Lakeserve and ClickHouse-on-Iceberg read. | ClickHouse `IcebergS3` |
+| **Native** | `/mnt/nvme/db/tpcds_sfSF.duckdb`, opened read only, loaded with plain `CREATE TABLE AS SELECT * FROM read_parquet(...)` over each table's Parquet files in S3. These are the dsdgen Parquet files ClickHouse's MergeTree tables were loaded from. File order, no sort, no keys, no indexes. Loading takes 37 s at SF100 (30.8 GB file) and 178 s at SF1000 (301.8 GB). | ClickHouse MergeTree |
 
 **Metadata staleness, a parity setting.** ClickHouse-on-Iceberg ran with `iceberg_metadata_staleness_ms=60000`, so it reused Iceberg metadata for up to 60 s. DuckDB's equivalent is `MAX_TABLE_STALENESS '60 seconds'` on the ATTACH. Without it, DuckDB fetches the Glue table, the metadata JSON, the manifest list and the manifests again on every statement. That adds about 0.2–0.5 s of binding time per statement even when the data is cached: q03 at SF100 binds in 0.22 s and takes 0.33 s warm, against 0.12 s with staleness. The primary Iceberg configuration (`iceberg-st60`) therefore uses 60 s, as ClickHouse did. The shipped default is reported as a second row. Turning off external file cache validation (`NO_VALIDATION`) made no difference, so it stays at the default.
 
@@ -42,7 +42,7 @@ All protocols are the published ones (`ladder.sh`, the cold-fairness record). Th
 - **Many users (BI mix):** `conc.py duckdb --sf 100 --users 1,16,32,64 --seconds 300 --warmup 60`, the published 21-statement mix across the 5 parameter sets. Each user has its own DuckDB connection (`cursor()`) on one shared database, in both storage modes. Memory (`duckdb_memory()`, process RSS/HWM, MemAvailable) is sampled every 2 s.
 - **Correctness:** every TPC-DS answer is digested and compared with the published DuckDB 2.0.1 NULLS LAST oracle (`duckdb_nl`, `compare.py`). Native and Iceberg are also compared with each other. The BI mix checks that each statement gives one digest across users.
 
-### Harness changes (copies in `~/.capy/work/embb113/duckdb/bench`)
+### Harness changes
 
 - `tpcds_bench.py`, engine `duckdb`:
   - `DUCKDB_STORAGE=parquet|iceberg|native`. `parquet` is the unchanged oracle path, still at 100GB by default.
@@ -100,7 +100,7 @@ A 30 s run (10 s warm-up) of the BI mix on DuckDB native SF100 with 1 and 8 user
 - **No errors, no timeouts and no OOMs** in any pass: 103/103 statements answered in every pass of every configuration.
 - **Against the DuckDB 2.0.1 oracle (`duckdb_nl`):** 102/103 identical on every configuration at both scale factors. The exception is **q65**, the known case of ties under LIMIT 100. Its tied rows differ between runs of the same engine: the oracle itself, native and Iceberg each pick different rows. It is not a wrong answer.
 - **Native against Iceberg:** 102/103 identical at SF100 and SF1000, again except q65.
-- **q23b at SF1000** matches the oracle on both DuckDB modes. q23b is wrong only on Lakeserve builds with #364. That is a pre-existing Lakeserve failure, unrelated to this stream.
+- **q23b at SF1000** matches the oracle on both DuckDB modes. q23b is wrong only on Lakeserve builds with #364. That is a pre-existing Lakeserve failure, unrelated to this work.
 - The Iceberg tables store the TPC-DS surrogate keys as BIGINT, while the dsdgen Parquet uses the kit's types. Every digest still matches, so the type difference does not change any answer.
 
 ## Phase 2 estimate (list price, m8gd.16xlarge at $3.69/h; one box does everything, in sequence)
@@ -113,22 +113,22 @@ A 30 s run (10 s warm-up) of the BI mix on DuckDB native SF100 with 1 and 8 user
 | SF1000 native: cold over local disk ×2, warm ×2, fuzz ×2 seeds | 25 min | $1.55 |
 | SF1000 Iceberg st60: S3-cold ×2, warm ×2, fuzz ×2 | 65 min | $4.00 |
 | BI mix SF100, users 1/16/32/64, 300 s + 60 s warm-up, native and Iceberg | 50 min | $3.10 |
-| Iceberg SF1000 diagnosis (q68/q79/q72 profiles, S3 bytes per pass) and an `external_file_cache_spill` A/B (if approved) | 25 min | $1.55 |
+| Iceberg SF1000 diagnosis (q68/q79/q72 profiles, S3 bytes per pass) and an `external_file_cache_spill` A/B (optional, decision 2 below) | 25 min | $1.55 |
 | Analysis, transfers, slack | 20 min | $1.25 |
 | **Total** | **about 3.6 h** | **about $13.2** |
 
-With 1.5× contingency for reruns, OOM recovery or a slow S3 day, the total is **about $20**, inside the $30 phase 2 budget. S3 request charges are a few cents. DuckDB's numbers do not depend on the Lakeserve candidate build, so phase 2 can run at any time. Only the side-by-side tables need the redone Lakeserve numbers.
+With 1.5× contingency for reruns, OOM recovery or a slow S3 day, the total is **about $20**. S3 request charges are a few cents. DuckDB's numbers do not depend on the Lakeserve candidate build, so phase 2 can run at any time. Only the side-by-side tables need the redone Lakeserve numbers.
 
-**Decisions for the parent:**
+**Open decisions:**
 1. Publish DuckDB on Iceberg with `MAX_TABLE_STALENESS '60 seconds'` as the primary row, mirroring ClickHouse's 60 s metadata staleness, with the shipped default as a second row. Recommended.
 2. Whether to A/B `external_file_cache_spill` at SF1000. When the in-memory cache evicts a block, this setting keeps it in the NVMe temp directory instead of dropping it. That is the closest DuckDB counterpart of ClickHouse-on-Iceberg's 2 TB NVMe filesystem cache and Lakeserve's NVMe block cache. If it helps, it is arguably the like-for-like setting, but it is not DuckDB's default.
 
 ## Spend (list price)
 
-- m8gd.16xlarge i-0df8229031e13eca0, on-demand, 06:07:40 to 07:32:36 UTC (1.42 h × $3.69): **$5.22**. About 11 minutes of that was idle while a polling loop waited on a load that had already finished.
+- m8gd.16xlarge, on-demand, 06:07:40 to 07:32:36 UTC (1.42 h × $3.69): **$5.22**. About 11 minutes of that was idle while a polling loop waited on a load that had already finished.
 - S3 GET requests (two SF1000 Iceberg passes, about 250 GB each, plus SF100) and Glue calls: under $0.20.
-- No dev box build time.
-- **Total about $5.4** of the $10 phase 1 budget.
+- No build-host time.
+- **Total about $5.4**.
 
 ## Caveats
 
@@ -142,5 +142,5 @@ With 1.5× contingency for reruns, OOM recovery or a slow S3 day, the total is *
 
 - Per-statement records, all TPC-DS smoke runs: [results/statements/2026-11-29-tpcds-duckdb-smoke.csv](../results/statements/2026-11-29-tpcds-duckdb-smoke.csv) (raw records: `2026-11-29-tpcds-duckdb-smoke.jsonl.gz` in the raw-data release, [raw/MANIFEST.csv](../raw/MANIFEST.csv)) (field `run`: `duckdb-sfSF-{native,iceberg,iceberg-st60}`).
 - BI mix harness check: [results/concurrency/2026-11-29-tpcds-duckdb-smoke-conc.csv](../results/concurrency/2026-11-29-tpcds-duckdb-smoke-conc.csv) (raw records: `2026-11-29-tpcds-duckdb-smoke-conc.jsonl.gz` in the raw-data release, [raw/MANIFEST.csv](../raw/MANIFEST.csv)).
-- Full answers, logs and load logs: `s3://lakeserve-bench-289473115160-usw2/tmp/embb113-duckdb/smoke-results.tgz`. A copy is unpacked on Research at `~/.capy/work/embb113/duckdb/smoke/`.
-- Harness copies: `~/.capy/work/embb113/duckdb/bench/`.
+- Full answers, logs and load logs were kept privately and are not published.
+- Harness: [harness/tpcds_bench.py](../harness/tpcds_bench.py), [harness/conc.py](../harness/conc.py), [harness/compare.py](../harness/compare.py) and [scripts/duckdb/load_native.py](../scripts/duckdb/load_native.py). duck-ladder.sh and an.py were kept privately and are not published.

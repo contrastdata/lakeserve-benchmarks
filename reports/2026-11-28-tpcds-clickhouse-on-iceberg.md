@@ -1,11 +1,11 @@
-# TPC-DS SF100 and SF1000: ClickHouse reading Lakeserve's Iceberg tables from S3 (EMBB-113, 2026-11-28)
+# TPC-DS SF100 and SF1000: ClickHouse reading Lakeserve's Iceberg tables from S3 (2026-11-28)
 
 **Question:** in the earlier TPC-DS ladder, ClickHouse read its own MergeTree tables on local NVMe. How does it do when it reads the same Iceberg tables in S3 that Lakeserve reads, with no loading step?
 
 ## Setup
 
 - **ClickHouse:** 26.11.4.11 (official apt `stable`; the earlier run used 26.11.2.4) on one m8gd.16xlarge (64 vCPU, 256 GB, 2 NVMe in RAID0) at $3.69/h, the same instance type and price as the MergeTree run.
-  - **Tables:** `IcebergS3` tables (`tpcds_ice_sf100`, `tpcds_ice_sf1000`) over each Glue table's location in `s3://lakeserve-bench-289473115160-usw2/tpcds-bench/iceberg/lakeserve_tpcds_bench_sf{100,1000}.db/`. These are the Iceberg v2 tables Lakeserve reads (zstd Parquet, 256 MB target files). Access is through the instance role, with `s3_allow_server_credentials_in_user_queries=1`.
+  - **Tables:** `IcebergS3` tables (`tpcds_ice_sf100`, `tpcds_ice_sf1000`) over each Glue table's location in S3 (Glue databases `lakeserve_tpcds_bench_sf100` / `_sf1000`, us-west-2). These are the Iceberg v2 tables Lakeserve reads (zstd Parquet, 256 MB target files). Access is through the instance role, with `s3_allow_server_credentials_in_user_queries=1`.
   - **Cache:** filesystem cache `s3_cache` on the NVMe RAID, with `max_size` 2000 GiB so that all of SF1000 fits. `enable_filesystem_cache=1` and `iceberg_metadata_staleness_ms=60000`, as in Lakeserve's `bench/clickhouse` baseline.
   - **Session settings:** the same as the MergeTree run: `use_query_cache=0`, `join_use_nulls=1`, `union_default_mode=DISTINCT`, `aggregate_functions_null_for_empty=1`, `cast_keep_nullable=1`, `prefer_column_name_to_alias=1` and `max_memory_usage=0`.
 - **Client:** a separate m8gd.xlarge in us-west-2a. Same harness (`tpcds_bench.py`, now with `CH_DATABASE`), same statements (`queries/clickhouse`) and same `ladder.sh`.
@@ -67,7 +67,7 @@ ClickHouse on Iceberg is faster than on MergeTree for some large joins (q95, q14
 
 ## Cost
 
-The two instances ran from 03:50 to about 13:20 UTC, 9.45 h at $3.92/h, so about $37. That brings the EMBB-113 total, which is not billing-confirmed, to about $340.
+The two instances ran from 03:50 to about 13:20 UTC, 9.45 h at $3.92/h, so about $37. That brings the total for this series of TPC-DS runs, which is not billing-confirmed, to about $340.
 
 ## Caveats
 
@@ -79,4 +79,4 @@ The two instances ran from 03:50 to about 13:20 UTC, 9.45 h at $3.92/h, so about
 
 - [results/statements/2026-11-28-tpcds-clickhouse-iceberg-sf100.csv](../results/statements/2026-11-28-tpcds-clickhouse-iceberg-sf100.csv) (raw records: `2026-11-28-tpcds-clickhouse-iceberg-sf100.jsonl.gz` in the raw-data release, [raw/MANIFEST.csv](../raw/MANIFEST.csv))
 - [results/statements/2026-11-28-tpcds-clickhouse-iceberg-sf1000.csv](../results/statements/2026-11-28-tpcds-clickhouse-iceberg-sf1000.csv) (raw records: `2026-11-28-tpcds-clickhouse-iceberg-sf1000.jsonl.gz` in the raw-data release, [raw/MANIFEST.csv](../raw/MANIFEST.csv))
-- Full answers on Research: `/mnt/flowbuild/agents/capy-jacob/tpcds-rerun/res-ice/clickhouse/`
+- Full answers were kept privately and are not published.

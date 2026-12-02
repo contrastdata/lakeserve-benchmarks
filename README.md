@@ -398,7 +398,7 @@ Warm times are the median of 3 runs at 100 GB and 2 runs at 1 TB. Cold runs, new
 <details>
 <summary><b>Rerunning needs your own copy of the data</b></summary>
 
-The S3 buckets named under [Rerunning a benchmark](#rerunning-a-benchmark) are private. To rerun, generate the data with `scripts/infra/gen.sh` (official TPC-DS generator to Parquet) and `scripts/infra/ice.sh` (Parquet to Iceberg).
+The data the runs read is in private S3 buckets. To rerun, generate the data with `scripts/infra/gen.sh` (official TPC-DS generator to Parquet) and `scripts/infra/ice.sh` (Parquet to Iceberg).
 
 </details>
 
@@ -459,4 +459,4 @@ python harness/normalize.py statements runs/x.jsonl results/statements/DATE-NAME
 | Databricks | `DATABRICKS_SERVER_HOSTNAME`, `DATABRICKS_HTTP_PATH`, and `DATABRICKS_CLIENT_ID` + `DATABRICKS_CLIENT_SECRET` or `DATABRICKS_TOKEN` |
 | DuckDB | `DUCKDB_STORAGE` (`parquet`, `native` or `iceberg`), `DUCKDB_THREADS`, `DUCKDB_MEMORY_LIMIT`, `DUCKDB_ICEBERG_STALENESS`, `DUCKDB_SPILL=1` (spill the Iceberg file cache to disk) |
 
-The data is in `s3://lakeserve-bench-289473115160-usw2/tpcds-bench/` (Parquet and Iceberg, us-west-2) and `s3://lakeserve-bench-289473115160-use2/tpcds-bench/` (Parquet and Delta, us-east-2). Both buckets are private, so to rerun from scratch, generate your own copy as described under [Known limitations](#known-limitations). No secrets are committed.
+The data was kept in two private S3 buckets: Parquet and Iceberg in us-west-2, and Parquet and Delta in us-east-2, so to rerun from scratch, generate your own copy as described under [Known limitations](#known-limitations). No secrets are committed.

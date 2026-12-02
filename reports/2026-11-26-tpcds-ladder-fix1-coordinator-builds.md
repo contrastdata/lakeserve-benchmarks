@@ -1,13 +1,13 @@
-# TPC-DS SF100 and SF1000 ladder on the coordinator-build fix (lakeserve#367), 4/8/16 workers (EMBB-113)
+# TPC-DS SF100 and SF1000 ladder on the coordinator-build fix (lakeserve#367), 4/8/16 workers
 
 **Question:** with lakeserve#367 applied, how does Lakeserve compare with its earlier main build and with ClickHouse on the same ladder?
 
 **Context:** lakeserve#367 cuts the build sides of collected joins into stages. This record follows the [SF100](2026-11-26-tpcds-sf100-ladder-lakeserve-clickhouse.md) and [SF1000](2026-11-26-tpcds-sf1000-ladder-lakeserve-clickhouse.md) ladders on main ca6462de, and the [SF100 A/B](2026-11-26-tpcds-sf100-fix1-coordinator-builds-ab.md). The ClickHouse numbers are the runs from those records, because ClickHouse did not change.
 
 ## Build
-- **Lakeserve fix1:** contrastdata/lakeserve `e93bfb87` (main with #364 and #366) plus `2bb9d68d` (branch `capy/stage-coordinator-builds`, lakeserve#367).
+- **Lakeserve fix1:** contrastdata/lakeserve `e93bfb87` (main with #364 and #366) plus `2bb9d68d` (the stage-coordinator-builds change, lakeserve#367).
   - Built with the forks pinned at e93bfb87 and profile `fast-release`.
-  - Binary sha256 `a94baa28…7c57bae`, stored at tpcdsbench-bin/fix1.
+  - Binary sha256 `a94baa28…7c57bae`.
   - Every node reported this sha before each rung.
 - **Baseline:** main13, which is `ca6462de`, from the earlier records.
 
