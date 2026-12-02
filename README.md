@@ -36,7 +36,7 @@ The same three measures for every platform. TPC-DS rows show the 1 TB result fir
 | [**ClickHouse**, on its own storage](#vs-clickhouse) | Same as above | **Lakeserve** 1.21× faster<br><sub>100 GB: 1.37×</sub> | **Lakeserve** 7.7× faster<br><sub>100 GB: 4.9×</sub> | **Lakeserve** 7.2× cheaper<br><sub>100 GB: 4.6×</sub> | TPC-DS 100 GB and 1 TB · many users |
 | [**Databricks** SQL Serverless](#vs-databricks) | Lakeserve 16 workers ($15/h) vs Medium ($16.80/h) | **Lakeserve** 5.3× faster<br><sub>100 GB: 8.2×</sub> | **Lakeserve** 3.7× faster<br><sub>100 GB: 6.1×</sub> | **Lakeserve** 4.1× cheaper<br><sub>100 GB: 6.9×</sub> | TPC-DS 100 GB and 1 TB on Medium, Large and X-Large |
 | [**DuckDB**, on the same Iceberg data in S3](#vs-duckdb) | Lakeserve 4 workers ($3.92/h) vs one m8gd.16xlarge ($3.69/h) | **Lakeserve** 1.35× faster<br><sub>100 GB: 1.06×</sub> | **Lakeserve** 1.28× faster<br><sub>100 GB: DuckDB 1.17×</sub> | **Lakeserve** 1.20× cheaper<br><sub>100 GB: DuckDB 1.24×</sub> | TPC-DS 100 GB and 1 TB · many users |
-| [**DuckDB**, on its own storage](#vs-duckdb) | Same as above | **DuckDB** 2.6× faster<br><sub>100 GB: 2.5×</sub> | **DuckDB** 1.86× faster<br><sub>100 GB: 2.27×</sub> | **DuckDB** 1.98× cheaper<br><sub>100 GB: 2.4×</sub> | TPC-DS 100 GB and 1 TB · many users |
+| [**DuckDB**, on its own storage](#vs-duckdb) | Same as above | **DuckDB** 2.6× faster<br><sub>100 GB: 2.5×</sub> | **DuckDB** 1.86× faster<br><sub>100 GB: 2.3×</sub> | **DuckDB** 1.98× cheaper<br><sub>100 GB: 2.4×</sub> | TPC-DS 100 GB and 1 TB · many users |
 
 **DuckDB on its own storage beats Lakeserve on every measure at the same price.** It is 2.6× faster on a typical TPC-DS query at 1 TB and 2.5× faster at 100 GB, and it served 2.6× as many queries per hour when many users shared it (measured on 2026-11-29). Lakeserve wins against every other platform here, and against DuckDB when both read the same Iceberg data at 1 TB. These wins depend on three changes merged on 2026-11-30. Before them, ClickHouse on its own storage was 1.11× faster than Lakeserve on a typical 1 TB query ([details](#current-main)). The [DuckDB section](#vs-duckdb) and [Where Lakeserve loses](#where-lakeserve-loses) give the detail.
 
@@ -187,7 +187,7 @@ Databricks SQL Serverless (Photon, dbsql 2026.46) read its own managed Delta cop
 | TPC-DS 100 GB, same price | Lakeserve 16 workers ($15/h) vs Medium ($16.80/h) | **8.2×** faster typical, **6.1×** faster suite, **6.9×** cheaper |
 | TPC-DS 100 GB vs the biggest size | Lakeserve 16 workers ($15/h) vs X-Large ($56/h) | **7.5×** faster typical, **5.6×** faster suite, **21×** cheaper |
 | TPC-DS 1 TB, same price | Lakeserve 16 workers ($15/h) vs Medium ($16.80/h) | **5.3×** faster typical, **3.7×** faster suite, **4.1×** cheaper |
-| TPC-DS 1 TB vs the biggest size | Lakeserve 16 workers ($15/h) vs X-Large ($56/h) | **3.2×** faster typical, **2.0×** faster suite, **7.4×** cheaper |
+| TPC-DS 1 TB vs the biggest size | Lakeserve 16 workers ($15/h) vs X-Large ($56/h) | **3.2×** faster typical, **1.98×** faster suite, **7.4×** cheaper |
 
 ### Databricks: TPC-DS 1 TB
 
@@ -198,7 +198,7 @@ Databricks SQL Serverless (Photon, dbsql 2026.46) read its own managed Delta cop
 | Lakeserve, 16 workers (2026-11-29) | 15.00 | **0.643 s** | **123 s** | **0.676 s** | **0.856 s** | $0.51 |
 | Databricks Medium | 16.80 | 3.43 s (5.3×) | 450 s (3.7×) | 3.49 s (5.2×) | 4.09 s (4.8×) | $2.10 (4.1×) |
 | Databricks Large | 28.00 | 2.44 s (3.8×) | 303 s (2.5×) | 2.44 s (3.6×) | 3.21 s (3.8×) | $2.36 (4.6×) |
-| Databricks X-Large | 56.00 | 2.04 s (3.2×) | 243 s (2.0×) | 2.01 s (3.0×) | 2.76 s (3.2×) | $3.78 (7.4×) |
+| Databricks X-Large | 56.00 | 2.04 s (3.2×) | 243 s (1.98×) | 2.01 s (3.0×) | 2.76 s (3.2×) | $3.78 (7.4×) |
 
 ### Databricks: TPC-DS 100 GB
 
@@ -238,7 +238,7 @@ Every benchmark run against DuckDB:
 | Benchmark | How DuckDB read the data | Machines | Result |
 |---|---|---|---|
 | TPC-DS 1 TB | Its own file on local NVMe | Lakeserve 4 workers ($3.92/h) vs one m8gd.16xlarge ($3.69/h) | **DuckDB** 2.6× faster typical, 1.86× faster suite, 1.98× cheaper |
-| TPC-DS 100 GB | Its own file on local NVMe | Same as above | **DuckDB** 2.5× faster typical, 2.27× faster suite, 2.4× cheaper |
+| TPC-DS 100 GB | Its own file on local NVMe | Same as above | **DuckDB** 2.5× faster typical, 2.3× faster suite, 2.4× cheaper |
 | TPC-DS 1 TB | Same Iceberg tables in S3 | Same as above | **Lakeserve** 1.35× faster typical, 1.28× faster suite, 1.20× cheaper |
 | TPC-DS 100 GB | Same Iceberg tables in S3 | Same as above | **Lakeserve** 1.06× faster typical; **DuckDB** 1.17× faster suite and 1.24× cheaper |
 | TPC-DS 1 TB, bigger machine | Its own file on local NVMe | Lakeserve 16 workers ($15/h, 2026-11-29) vs one m8gd.48xlarge ($11.07/h) | **DuckDB** 1.18× faster typical and 1.32× cheaper; **Lakeserve** 1.03× faster suite |
@@ -252,7 +252,7 @@ Every benchmark run against DuckDB:
 |---|--:|--:|--:|--:|--:|--:|--:|
 | Lakeserve, 4 workers | 3.92 | 1.81 s | 410 s | 1.89 s | 1.90 s | **2.16 s** | $0.45 |
 | DuckDB on its own storage | 3.69 | **0.703 s** (2.6× slower) | **220 s** (1.86× slower) | **0.734 s** (2.6× slower) | **0.742 s** (2.6× slower) | – | **$0.23** (1.98× more) |
-| DuckDB on the same Iceberg data in S3 | 3.69 | 2.45 s (1.35×) | 522 s (1.28×) | 2.64 s (1.40×) | – | 2.72 s (1.26×) | $0.54 (1.20×) |
+| DuckDB on the same Iceberg data in S3 | 3.69 | 2.45 s (1.35×) | 522 s (1.28×) | 2.64 s (1.40×) | – | 2.71 s (1.26×) | $0.54 (1.20×) |
 | DuckDB on Iceberg, cache spilled to NVMe | 3.69 | 2.00 s (1.10×) | 435 s (1.06×) | 2.04 s (1.08×) | – | 2.50 s (1.16×) | $0.45 (level) |
 
 ### DuckDB: TPC-DS 100 GB
@@ -260,7 +260,7 @@ Every benchmark run against DuckDB:
 | Engine | $/h | Typical query | Whole suite | New parameters each run | Cold, data on local disk | Cold, first read from S3 | Cost per suite |
 |---|--:|--:|--:|--:|--:|--:|--:|
 | Lakeserve, 4 workers | 3.92 | 0.246 s | 44.2 s | 0.259 s | 0.307 s | 0.407 s | $0.048 |
-| DuckDB on its own storage | 3.69 | **0.098 s** (2.5× slower) | **19.5 s** (2.27× slower) | **0.099 s** (2.6× slower) | **0.113 s** (2.7× slower) | – | **$0.020** (2.4× more) |
+| DuckDB on its own storage | 3.69 | **0.098 s** (2.5× slower) | **19.5 s** (2.3× slower) | **0.099 s** (2.6× slower) | **0.113 s** (2.7× slower) | – | **$0.020** (2.4× more) |
 | DuckDB on the same Iceberg data in S3 | 3.69 | 0.260 s (1.06×) | 37.8 s (1.17× slower) | 0.285 s (1.10×) | – | **0.381 s** (1.07× slower) | $0.039 (1.24× more) |
 
 How to read these tables:
@@ -276,7 +276,7 @@ The closest single machine to Lakeserve on 16 workers ($15/h) is one m8gd.48xlar
 |---|--:|--:|--:|--:|--:|--:|--:|
 | Lakeserve, 16 workers | 15.00 | 0.643 s | **123 s** | 0.676 s | 0.710 s | **0.856 s** | $0.51 |
 | DuckDB on its own storage | 11.07 | **0.544 s** (1.18× slower) | 127 s (1.03×) | **0.535 s** (1.26× slower) | **0.677 s** (1.05× slower) | – | **$0.39** (1.32× more) |
-| DuckDB on the same Iceberg data in S3 | 11.07 | 1.23 s (1.91×) | 203 s (1.65×) | 1.30 s (1.92×) | – | 1.79 s (2.09×) | $0.62 (1.22×) |
+| DuckDB on the same Iceberg data in S3 | 11.07 | 1.23 s (1.91×) | 203 s (1.65×) | 1.30 s (1.92×) | – | 1.79 s (2.1×) | $0.62 (1.22×) |
 
 > [!NOTE]
 > Things to know about the DuckDB numbers:
@@ -333,7 +333,7 @@ The other suites:
 
 ## Where Lakeserve loses
 
-- **DuckDB on its own storage, everywhere at the same price.** It is 2.5–2.6× faster on a typical TPC-DS query at 100 GB and 1 TB, runs the whole suite in 1.86–2.27× less time, and served 2.6× as many queries per hour to many users (2026-11-29). On one m8gd.48xlarge ($11.07/h) it is also 1.18× faster on a typical 1 TB query than Lakeserve on 16 workers ($15/h). It runs on one machine, with no failover.
+- **DuckDB on its own storage, everywhere at the same price.** It is 2.5–2.6× faster on a typical TPC-DS query at 100 GB and 1 TB, runs the whole suite in 1.86–2.3× less time, and served 2.6× as many queries per hour to many users (2026-11-29). On one m8gd.48xlarge ($11.07/h) it is also 1.18× faster on a typical 1 TB query than Lakeserve on 16 workers ($15/h). It runs on one machine, with no failover.
 - **DuckDB on Iceberg at 100 GB:** its whole suite is 1.17× shorter, and it is 1.07× faster on the first read from S3.
 - **ClickHouse on small filtered scans:** on its own storage it is faster on 30 of 94 queries at 1 TB, up to 11× on q03 ([details](#where-clickhouse-wins)).
 - **Databricks Large and X-Large** finish the 1 TB suite sooner than Lakeserve on 4 workers, at 7–14× the hourly price.

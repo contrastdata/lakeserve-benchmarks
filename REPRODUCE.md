@@ -412,12 +412,6 @@ The scripts in `scripts/` were run from one host and keep its layout as defaults
    - superseded runs: the other `2026-11-26-*` ladder and concurrency records;
    - the smoke run `2026-11-29-tpcds-duckdb-design-and-smoke`;
    - the main-refresh record cites `2026-11-30-tpcds-catalog-revalidate-ab.md`, which is not in the repository.
-5. **README figures.** `python3 harness/figures.py` ([harness/figures.py](harness/figures.py)) recomputes them from the per-statement CSVs in `results/`. It covers the Scoreboard, the ClickHouse, Databricks and DuckDB tables (including the bigger machine) and the "without its N slowest" table. It reproduces every figure there except these four values (the second appears in two places):
-   - Databricks X-Large, 1 TB whole suite against 16 workers: 1.978×, which the script prints as 1.98×; README prints 2.0×.
-   - DuckDB on its own storage, 100 GB whole suite against 4 workers (table and Scoreboard): 2.268×, which the script prints as 2.3×; README prints 2.27×.
-   - DuckDB on Iceberg on the m8gd.48xlarge, cold first read from S3 against 16 workers: 2.090×, which the script prints as 2.1×; README prints 2.09×.
-   - DuckDB on the same Iceberg data, 1 TB, cold first read from S3: 2.7145 s, which the script prints as 2.71 s; README prints 2.72 s, a rounding of the record's 2.715.
-
-   The first three are the same values under a different rounding of ratios: the script uses 2 decimals below 2 and 1 decimal from 2 to 10. The fourth is off by 0.005 s. The script does not recompute the "before the three changes" table, the many-users table, or the figures in the running text (for example, the q23b-excluded times and the counts of statements won).
+5. **Figures outside the tables.** `python3 harness/figures.py` recomputes the Scoreboard, the ClickHouse, Databricks and DuckDB tables (with the bigger machine) and the "without its N slowest" table from the per-statement CSVs in `results/`, and every figure it prints matches README.md. It does not cover the "before the three changes" table, the many-users table or numbers quoted in running text.
 
 Not recorded, and therefore reconstructed or pinned after the fact (each place above says so): the tpcds-kit commit, the converting DuckDB's version, the dsqgen command line, the exact Ubuntu image, the versions of httpx, pyarrow and pandas, the revision of spark.sh and tpcds.sql the data runs used, the drivers' exact arguments, the ClickHouse Iceberg client's driver, the oracle command lines, the full ids of DuckDB's extensions, and the full SHA of Lakeserve `2bb9d68d` (#367).
