@@ -12,7 +12,7 @@ each server starts.
 Topologies, as bench/modes has them: `local` is one process with every core; `cluster` is a
 coordinator and two workers, each worker pinned to half the cores.
 
-Queries go over HTTP (`POST /query`), so that no client process start is in the time. Result reuse
+Queries go over HTTP (`POST /v1/query`), so that no client process start is in the time. Result reuse
 is off (`lakeserve.reuse.enabled = false`) in every binary that has it: a repeated query would
 otherwise return its kept rows, and the time would say nothing of how it runs.
 """
@@ -81,7 +81,7 @@ class Server:
         """(ok, the answer's digest or the error, rows returned)."""
         conn = http.client.HTTPConnection('127.0.0.1', self.port, timeout=timeout)
         try:
-            conn.request('POST', '/query', body=json.dumps({'sql': sql}),
+            conn.request('POST', '/v1/query', body=json.dumps({'sql': sql}),
                          headers={'Content-Type': 'application/json'})
             resp = conn.getresponse()
             body = resp.read()

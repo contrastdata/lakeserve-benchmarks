@@ -73,8 +73,9 @@ publish`), so a loss stays a failure until it is fixed or accepted.
 
 `ledger.json` lists the checks known to fail, each with its reason. An entry names
 the check (`cell`, `query`, `second_run`, `unsteady` or `error`), the suite, the topology (`local` or
-`cluster`), the query unless the check is `cell`, and the reason. A `cell` entry may give a
-`limit`: the gap is known up to it, and a failure again beyond it.
+`cluster`), the query unless the check is `cell`, and the reason. A `cell` or `query` entry may give
+a `limit`, a fraction above the reference (0.3 is 30%): the gap is known up to it, and a failure
+again beyond it.
 
 ```json
 {"check": "query", "suite": "tpcds", "mode": "cluster", "query": "q91",

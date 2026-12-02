@@ -30,8 +30,8 @@ The checks, with the tolerances of config.json:
 - error: no query fails in main that runs in the reference.
 
 `ledger.json` lists the checks known to fail, each with its reason: a listed failure is reported
-as known and does not fail the run (a cell's entry may give a `limit`, beyond which it fails
-again), and a listed one that no longer fails is reported, to be removed. Exit status: 0 passed, 1 failed, 3 inconclusive.
+as known and does not fail the run (a cell's or a query's entry may give a `limit`, beyond which
+it fails again), and a listed one that no longer fails is reported, to be removed. Exit status: 0 passed, 1 failed, 3 inconclusive.
 """
 import argparse, collections, json, math, pathlib, statistics as st, sys
 
@@ -114,9 +114,14 @@ def main():
             continue
         row = {'verdict': 'pass'}
 
-        def report(check, query, text):
+        def report(check, query, text, ratio=None):
             key = (check, suite, mode, query)
-            if key in known:
+            if key in known and ratio is not None and ratio - 1 > known[key].get('limit', math.inf):
+                # A known loss that grew past what its entry allows is a failure again.
+                hit.add(key)
+                row['verdict'] = 'fail'
+                failures.append(text + f': beyond the {known[key]["limit"]:.0%} its ledger entry allows')
+            elif key in known:
                 hit.add(key)
                 known_failures.append(f'{text} — known: {known[key]["reason"]}')
             else:
@@ -184,7 +189,7 @@ def main():
             ratio, beyond, ref = slower(prev, q)
             if beyond:
                 report('query', q, f'**{name}** `{q}`: {ref * 1000:.0f} → {ref * ratio * 1000:.0f} ms '
-                                   f'({percent(ratio)}) against `prev`')
+                                   f'({percent(ratio)}) against `prev`', ratio)
         if release in t:
             judged = {q: slower(release, q) for q in common}
             worse = sorted((q for q in common if judged[q][1]), key=lambda q: -judged[q][0])
