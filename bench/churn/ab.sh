@@ -15,7 +15,7 @@ mkdir -p "results/$NAME"
 for round in $(seq 1 "$ROUNDS"); do
   for bin in "${BINS[@]}"; do
     label=$(basename "$bin")
-    if [ "${COLD:-0}" = 1 ]; then bash "$HERE/../s1/run-lakeserve.sh" --cold "$bin"; else bash "$HERE/../s1/run-lakeserve.sh" "$bin"; fi
+    if [ "${COLD:-0}" = 1 ]; then bash "$HERE/run-lakeserve.sh" --cold "$bin"; else bash "$HERE/run-lakeserve.sh" "$bin"; fi
     sleep 2
     python3.12 run.py run --out "results/$NAME/warm-$label-$round" --churn-secs 0 --no-maintain --recovery-secs 20 "$@" > /dev/null 2>&1
     python3.12 run.py run --out "results/$NAME/$label-$round" --churn-secs 0 --no-maintain --recovery-secs "$SECS" "$@" \

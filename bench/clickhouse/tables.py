@@ -12,13 +12,9 @@ import boto3
 
 BUCKET = f"lakeserve-bench-{boto3.client('sts').get_caller_identity()['Account']}-usw2"
 HTTPS = f"https://{BUCKET}.s3.us-west-2.amazonaws.com/"
-S1 = ["customers", "transactions"]
 TPCH = ["customer", "lineitem", "nation", "orders", "part", "partsupp", "region", "supplier"]
 TABLES = {
     "lakeserve_clickbench": ["hits"],
-    **{f"lakeserve_s1_{name}": S1 for name in [
-        "1b_date", "1b_date_p1", "1b_date_p8", "1b_id", "1b_id_p1", "1b_id_p8", "1m_date", "1m_id",
-    ]},
     "lakeserve_tpch_sf1": TPCH,
     "lakeserve_tpch_sf100": TPCH,
     "lakeserve_tpch_sf1_snappy": ["lineitem"],

@@ -5,7 +5,7 @@ so that a scheduler (cron, CI) can run them on fixed hardware after every change
 
 | Suite | Checks | Needs |
 |---|---|---|
-| `compare.py SUITE` | TPC-H, TPC-DS, ClickBench, S1 and Q6 answers equal Spark's | Spark Connect reference (`spark-connect.sh`) |
+| `compare.py SUITE` | TPC-H, TPC-DS and ClickBench answers equal Spark's | Spark Connect reference (`spark-connect.sh`) |
 | `fuzz.py [N] [SEED]` | generated queries answer as Spark does, over TPC-H, TPC-DS or a table of edge values (`DATASET`), each in a random session time zone | Spark Connect reference, TPC-H SF1, TPC-DS SF1 |
 | `join_fuzz.py [N] [SEED] [--start INDEX]` | exact ordered rows and column types across multiple sales channels, returns, grouping sets and windows | Spark Connect reference, TPC-DS SF1 |
 | `variants.py [VARIANT...]` | the fuzzers' queries and a benchmark suite answer the same, and in time, on a one-node server and on servers pinned to each way a query may plan or run: without the history, without the joins it observed, with all of it, without shared subplans, fanned out over workers | the binary (`BINARY`), a local warehouse (`MODES_WAREHOUSE`), TPC-DS SF1 |

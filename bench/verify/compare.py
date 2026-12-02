@@ -7,10 +7,8 @@ different rows when sort keys tie; such mismatches are reported as "tie?" for in
 than counted as failures.
 
 Usage: python compare.py SUITE [ARGS]
-  s1 DATABASE...              SunnyData's four queries on each S1 database
   tpch DATABASE               the 22 TPC-H queries
   clickbench                  ClickBench's 43 queries on lakeserve_clickbench.hits
-  q6                          the 80 Q6 variants at SF1
   tpcds DATABASE QUERIES_DIR  the 99 TPC-DS queries (see bench/tpcds/run.py)
 Environment: LAKESERVE (sc://localhost:15002), SPARK (sc://localhost:15003), OUT (CSV path).
 """
@@ -30,17 +28,11 @@ from pyspark.sql import SparkSession
 HERE = pathlib.Path(__file__).resolve().parent
 BENCH = HERE.parent
 sys.path.insert(0, str(BENCH))
-from workloads import S1, clickbench, tpcds, tpch  # noqa: E402
+from workloads import clickbench, tpcds, tpch  # noqa: E402
 
 REL_TOL = 1e-9
 # Arrow Decimal256 holds 76 digits. Python's default context rounds at 28.
 DECIMAL_CONTEXT = decimal.Context(prec=76)
-
-
-def s1_queries(databases):
-    for db in databases:
-        for name, sql in S1.items():
-            yield f"{db}/{name}", sql.format(t=f"{db}.transactions", c=f"{db}.customers")
 
 
 def tpch_queries(db):
@@ -52,12 +44,6 @@ def clickbench_queries():
     lines = clickbench()
     for n, sql in enumerate((l.strip().rstrip(";") for l in lines if l.strip()), start=1):
         yield f"clickbench/q{n}", re.sub(r"\bhits\b", "lakeserve_clickbench.hits", sql)
-
-
-def q6_queries():
-    lines = (BENCH / "c1" / "q6-varied.sql").read_text().splitlines()
-    for n, sql in enumerate((l for l in lines if l.strip()), start=1):
-        yield f"q6/v{n}", sql
 
 
 def tpcds_queries(db, queries_dir):
@@ -147,10 +133,8 @@ def run(spark, sql, *, edge=False):
 def main():
     suite, args = sys.argv[1], sys.argv[2:]
     queries = {
-        "s1": lambda: s1_queries(args),
         "tpch": lambda: tpch_queries(args[0]),
         "clickbench": clickbench_queries,
-        "q6": q6_queries,
         "tpcds": lambda: tpcds_queries(args[0], args[1]),
     }[suite]()
     lakeserve = SparkSession.builder.remote(

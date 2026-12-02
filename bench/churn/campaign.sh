@@ -10,7 +10,7 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 cd "$HERE"
 mkdir -p results
 python3.12 run.py setup --format-version "${FORMAT:-3}" > "results/$NAME.setup.log" 2>&1
-bash "$HERE/../s1/run-lakeserve.sh" --cold "$BIN"
+bash "$HERE/run-lakeserve.sh" --cold "$BIN"
 sleep 2
 ( prev=0
   for at in ${PERF_AT-300 1500 3000}; do

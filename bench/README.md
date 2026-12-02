@@ -29,6 +29,4 @@ credentials they run with, and its bucket `lakeserve-bench-ACCOUNT-usw2`
   this repository. `workloads.clickbench()` reads them from the file `CLICKBENCH_QUERIES` names,
   or fetches them once from a fixed commit of ClickBench and keeps them in the user's cache
   directory. The `hits` table is ClickBench's dataset.
-- **S1.** The four queries of `S1` in `workloads.py` are those of SunnyData's transaction
-  benchmark, run by its procedure ([s1](s1)).
 - **Join Order Benchmark.** [history](history) can run it; its queries are not in this repository.

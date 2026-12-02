@@ -4,7 +4,7 @@ Thread EMBB-113 (stream "union"), 2026-11-28 to 2026-11-29. Follows [the cold-fa
 
 ## Question
 
-Can the union work in TPC-DS q75 and q05 (today joined, unioned and aggregated on the 4-core coordinator) move onto the workers through one general planner rule, with no answer changed and no statement regressing in the TPC-DS ladders at 4 and 16 workers, the sf1 suite or a 16-user concurrency mix?
+Can the union work in TPC-DS q75 and q05 (today joined, unioned and aggregated on the 4-core coordinator) move onto the workers through one general planner rule, with no answer changed and no statement regressing in the TPC-DS ladders at 4 and 16 workers or a 16-user concurrency mix?
 
 ## Builds
 
@@ -18,7 +18,7 @@ The change adds a planner rule (ExchangeUnionBranches) that pushes a hash exchan
 ## Hardware and setup
 
 - Cluster embb113-union, us-west-2: coordinator m8gd.xlarge on-demand. Workers were m8gd.4xlarge spot: 4 workers first, then grown to 16 workers (all spot) for the 16-worker rungs. The worker count was checked before and after every rung, there were no evictions, and both builds ran on the same nodes.
-- Client m8gd.xlarge on-demand in the same subnet, connected over Spark Connect. Data: Iceberg tables in Glue lakeserve_tpcds_bench_sf100 and lakeserve_tpcds_bench_sf1000 (s3://lakeserve-bench-289473115160-usw2/tpcds-bench/iceberg). The sf1 suite read glue.lakeserve_sfbench.
+- Client m8gd.xlarge on-demand in the same subnet, connected over Spark Connect. Data: Iceberg tables in Glue lakeserve_tpcds_bench_sf100 and lakeserve_tpcds_bench_sf1000 (s3://lakeserve-bench-289473115160-usw2/tpcds-bench/iceberg).
 - Prices used for cost (us-west-2 on-demand list, even for spot): m8gd.4xlarge $0.92256/h, m8gd.xlarge $0.23064/h, dev box m8gd.8xlarge $1.84512/h.
 - Caching: lakeserve.reuse.rows = false (LAKESERVE_REUSE=off), so no complete-result reuse. Block cache and join-build reuse were on, as in the earlier ladders. No other load ran on the cluster.
 
@@ -29,7 +29,6 @@ The change adds a planner rule (ExchangeUnionBranches) that pushes a hash exchan
 3. **CPU** of q75 and q05 per node, in CPU-seconds from /proc, on each build.
 4. **EXPLAIN** of all 103 qualification statements on both builds at each scale and worker count, compared after dropping query ids.
 5. **Concurrency**: 16 users at SF100 on 4 workers running a fuzzed statement mix, 60 s warm-up plus 300 s measured, in the order base r1, change r1, base r2, change r2.
-6. **sf1 suite** (benchmarks/snowflake-iceberg bench.py, --runs 5, std and heavy suites, warm and fuzz) on 4 workers, with an alternating rerun of h04/h08.
 
 ## Results
 
@@ -119,10 +118,6 @@ The SF100 16-worker repeat also had q80 as a control (0.170 → 0.167 s) and q75
 | change r2 | 1966 | 23,592 | 2.16 s | 5.12 s | 7.13 s | 10.2 s | 0 | 0 | 7.4 GB |
 
 Mean throughput was 23,562 statements/h on base and 23,748 on change (+0.8%, within run-to-run spread). Answers were checked against the single-stream ladder digests of both builds. No statement queued in admission.
-
-### sf1 suite (4 workers, 5 runs, reuse off)
-
-Change/base: std warm 1.007, std fuzz 0.987, heavy warm 1.009, and every answer matched. Heavy fuzz first read 1.070, from h04 (10.14 → 13.15 s) and h08 (5.09 → 6.32 s). An alternating rerun gave h04 base 13.13 and 13.32 s against change 12.93 and 13.07 s, and h08 base 6.39 and 6.51 s against change 6.39 and 6.43 s. The plans of h04 and h08 are identical between builds once query ids are dropped, so this is noise.
 
 ## Correctness
 
