@@ -1,8 +1,0 @@
-[
- {"check": "query", "suite": "tpcds", "mode": "local", "query": "q25", "limit": 0.3,
-  "reason": "#388 records joins under their own dynamic filters as exact: main's 156 ms came from a history of lower bounds that inflated an estimate and happened to keep a date dimension on a join's build side, and with correct row counts q25 takes what v0.1.8 takes (170-176 ms on a quiet host, 193 ms in the nightly while the history still tries its first plans), while q74 (450 → 345 ms) and q4 (912 → 778 ms) lose their 40% and 19% regressions against v0.1.8; weighing what each side's dynamic filter prunes when choosing a join's build side (#402) would win it back"},
- {"check": "query", "suite": "tpcds", "mode": "local", "query": "q31", "limit": 0.15,
-  "reason": "#388, as q25: with correct row counts q31 takes 352 → 387 ms on a quiet host (+10%), at the check's line (+9.9% in that pull request's scoreboard run)"},
- {"check": "query", "suite": "tpch", "mode": "cluster", "query": "q4",
-  "reason": "#396 applies a partitioned semi join's runtime filter in lineitem's scans after a wait of up to 100 ms (runtime_filter_scan_partitioned_wait_ms); on the scoreboard's single-host cluster, where the exchange it shrinks is a loopback copy, testing the filter in the scan costs more than it saves: q4 210 -> 237 ms (with the wait or the injection off, 210), while the same waits make TPC-DS cluster q95 -25%, q73 -30%, q27 -18%, q61 -15% and q16 faster and both cells pass; gating the wait by the probe stage's shape removed those wins too (comment on #396)"}
-]
