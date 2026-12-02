@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# The main line changes only through /srv/ci/merge.sh, once CI has passed.
+while read -r old new ref; do
+  case $ref in
+  refs/heads/main | refs/heads/lakeserve)
+    echo "push a branch; /srv/ci/merge.sh merges it into ${ref#refs/heads/} once CI passes" >&2
+    exit 1 ;;
+  esac
+done
