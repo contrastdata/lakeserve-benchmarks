@@ -1,10 +1,7 @@
 # How far scans read ahead of remote object stores
 
 What a scan keeps in flight on small hosts with slow first bytes, measured against `main` on
-TPC-H SF10 and on Iceberg tables of many small files in MinIO. The
-[study archive](2026-11-25.tar.gz) holds the harness (TPC-H loading through LakeServe, the cold
-query driver, the request timeline of the proxy log, the proxy that delays every request and caps
-bandwidth), the raw trials and the SHA-256 of the measured executables.
+TPC-H SF10 and on Iceberg tables of many small files in MinIO.
 
 ## Setup
 

@@ -26,10 +26,8 @@ parallelism, results-only had four recorded query errors and one trial timeout i
 At two execution partitions it completed all 108 queries over three runs. These figures
 describe the measured binary and workload. They do not establish a minimum node size.
 
-The [study archive](2026-11-23.tar.gz) contains the per-request measurements, SQL, response
-digests, run-level tables, harness, and benchmark-only spill instrumentation. Extract it and
-start with `reuse-study/reproduce.md`. It records the historical rollout recommendation for
-Lakeserve `02196a5` and DataFusion `65fa603d36`. For current defaults see the
+The study records the historical rollout recommendation for Lakeserve `02196a5` and DataFusion
+`65fa603d36`. For current defaults see the
 [deployment guide](https://github.com/contrastdata/lakeserve/blob/main/docs/deploying.md#reuse-of-what-queries-compute).
 
 ## Adaptive join builds
@@ -91,6 +89,4 @@ The study verified 20,618 timed SQL responses against the other configurations, 
 every TPC-H answer against an independent SF10 archive. All 3,400 scheduled dashboard
 responses matched across releases. Median server CPU changed by
 −0.3% on the mixed dashboard and +0.1% on the 2 GiB pressure run. Paired p95 latency changed by
-+0.4% and +1.7%, respectively. The [qualification archive](2026-11-24.tar.gz) includes query
-digests, timings, worker counters, hardware profiles, exact source patches and reproduction
-instructions.
++0.4% and +1.7%, respectively.

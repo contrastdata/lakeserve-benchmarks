@@ -2,9 +2,7 @@
 
 How much of a table a filtered `LIMIT` reads, measured against `main` on Iceberg tables of many
 small files in MinIO, with and without workers and with a fixed delay added to every object
-store request. The [study archive](2026-11-24.tar.gz) holds the harness (seeding, the alternating
-A/B driver, the summary, the proxy that delays requests and can cap bandwidth), the raw trials,
-the fixture descriptors and the SHA-256 of the measured executables.
+store request.
 
 ## Setup
 
