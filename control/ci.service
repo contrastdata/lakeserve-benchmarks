@@ -1,6 +1,0 @@
-[Unit]
-Description=Lakeserve CI runner
-[Service]
-Type=oneshot
-User=ec2-user
-ExecStart=/srv/ci/runner.sh
