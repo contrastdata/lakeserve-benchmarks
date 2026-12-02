@@ -10,4 +10,6 @@ res/
 # results/ and uploaded (raw/README.md), and raw files fetched back with scripts/fetch-raw.sh.
 answers/
 runs/
+# ...but not the scripts each published run used.
+!/scripts/runs/
 raw/files/
