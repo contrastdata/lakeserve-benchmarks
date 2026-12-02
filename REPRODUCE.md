@@ -111,7 +111,7 @@ BENCH_BUCKET_USE2=... scripts/databricks/s3copy.sh 100 && scripts/databricks/dbx
   - fuzz = per-statement geometric mean over seeds;
   - cost = suite seconds × hourly price.
 
-  [harness/summarize.py](harness/summarize.py) computes the geometric means; each run's `analyze.py` (or `ana.py`, `an.py`, `p2build.py`) computed the figures in its record.
+  [harness/summarize.py](harness/summarize.py) computes the geometric means; each run's `analyze.py` (or `ana.py`, `an.py`, `p2build.py`) computed the figures in its record. [harness/figures.py](harness/figures.py) recomputes the README's Scoreboard and per-engine tables from `results/` ([Remaining gaps](#remaining-gaps), item 5).
 
 `scripts/client/` used to hold an older copy of `tpcds_bench.py` and `conc.py`, which no record cites. Both are in git history, for example `git show 1cea7ae:scripts/client/tpcds_bench.py`.
 
@@ -157,6 +157,7 @@ Lakeserve workers and the m8gd.48xlarge ran as Spot where noted, but every price
 | | |
 |---|---|
 | Record | [reports/2026-11-30-tpcds-main-refresh.md](reports/2026-11-30-tpcds-main-refresh.md) |
+| Figures | [harness/figures.py](harness/figures.py) recomputes this entry's README figures ([Remaining gaps](#remaining-gaps), item 5) |
 | Scripts | [scripts/runs/2026-11-30-tpcds-main-refresh/](scripts/runs/2026-11-30-tpcds-main-refresh/README.md) |
 | Raw | [results/reports/2026-11-30-tpcds-main-refresh-perq.csv](results/reports/2026-11-30-tpcds-main-refresh-perq.csv) (columns `cand_*` = this run), [results/statements/2026-11-30-tpcds-main-refresh.csv](results/statements/2026-11-30-tpcds-main-refresh.csv) (raw: `2026-11-30-tpcds-main-refresh.jsonl.gz`) (every timed statement, field `run`). |
 | Lakeserve | `4de1fb93cf4d6479614b8c5f640a1af194874fba` (main, #370) |
@@ -238,6 +239,7 @@ Each rung is E1 steps 1–4 (`rung.sh`); step 5 (reuse off) ran at 4 workers onl
 | | |
 |---|---|
 | Record | [reports/2026-11-29-tpcds-clickhouse-rerun-26.11.5.8.md](reports/2026-11-29-tpcds-clickhouse-rerun-26.11.5.8.md) |
+| Figures | [harness/figures.py](harness/figures.py) recomputes this entry's README figures ([Remaining gaps](#remaining-gaps), item 5) |
 | Scripts | [scripts/runs/2026-11-29-tpcds-clickhouse-rerun-26.11.5.8/](scripts/runs/2026-11-29-tpcds-clickhouse-rerun-26.11.5.8/README.md) |
 | Raw | [results/reports/2026-11-29-tpcds-clickhouse-rerun-perq.csv](results/reports/2026-11-29-tpcds-clickhouse-rerun-perq.csv); `2026-11-29-tpcds-clickhouse-rerun.tgz` (raw-data release, [raw/MANIFEST.csv](raw/MANIFEST.csv)) (ladder jsonl per mode and scale factor, counters, many-users jsonl, version A/B, logs, part listings) |
 | Earlier published runs (superseded, reproduced within ±5%) | ClickHouse 26.11.2.4 MergeTree: `results/statements/2026-11-26-clickhouse-sf{100,1000}-m8gd16.csv`. ClickHouse 26.11.4.11 on Iceberg: `results/statements/2026-11-28-tpcds-clickhouse-iceberg-sf{100,1000}.csv` and [reports/2026-11-28-tpcds-clickhouse-on-iceberg.md](reports/2026-11-28-tpcds-clickhouse-on-iceberg.md). |
@@ -275,6 +277,7 @@ Each rung is E1 steps 1–4 (`rung.sh`); step 5 (reuse off) ran at 4 workers onl
 | | |
 |---|---|
 | Record | [reports/2026-11-29-tpcds-databricks-serverless-ladder-rerun.md](reports/2026-11-29-tpcds-databricks-serverless-ladder-rerun.md) (second sample). First sample: [reports/2026-11-27-tpcds-databricks-serverless-ladder.md](reports/2026-11-27-tpcds-databricks-serverless-ladder.md). |
+| Figures | [harness/figures.py](harness/figures.py) recomputes this entry's README figures ([Remaining gaps](#remaining-gaps), item 5) |
 | Scripts | [scripts/runs/2026-11-29-tpcds-databricks-serverless-ladder-rerun/](scripts/runs/2026-11-29-tpcds-databricks-serverless-ladder-rerun/README.md) |
 | Raw | [results/reports/2026-11-29-tpcds-databricks-rerun.csv](results/reports/2026-11-29-tpcds-databricks-rerun.csv), [results/reports/2026-11-29-tpcds-databricks-rerun-summary.csv](results/reports/2026-11-29-tpcds-databricks-rerun-summary.csv), [results/reports/2026-11-29-tpcds-databricks-rerun-deltas.csv](results/reports/2026-11-29-tpcds-databricks-rerun-deltas.csv). First sample: `results/statements/2026-11-27-databricks-*.csv` (every timed statement per size) and `results/reports/2026-11-27-tpcds-databricks-*.csv` (client and server time per statement). |
 | Version | dbsql 2026.46. u_build_hash `977caddbb1f5c46019706353401a32b8cbbd0466`, r_build_hash `f4d566620bd900e1856140b34f3a97cd992e1aac` (from `current_version()`). Photon is always on. |
@@ -310,6 +313,7 @@ WARM_PASSES=2 FUZZ_SEEDS=11,23 ./dbx-ladder.sh 1000 SIZE WAREHOUSE_ID          #
 | | |
 |---|---|
 | Record | [reports/2026-11-29-tpcds-duckdb-full.md](reports/2026-11-29-tpcds-duckdb-full.md). Protocol and harness changes: [reports/2026-11-29-tpcds-duckdb-design-and-smoke.md](reports/2026-11-29-tpcds-duckdb-design-and-smoke.md). |
+| Figures | [harness/figures.py](harness/figures.py) recomputes this entry's README figures ([Remaining gaps](#remaining-gaps), item 5) |
 | Scripts | [scripts/runs/2026-11-29-tpcds-duckdb-full/](scripts/runs/2026-11-29-tpcds-duckdb-full/README.md) |
 | Raw | [results/statements/2026-11-29-tpcds-duckdb-full-ladder.csv](results/statements/2026-11-29-tpcds-duckdb-full-ladder.csv) (raw: `2026-11-29-tpcds-duckdb-full-ladder.jsonl.gz`) (every TPC-DS statement on both boxes; m8gd.48xlarge configs end in `-48xl`), [results/reports/2026-11-29-tpcds-duckdb-full-perq.csv](results/reports/2026-11-29-tpcds-duckdb-full-perq.csv) |
 | Version | DuckDB `v2.0.1`, source id `8d78114e90a53823803660bf821f6073ac87da8c` (the commit of tag v2.0.1), from PyPI, embedded in Python. Extensions: iceberg `f979b5b28a`, httpfs `f71cfdb4bf`, aws `9ba41b09a0`, avro `4176191c96` (short ids, as DuckDB reports them; the full ids were not recorded). Version, extensions and settings are recorded on every row. |
@@ -408,6 +412,12 @@ The scripts in `scripts/` were run from one host and keep its layout as defaults
    - superseded runs: the other `2026-11-26-*` ladder and concurrency records;
    - the smoke run `2026-11-29-tpcds-duckdb-design-and-smoke`;
    - the main-refresh record cites `2026-11-30-tpcds-catalog-revalidate-ab.md`, which is not in the repository.
-5. **README figures.** The ratios, costs and "without its N slowest" table in README.md are computed from the per-statement CSVs in `results/reports/`; the script that computed them was not recovered.
+5. **README figures.** `python3 harness/figures.py` ([harness/figures.py](harness/figures.py)) recomputes them from the per-statement CSVs in `results/`. It covers the Scoreboard, the ClickHouse, Databricks and DuckDB tables (including the bigger machine) and the "without its N slowest" table. It reproduces every figure there except these four values (the second appears in two places):
+   - Databricks X-Large, 1 TB whole suite against 16 workers: 1.978×, which the script prints as 1.98×; README prints 2.0×.
+   - DuckDB on its own storage, 100 GB whole suite against 4 workers (table and Scoreboard): 2.268×, which the script prints as 2.3×; README prints 2.27×.
+   - DuckDB on Iceberg on the m8gd.48xlarge, cold first read from S3 against 16 workers: 2.090×, which the script prints as 2.1×; README prints 2.09×.
+   - DuckDB on the same Iceberg data, 1 TB, cold first read from S3: 2.7145 s, which the script prints as 2.71 s; README prints 2.72 s, a rounding of the record's 2.715.
+
+   The first three are the same values under a different rounding of ratios: the script uses 2 decimals below 2 and 1 decimal from 2 to 10. The fourth is off by 0.005 s. The script does not recompute the "before the three changes" table, the many-users table, or the figures in the running text (for example, the q23b-excluded times and the counts of statements won).
 
 Not recorded, and therefore reconstructed or pinned after the fact (each place above says so): the tpcds-kit commit, the converting DuckDB's version, the dsqgen command line, the exact Ubuntu image, the versions of httpx, pyarrow and pandas, the revision of spark.sh and tpcds.sql the data runs used, the drivers' exact arguments, the ClickHouse Iceberg client's driver, the oracle command lines, the full ids of DuckDB's extensions, and the full SHA of Lakeserve `2bb9d68d` (#367).
