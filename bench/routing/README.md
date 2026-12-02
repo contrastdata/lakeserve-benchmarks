@@ -1,6 +1,6 @@
 # LakeServe worker routing measurements
 
-Two changes were benchmarked independently. The manifest comparison changes the ownership of streaming Iceberg work. The worker-selection comparison uses that manifest revision as its baseline and changes single-worker placement and shared-load reporting. The [study archive](2026-11-24.tar.gz) contains the SQL, raw trials, fixture generators, placement microbenchmark and reproduction instructions. All byte figures come from LakeServe's object-store counters, and all SQL results were verified.
+Two changes were benchmarked independently. The manifest comparison changes the ownership of streaming Iceberg work. The worker-selection comparison uses that manifest revision as its baseline and changes single-worker placement and shared-load reporting. All byte figures come from LakeServe's object-store counters, and all SQL results were verified.
 
 File-range affinity and shared-worker load reporting apply with the default settings. To use resident hash tables for placement, enable `SET lakeserve.reuse.join_builds=true` in the session. This was the default on the measured revisions. Current LakeServe defaults to bounded whole-result reuse and makes join builds opt-in.
 
@@ -30,8 +30,7 @@ With an additional 5 ms per object-store request, nine pairs put the eight-file 
 With a fresh report from a shared worker a coordinator could fill all of the worker's cores, so
 coordinators that received a burst at once each did, on the same cache-affine worker. Each now
 claims, per report, the larger of its reserved share of the cores and its share of the idle cores
-the report shows. The [burst archive](2026-11-24-bursts.tar.xz) holds the harness, raw trials and
-procedure. The measurements below were taken on one 8-vCPU host with workers of two or three
+the report shows. The measurements below were taken on one 8-vCPU host with workers of two or three
 cores, five alternating fresh-cluster pairs per workload, and verified every result.
 
 | Workload, p50 / p95 / p99 ms | Baseline | Change | Peak queries on a worker |

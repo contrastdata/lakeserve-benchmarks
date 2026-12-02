@@ -190,9 +190,12 @@ class Sessions:
             session.conf.set("spark.sql.timeType.enabled", "true")
         return session
 
-    def after(self, case):
-        """Drops the thread's session after a case that set its configuration."""
-        if re.match(r"\s*(SET|RESET)\b", case.text, re.IGNORECASE) and hasattr(self.local, "session"):
+    def after(self, case, result=None):
+        """Drops the thread's session after a case that set its configuration, or one that found
+        the server no longer has the session, as after a restart: the server refuses the session's
+        requests from then on (`INVALID_HANDLE.SESSION_CHANGED`)."""
+        lost = "SESSION_CHANGED" in str((result or {}).get("error", ""))
+        if (lost or re.match(r"\s*(SET|RESET)\b", case.text, re.IGNORECASE)) and hasattr(self.local, "session"):
             del self.local.session
 
 
@@ -251,7 +254,7 @@ def record(url):
             second = run(session, case.text)
             first["deterministic"] = (not reads_clock(case.text) and "rows" in second
                                       and same_rows(first["rows"], second["rows"]))
-        sessions.after(case)
+        sessions.after(case, first)
         return case.id, first
 
     selected = [c for c in cases() if re.search(os.environ.get("ONLY", ""), c.id)]
@@ -312,7 +315,7 @@ def check(url, update_known):
 
     def outcome(case):
         lakeserve = run(sessions.get(), case.text) if case.function else {}
-        sessions.after(case)
+        sessions.after(case, lakeserve)
         return (case, *gap(case, reference[case.id], lakeserve))
 
     results = parallel(outcome, selected)

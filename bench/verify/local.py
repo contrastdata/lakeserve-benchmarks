@@ -87,7 +87,7 @@ class Server:
             return e.code, e.headers.get("content-type"), e.read()
 
     def query(self, sql, session=None):
-        status, _, body = self.request("POST", "/query", json.dumps({"sql": sql, "session": session}).encode())
+        status, _, body = self.request("POST", "/v1/query", json.dumps({"sql": sql, "session": session}).encode())
         return status, json.loads(body)
 
     def ok(self, sql, session=None):
@@ -149,9 +149,9 @@ def checks(server):
           (status, result))
     status, result = server.query("SELEC 1")
     check("a syntax error is a client error", status == 400 and result.get("error"), (status, result))
-    status, _, body = server.request("POST", "/query", b"{not json")
+    status, _, body = server.request("POST", "/v1/query", b"{not json")
     check("a malformed request is a client error", status == 400 and b"invalid request" in body, body)
-    status, _, _ = server.request("POST", "/query", json.dumps({"sql": "SELECT '" + "x" * (2 << 20) + "'"}).encode())
+    status, _, _ = server.request("POST", "/v1/query", json.dumps({"sql": "SELECT '" + "x" * (2 << 20) + "'"}).encode())
     check("a request over 1 MiB is refused", status == 413, status)
 
     first = server.ok("CREATE TEMPORARY VIEW answer AS SELECT 42 AS a")
@@ -244,16 +244,16 @@ def password_checks(binary, data):
         stored = open(os.path.join(data, "password")).read()
         mode = os.stat(os.path.join(data, "password")).st_mode & 0o777
         check("the password is stored hashed, readable by its owner only",
-              stored.startswith("sha256:") and plain not in stored and mode == 0o600, (stored, oct(mode)))
+              stored.startswith("$pbkdf2-sha256$i=600000$") and plain not in stored and mode == 0o600, (stored, oct(mode)))
         status, _, _ = server.request("GET", "/")
         check("the page asks for the password", status == 401 and "Basic" in server.headers.get("www-authenticate", ""),
               status)
         basic = "Basic " + base64.b64encode(f"anyone:{plain}".encode()).decode()
         status, _, _ = server.request("GET", "/", authorization=basic)
         check("the page opens with the password", status == 200, status)
-        status, _, _ = server.request("POST", "/query", json.dumps({"sql": "SELECT 1"}).encode())
+        status, _, _ = server.request("POST", "/v1/query", json.dumps({"sql": "SELECT 1"}).encode())
         check("a query without the password is refused", status == 401, status)
-        status, _, _ = server.request("POST", "/query", json.dumps({"sql": "SELECT 1"}).encode(),
+        status, _, _ = server.request("POST", "/v1/query", json.dumps({"sql": "SELECT 1"}).encode(),
                                       authorization="Bearer wrong")
         check("a query with a wrong password is refused", status == 401, status)
         server.authorization = f"Bearer {plain}"
@@ -269,7 +269,7 @@ def password_checks(binary, data):
         server.env.pop("LAKESERVE_PASSWORD")
         server.authorization = None
         server.start()
-        status, _, _ = server.request("POST", "/query", json.dumps({"sql": "SELECT 1"}).encode())
+        status, _, _ = server.request("POST", "/v1/query", json.dumps({"sql": "SELECT 1"}).encode())
         check("a restarted server keeps its password", status == 401, status)
     finally:
         server.stop()

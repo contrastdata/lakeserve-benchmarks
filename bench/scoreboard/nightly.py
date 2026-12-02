@@ -77,7 +77,7 @@ def prepare(a):
     green = s3_json('state/last-green.json') if a.main else None
     if green and green['sha'] != a.sha:
         (arms / 'prev').mkdir(parents=True, exist_ok=True)
-        aws('s3', 'cp', '--quiet', f's3://{BUCKET}/{green["key"]}', str(arms / 'prev' / ARCHIVE))
+        aws('s3', 'cp', '--only-show-errors', f's3://{BUCKET}/{green["key"]}', str(arms / 'prev' / ARCHIVE))
         meta_arms['prev'] = dict(role='prev', name=f'main {green["sha"][:9]}, passed {green["date"]}',
                                  binary='prev')
     for tag in filter(None, a.anchors.split(',')):
@@ -103,7 +103,7 @@ def prepare(a):
                 host=f'{AWS["instance_type"]} ({AWS["region"]})')
     (inputs / 'meta.json').write_text(json.dumps(meta, indent=1))
     (inputs / 'host.sh').write_text((HERE / 'host.sh').read_text())
-    aws('s3', 'cp', '--quiet', '--recursive', str(inputs), f's3://{BUCKET}/runs/{a.run}/input')
+    aws('s3', 'cp', '--only-show-errors', '--recursive', str(inputs), f's3://{BUCKET}/runs/{a.run}/input')
     print(json.dumps(meta, indent=1))
 
 
@@ -161,7 +161,7 @@ def wait(a):
     while time.monotonic() < deadline:
         for marker in ('DONE', 'FAILED'):
             if exists(f'{output}/{marker}'):
-                aws('s3', 'cp', '--quiet', '--recursive', f's3://{BUCKET}/{output}', str(WORK / 'output'))
+                aws('s3', 'cp', '--only-show-errors', '--recursive', f's3://{BUCKET}/{output}', str(WORK / 'output'))
                 if marker == 'FAILED':
                     log = WORK / 'output' / 'host.log'
                     raise SystemExit('the host failed: ' + (WORK / 'output' / 'FAILED').read_text().strip()
@@ -193,12 +193,14 @@ def publish(a):
                                  main=row['main'], ratios=row['ratios'], spread=row['same_binary_spread'],
                                  arms={k: v['name'] for k, v in score['arms'].items()})) + '\n'
     (WORK / 'history.jsonl').write_text(lines)
-    aws('s3', 'cp', '--quiet', str(WORK / 'history.jsonl'), f's3://{BUCKET}/history/history.jsonl')
+    aws('s3', 'cp', '--only-show-errors', str(WORK / 'history.jsonl'), f's3://{BUCKET}/history/history.jsonl')
     if score['verdict'] == 'pass':
         key = f'bin/main/{score["sha"]}/{ARCHIVE}'
-        aws('s3', 'cp', '--quiet', f's3://{BUCKET}/runs/{a.run}/input/arms/main/{ARCHIVE}', f's3://{BUCKET}/{key}')
+        # From the runner's copy: a copy within the bucket also reads and writes the object's
+        # tags, which the role that publishes may not.
+        aws('s3', 'cp', '--only-show-errors', str(WORK / 'input' / 'arms' / 'main' / ARCHIVE), f's3://{BUCKET}/{key}')
         (WORK / 'last-green.json').write_text(json.dumps(dict(sha=score['sha'], key=key, date=today, run=a.run)))
-        aws('s3', 'cp', '--quiet', str(WORK / 'last-green.json'), f's3://{BUCKET}/state/last-green.json')
+        aws('s3', 'cp', '--only-show-errors', str(WORK / 'last-green.json'), f's3://{BUCKET}/state/last-green.json')
         print(f'{score["sha"][:9]} is the last main that passed', flush=True)
 
 

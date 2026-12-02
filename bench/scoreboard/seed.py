@@ -27,7 +27,7 @@ TIMES = {'EventTime', 'ClientEventTime', 'LocalEventTime'}
 
 def query(sql, timeout=7200):
     conn = http.client.HTTPConnection('127.0.0.1', PORT, timeout=timeout)
-    conn.request('POST', '/query', body=json.dumps({'sql': sql}),
+    conn.request('POST', '/v1/query', body=json.dumps({'sql': sql}),
                  headers={'Content-Type': 'application/json'})
     resp = conn.getresponse()
     body = json.loads(resp.read())

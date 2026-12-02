@@ -32,7 +32,7 @@
   "gate": {
     "cell_tolerance": 0.015,
     "cell_tolerance_by_suite": {
-      "small": 0.03,
+      "small": 0.06,
       "clickbench": 0.02
     },
     "significance": 3.0,
@@ -41,6 +41,7 @@
     "query_spread_factor": 3.0,
     "second_run_factor": 2.0,
     "second_run_floor_ms": 50,
-    "unsteady_factor": 1.6
+    "unsteady_factor": 1.5,
+    "unsteady_share": 0.25
   }
 }

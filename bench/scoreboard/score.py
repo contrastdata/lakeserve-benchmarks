@@ -24,12 +24,14 @@ The checks, with the tolerances of config.json:
 - second_run: no query's second execution on a server takes `second_run_factor` times its steady
   time, and `second_run_floor_ms` more: planning that learns from the first run must not make the
   second one slow.
+- unsteady: no query steady in `release` (its warm executions within a quarter of each other)
+  has `unsteady_share` of its warm executions in main take `unsteady_factor` times its fastest.
+  Fewer such executions are named, not judged.
 - error: no query fails in main that runs in the reference.
 
 `ledger.json` lists the checks known to fail, each with its reason: a listed failure is reported
-as known and does not fail the run (a cell's entry may give a `limit`, beyond which it fails
-again), and a listed one that no longer fails is reported, to be removed. A query steady in the
-release whose time in main differs by `unsteady_factor` between executions is named, not judged. Exit status: 0 passed, 1 failed, 3 inconclusive.
+as known and does not fail the run (a cell's or a query's entry may give a `limit`, beyond which
+it fails again), and a listed one that no longer fails is reported, to be removed. Exit status: 0 passed, 1 failed, 3 inconclusive.
 """
 import argparse, collections, json, math, pathlib, statistics as st, sys
 
@@ -112,9 +114,14 @@ def main():
             continue
         row = {'verdict': 'pass'}
 
-        def report(check, query, text):
+        def report(check, query, text, ratio=None):
             key = (check, suite, mode, query)
-            if key in known:
+            if key in known and ratio is not None and ratio - 1 > known[key].get('limit', math.inf):
+                # A known loss that grew past what its entry allows is a failure again.
+                hit.add(key)
+                row['verdict'] = 'fail'
+                failures.append(text + f': beyond the {known[key]["limit"]:.0%} its ledger entry allows')
+            elif key in known:
                 hit.add(key)
                 known_failures.append(f'{text} — known: {known[key]["reason"]}')
             else:
@@ -157,6 +164,7 @@ def main():
                 entry = known.get(('cell', suite, mode, None))
                 if entry and ratio - 1 > entry.get('limit', math.inf):
                     # A known gap that grew past what its entry allows is a failure again.
+                    hit.add(('cell', suite, mode, None))
                     row['verdict'] = 'fail'
                     failures.append(text + f': beyond the {entry["limit"]:.0%} its ledger entry allows')
                 elif ratio - 1 > gate['significance'] * error:
@@ -181,7 +189,7 @@ def main():
             ratio, beyond, ref = slower(prev, q)
             if beyond:
                 report('query', q, f'**{name}** `{q}`: {ref * 1000:.0f} → {ref * ratio * 1000:.0f} ms '
-                                   f'({percent(ratio)}) against `prev`')
+                                   f'({percent(ratio)}) against `prev`', ratio)
         if release in t:
             judged = {q: slower(release, q) for q in common}
             worse = sorted((q for q in common if judged[q][1]), key=lambda q: -judged[q][0])
@@ -192,21 +200,27 @@ def main():
                              f'{gate["query_tolerance"]:.0%}, {len(better)} faster; the most: '
                              + ', '.join(f'`{q}` {percent(judged[q][0])}' for q in worse[:5]))
         # A query whose time, once the page cache is warm, differs between executions of main as it
-        # does not between those of the release: something in it depends on the run. Named, not
-        # judged.
+        # does not between those of the release: something in it depends on the run, as when a
+        # server takes memory back from an operator that the query before left it short of. Often
+        # enough it fails the run; a rare one is named.
         if release in t:
-            unsteady = []
+            rare = []
             for q in common:
                 warm = lambda arm: [x for phase in ('second', 'steady') for x in t[arm][q].get(phase, {}).values()]
                 mine_q, theirs_q = warm(main_arm) + warm(same), warm(release)
-                if max(mine_q) > gate['unsteady_factor'] * min(mine_q) \
-                        and (max(mine_q) - min(mine_q)) * 1000 > gate['second_run_floor_ms'] \
-                        and max(theirs_q) < 1.25 * min(theirs_q):
-                    unsteady.append(f'`{q}` {min(mine_q) * 1000:.0f} to {max(mine_q) * 1000:.0f} ms '
-                                    f'({st.median(theirs_q) * 1000:.0f} ms in `release`)')
-            if unsteady:
-                notes.append(f'**{name}**: unsteady from one execution to the next in main, steady in '
-                             f'`release`: ' + ', '.join(unsteady[:6]))
+                slow = [x for x in mine_q if x > gate['unsteady_factor'] * min(mine_q)
+                        and (x - min(mine_q)) * 1000 > gate['second_run_floor_ms']]
+                if not slow or max(theirs_q) >= 1.25 * min(theirs_q):
+                    continue
+                text = (f'`{q}` {min(mine_q) * 1000:.0f} to {max(mine_q) * 1000:.0f} ms, {len(slow)} of '
+                        f'{len(mine_q)} executions slow ({st.median(theirs_q) * 1000:.0f} ms in `release`)')
+                if len(slow) >= gate['unsteady_share'] * len(mine_q):
+                    report('unsteady', q, f'**{name}** {text}: unsteady from one execution to the next')
+                else:
+                    rare.append(text)
+            if rare:
+                notes.append(f'**{name}**: an execution now and then is slow in main, none in `release`: '
+                             + ', '.join(rare[:6]))
         for q in common:
             if all(t[arm][q].get('second') for arm in (main_arm, same)):
                 second, steady = st.median(ours('second', [q])), st.median(ours('steady', [q]))
@@ -259,7 +273,7 @@ def main():
                    + f' | {row["same_binary_spread"]:.1%} | {percent(row["first_against_release"])} '
                      f'| {row["verdict"]} |')
     for title, items in (('Failures', failures), ('Known (in the ledger)', known_failures),
-                         ('Warnings', warnings), ('Against the release, query by query (not judged)', notes)):
+                         ('Warnings', warnings), ('Not judged', notes)):
         if items:
             out += ['', f'### {title}', ''] + [f'- {x}' for x in items]
     out += ['', 'Arms: ' + '; '.join(f'`{l}` = {arm["name"]}' + (f' ({arm["version"]})' if arm.get('version') else '')
