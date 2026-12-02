@@ -106,6 +106,6 @@ Teardown: cluster and client terminated at 22:19 UTC and confirmed with `aws ec2
 
 ## Files
 
-- `raw/2026-11-30-tpcds-main-refresh-perq.csv`: same columns as the candidate perq CSV, workers=4, `sf` written as 100 / 1000. The `cand_*` columns hold **this run (main)**; `pubfix1_*`, `cffix1_*`, `cfmain_*` are copied from the candidate CSV for reference. The published-build comparison values are the candidate CSV's `cand_*` columns at workers=4.
-- `raw/2026-11-30-tpcds-main-refresh.jsonl`: every timed statement (ladder and repeats, field `run`).
+- [results/reports/2026-11-30-tpcds-main-refresh-perq.csv](../results/reports/2026-11-30-tpcds-main-refresh-perq.csv): same columns as the candidate perq CSV, workers=4, `sf` written as 100 / 1000. The `cand_*` columns hold **this run (main)**; `pubfix1_*`, `cffix1_*`, `cfmain_*` are copied from the candidate CSV for reference. The published-build comparison values are the candidate CSV's `cand_*` columns at workers=4.
+- [results/statements/2026-11-30-tpcds-main-refresh.csv](../results/statements/2026-11-30-tpcds-main-refresh.csv) (raw records: `2026-11-30-tpcds-main-refresh.jsonl.gz` in the raw-data release, [raw/MANIFEST.csv](../raw/MANIFEST.csv)): every timed statement (ladder and repeats, field `run`).
 - Kit, logs, counters and kept answers: Research `~/.capy/work/embb113/main-refresh/` (kit/drive.sh, rung.sh, analyze.py, repan.py, mkraw.py, oracle_check.py; kit/pulled/latest.tgz).

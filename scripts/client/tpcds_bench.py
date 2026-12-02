@@ -132,7 +132,7 @@ def main():
     p.add_argument("--config", default="")
     p.add_argument("--timeout", type=int, default=900)
     p.add_argument("--out", required=True)
-    p.add_argument("--keep", default=str(HERE / "results"))
+    p.add_argument("--keep", default=str(HERE / "answers"))
     p.add_argument("--ping", action="store_true")
     p.add_argument("--name", help="label for the kept results, by default the engine")
     if "--ping" in sys.argv:

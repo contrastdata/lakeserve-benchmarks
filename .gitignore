@@ -6,8 +6,12 @@
 !ci/glue-catalog.env
 secret
 __pycache__/
-results/
 res/
+# Local scratch: the answers a runner keeps (--keep), raw runs before they are normalized into
+# results/ and uploaded (raw/README.md), and raw files fetched back with scripts/fetch-raw.sh.
+answers/
+runs/
+raw/files/
 
 # Benchmark result and study archives stay out of the repository: a study's README holds its
 # conclusions and how to reproduce them.

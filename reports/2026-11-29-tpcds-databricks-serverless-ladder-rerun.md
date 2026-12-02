@@ -77,7 +77,7 @@ Values are new / published, with the change in brackets. "$ per suite" is the su
 
 ## Per-statement changes against the published run (server-side, more than 10%)
 
-The full list is in `raw/2026-11-29-tpcds-databricks-rerun-deltas.csv` (595 rows). Most changes are on sub-second statements, or on the single-sample cold and fuzz passes. Only the warm phase uses a median.
+The full list is in [results/reports/2026-11-29-tpcds-databricks-rerun-deltas.csv](../results/reports/2026-11-29-tpcds-databricks-rerun-deltas.csv) (595 rows). Most changes are on sub-second statements, or on the single-sample cold and fuzz passes. Only the warm phase uses a median.
 
 | Warm, 94 statements | more than 10% faster | more than 10% slower | of those, moved ≥ 0.5 s |
 |---|--:|--:|---|
@@ -140,6 +140,6 @@ All three warehouses were confirmed **STOPPED** at 07:20 UTC (`GET /api/2.0/sql/
 
 ## Raw data
 
-- Per-statement numbers: [raw/2026-11-29-tpcds-databricks-rerun.csv](raw/2026-11-29-tpcds-databricks-rerun.csv). Columns: sf, size, phase, seed, q, client_s, server_s, n, pub_server_s, pub_client_s. Warm values are medians.
-- Phase summaries: [raw/2026-11-29-tpcds-databricks-rerun-summary.csv](raw/2026-11-29-tpcds-databricks-rerun-summary.csv). Per-statement changes above 10%: [raw/2026-11-29-tpcds-databricks-rerun-deltas.csv](raw/2026-11-29-tpcds-databricks-rerun-deltas.csv).
+- Per-statement numbers: [results/reports/2026-11-29-tpcds-databricks-rerun.csv](../results/reports/2026-11-29-tpcds-databricks-rerun.csv). Columns: sf, size, phase, seed, q, client_s, server_s, n, pub_server_s, pub_client_s. Warm values are medians.
+- Phase summaries: [results/reports/2026-11-29-tpcds-databricks-rerun-summary.csv](../results/reports/2026-11-29-tpcds-databricks-rerun-summary.csv). Per-statement changes above 10%: [results/reports/2026-11-29-tpcds-databricks-rerun-deltas.csv](../results/reports/2026-11-29-tpcds-databricks-rerun-deltas.csv).
 - Everything else is in `s3://lakeserve-bench-289473115160-usw2/tmp/embb113-databricks/dbx-rerun-2026-11-29.tgz` (100 MB): bench jsonl, query history with metrics, every kept answer, logs and the scripts (`dbx-ladder.sh` copy, `run-size.sh`, `ana.py`, `stopwatch.sh`).

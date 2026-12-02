@@ -426,8 +426,8 @@ The written records in [`reports/`](reports/) hold the full detail: exact builds
 harness/      the benchmark runner, answer checker and analysis scripts
 scripts/      cluster setup, data generation and the scripts each run used
 queries/      every query each engine ran, by engine and parameter set
-oracle/       DuckDB's reference answers (compressed)
-runs/         raw per-query timings and logs for every run
+results/      every run's results, normalized: per statement, per many-users level, and the tables reports quote
+raw/          the manifest of the raw runs and reference answers, which are assets of a GitHub release
 reports/      one written record per run
 bench/        Lakeserve's own benchmarks, its checks against Spark and the scoreboard
 ci/           the nightly checks, which run the suites of bench/verify
@@ -444,10 +444,12 @@ against its last release on a host it starts, and is run by hand.
 The runner reads `queries/` from next to itself:
 
 ```bash
-cp harness/*.py . && mkdir -p res/duckdb_sp
-tar --zstd -xf oracle/duckdb_sp-sf100.tar.zst -C res/duckdb_sp
+cp harness/*.py . && mkdir -p answers/duckdb_sp
+scripts/fetch-raw.sh duckdb_sp-sf100.tar.zst
+tar --zstd -xf raw/files/duckdb_sp-sf100.tar.zst -C answers/duckdb_sp
 python tpcds_bench.py lakeserve --sf 100 --seeds qual --passes 3 --phase warm --out runs/x.jsonl
-python compare.py res duckdb_sp lakeserve 100
+python compare.py answers duckdb_sp lakeserve 100
+python harness/normalize.py statements runs/x.jsonl results/statements/DATE-NAME.csv
 ```
 
 | Engine | Environment variables |

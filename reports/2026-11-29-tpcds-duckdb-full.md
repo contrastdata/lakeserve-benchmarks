@@ -169,8 +169,8 @@ Phase 1 (smoke) cost about $5.4, so the stream total is about $35.8. Both instan
 
 ## Raw data
 
-- Per-statement rows from every TPC-DS run on both boxes, with config, seed, pass, phase, version, seconds, rx_mb, rows and digest: `raw/2026-11-29-tpcds-duckdb-full-ladder.jsonl.gz`. 5,253 rows; the 48xl rows have config names ending `-48xl`.
-- Per-statement summary: `raw/2026-11-29-tpcds-duckdb-full-perq.csv`. Columns: sf, config, q, ch94, cold, warm (median), fuzz (geomean over seeds), and S3 MB per phase.
-- Many-users: `raw/2026-11-29-tpcds-duckdb-full-bi-conc.jsonl.gz`, with every query and the 2 s memory samples.
+- Per-statement rows from every TPC-DS run on both boxes, with config, seed, pass, phase, version, seconds, rx_mb, rows and digest: [results/statements/2026-11-29-tpcds-duckdb-full-ladder.csv](../results/statements/2026-11-29-tpcds-duckdb-full-ladder.csv) (raw records: `2026-11-29-tpcds-duckdb-full-ladder.jsonl.gz` in the raw-data release, [raw/MANIFEST.csv](../raw/MANIFEST.csv)). 5,253 rows; the 48xl rows have config names ending `-48xl`.
+- Per-statement summary: [results/reports/2026-11-29-tpcds-duckdb-full-perq.csv](../results/reports/2026-11-29-tpcds-duckdb-full-perq.csv). Columns: sf, config, q, ch94, cold, warm (median), fuzz (geomean over seeds), and S3 MB per phase.
+- Many-users: [results/concurrency/2026-11-29-tpcds-duckdb-full-bi-conc.csv](../results/concurrency/2026-11-29-tpcds-duckdb-full-bi-conc.csv) (raw records: `2026-11-29-tpcds-duckdb-full-bi-conc.jsonl.gz` in the raw-data release, [raw/MANIFEST.csv](../raw/MANIFEST.csv)), with every query and the 2 s memory samples.
 - Full answers, `EXPLAIN ANALYZE` output (`diag/`), and all logs (load, p2a, per-step): `s3://lakeserve-bench-289473115160-usw2/tmp/embb113-duckdb/p2-16xl-results.tgz` (box A) and `…/p2-48xl-results.tgz` (box B). Copies are unpacked on Research at `~/.capy/work/embb113/duckdb/p2/{a,b}/`.
 - Harness: `~/.capy/work/embb113/duckdb/bench/` (tpcds_bench.py, conc.py, load_native.py, duck-ladder.sh, p2a.sh, p2b.sh, an.py, diag.py, compare.py).

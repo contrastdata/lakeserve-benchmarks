@@ -82,4 +82,4 @@ No statement is slower by more than 10% and more than 0.25 s at either scale fac
 - q44 runs about 35 s but uses little CPU; it is noisy.
 - The 3 measured runs come from 3 separate binary swaps, so each pass restarted the servers. Rep 0 of each pass (the warm-up) is in the raw file but not in the medians.
 
-Raw: benchmarks/raw/2026-11-29-tpcds-q78-drain-fix-ab.jsonl (every run, warm-ups included).
+Every run, warm-ups included: [results/reports/2026-11-29-tpcds-q78-drain-fix-ab.csv](../results/reports/2026-11-29-tpcds-q78-drain-fix-ab.csv).

@@ -70,7 +70,7 @@ On single node, every per-statement difference larger than 10% is under 0.25 s i
 
 ## Raw data
 
-`raw/2026-11-25-tpcds-sf10-run{1,2}-{single,cluster}.{json,csv}`; the harness (`abn.py`, `start.sh`, `run2.sh`) is in `raw/2026-11-25-tpcds-harness/`.
+Every timed statement of both runs, one node and cluster: `results/statements/2026-11-25-tpcds-sf10-run{1,2}-{single,cluster}.csv` ([results](../results/statements/)), with the server CPU of each (`cpu_s`). abn.py's summaries are `2026-11-25-tpcds-sf10-*.json` in the raw-data release ([raw/MANIFEST.csv](../raw/MANIFEST.csv)). The harness is [harness/abn.py](../harness/abn.py), started by [scripts/tpcds-sf10/](../scripts/tpcds-sf10/) (`start.sh`, `run2.sh`).
 
 ## Run 2: 2026-11-25 01:56–02:37 UTC, adding main9 (current main)
 

@@ -188,6 +188,6 @@ The BI mix contains no union or ordered-aggregate statements, so the candidate s
 
 ## Files
 
-- Per statement and per run: `raw/2026-11-29-tpcds-candidate-ladder.jsonl` (every ladder, repeat and sanity record, field `run` names scale, workers and protocol) and `raw/2026-11-29-tpcds-candidate-ladder-perq.csv` (candidate warm/cold per statement beside published fix1 and the 2026-11-28 fix1/main).
-- BI: `raw/2026-11-29-tpcds-candidate-bi-conc.jsonl.gz` (every query and 2 s memory sample).
+- Per statement and per run: [results/statements/2026-11-29-tpcds-candidate-ladder.csv](../results/statements/2026-11-29-tpcds-candidate-ladder.csv) (raw records: `2026-11-29-tpcds-candidate-ladder.jsonl.gz` in the raw-data release, [raw/MANIFEST.csv](../raw/MANIFEST.csv)) (every ladder, repeat and sanity record, field `run` names scale, workers and protocol) and [results/reports/2026-11-29-tpcds-candidate-ladder-perq.csv](../results/reports/2026-11-29-tpcds-candidate-ladder-perq.csv) (candidate warm/cold per statement beside published fix1 and the 2026-11-28 fix1/main).
+- BI: [results/concurrency/2026-11-29-tpcds-candidate-bi-conc.csv](../results/concurrency/2026-11-29-tpcds-candidate-bi-conc.csv) (raw records: `2026-11-29-tpcds-candidate-bi-conc.jsonl.gz` in the raw-data release, [raw/MANIFEST.csv](../raw/MANIFEST.csv)) (every query and 2 s memory sample).
 - Full answers, plans, S3/block-cache counters and client logs: `s3://lakeserve-bench-289473115160-usw2/tmp/embb113-lakeserve/lakeserve-results.tgz`; scripts (rung.sh, drive*.sh, analyze.py, oracle_check.py, repan.py, conc.py, tpcds_bench.py): `…/tmp/embb113-lakeserve/scripts.tgz`.

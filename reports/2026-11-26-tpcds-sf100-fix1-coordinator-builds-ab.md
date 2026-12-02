@@ -51,7 +51,7 @@ Fuzzed seeds show the same: q28 7.7-10.2 → 0.29-0.30 s, q88 8.2-9.2 → 0.32-0
 
 Repeat of the suspects (90 statement/seed pairs, median of 6): the single-sample slowdowns do not reproduce. The worst ratios are 59/q69 0.109 → 0.123 s (1.13×) and 59/q93 0.080 → 0.090 s (1.12×), both about 10 ms; every other pair is within 1.08×. Fuzz q66 and cold q15 are not among the slower ones. Warm in the ladder: no statement slower than 1.07×.
 
-Per-statement numbers: [raw/2026-11-26-tpcds-sf100-fix1-ab.csv](raw/2026-11-26-tpcds-sf100-fix1-ab.csv) (ladder rows: cold single sample, warm min of 3, fuzz single sample; repeat rows: median of 6).
+Per-statement numbers: [results/reports/2026-11-26-tpcds-sf100-fix1-ab.csv](../results/reports/2026-11-26-tpcds-sf100-fix1-ab.csv) (ladder rows: cold single sample, warm min of 3, fuzz single sample; repeat rows: median of 6).
 
 ## Correctness
 

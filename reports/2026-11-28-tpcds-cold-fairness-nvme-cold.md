@@ -110,6 +110,6 @@ Cluster ($3.92/h) and client m8gd.xlarge ($0.2306/h) from 23:21 to about 02:30 U
 
 ## Raw data
 
-- Per-statement records: `raw/2026-11-28-tpcds-cold-fairness-lakeserve.jsonl` (field `run` names build, scale and protocol).
-- S3 / block-cache counters before and after each pass, plus block-cache sizes and meminfo after each restart: `raw/2026-11-28-tpcds-cold-fairness-counters.txt`.
+- Per-statement records: [results/statements/2026-11-28-tpcds-cold-fairness-lakeserve.csv](../results/statements/2026-11-28-tpcds-cold-fairness-lakeserve.csv) (raw records: `2026-11-28-tpcds-cold-fairness-lakeserve.jsonl.gz` in the raw-data release, [raw/MANIFEST.csv](../raw/MANIFEST.csv)) (field `run` names build, scale and protocol).
+- S3 / block-cache counters before and after each pass, plus block-cache sizes and meminfo after each restart: `2026-11-28-tpcds-cold-fairness-counters.txt` (raw-data release, [raw/MANIFEST.csv](../raw/MANIFEST.csv)).
 - Full answers, logs and scripts: `s3://lakeserve-bench-289473115160-usw2/tmp/embb113-cold/cold-results.tgz` and `scripts.tgz`.

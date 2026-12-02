@@ -55,7 +55,7 @@ Every kept answer is compared with the DuckDB oracle (`res/duckdb_sp`) by `dbx_a
 - **All 103 statements, server-side:** cold geo 1.776 s, sum 220.2 s; warm geo 1.323 s, sum 163.4 s; fuzz geo 1.299 s, sum 641.7 s (412 statements).
 - **Slowest warm statements (server-side / client, s):** q64 7.68/7.87, q22 7.23/7.39, q67 5.67/5.82, q14a 5.15/5.32, q14b 4.42/4.51, q75 3.43/3.47, q23b 3.26/3.31, q23a 3.15/3.28, q04 3.15/3.20, q24b 3.09/3.14.
 - **Run cost.** 25 min of runtime plus 5 min of auto-stop idle is about 12 DBU, or $8.40 at list price.
-- **Per-query numbers:** [raw/2026-11-27-tpcds-databricks-sf100-M.csv](raw/2026-11-27-tpcds-databricks-sf100-M.csv). Columns are phase, seed, statement, client and server seconds, and number of runs; warm values are medians of 3.
+- **Per-query numbers:** [results/reports/2026-11-27-tpcds-databricks-sf100-M.csv](../results/reports/2026-11-27-tpcds-databricks-sf100-M.csv). Columns are phase, seed, statement, client and server seconds, and number of runs; warm values are medians of 3.
 
 ### SF100, Large and XL (2026-11-27 06:00–06:23 UTC, run at the same time on separate warehouses)
 
@@ -82,7 +82,7 @@ Every kept answer is compared with the DuckDB oracle (`res/duckdb_sp`) by `dbx_a
   - XL: q64 7.05, q22 6.32, q14a 4.30, q14b 3.74, q75 2.83.
   - q64 and q22 do not speed up with size. q67 does (5.67 s on M, 2.66 s on XL).
 - **Run cost.** L: 23 min of runtime plus 5 min of idle, about $13.10. XL: 22 min plus 5 min, about $25.20.
-- **Per-query numbers:** [raw/2026-11-27-tpcds-databricks-sf100-L.csv](raw/2026-11-27-tpcds-databricks-sf100-L.csv) and [raw/2026-11-27-tpcds-databricks-sf100-XL.csv](raw/2026-11-27-tpcds-databricks-sf100-XL.csv).
+- **Per-query numbers:** [results/reports/2026-11-27-tpcds-databricks-sf100-L.csv](../results/reports/2026-11-27-tpcds-databricks-sf100-L.csv) and [results/reports/2026-11-27-tpcds-databricks-sf100-XL.csv](../results/reports/2026-11-27-tpcds-databricks-sf100-XL.csv).
 
 ### SF1000, Medium / Large / XL (2026-11-27 20:16–21:01 UTC, run at the same time on separate warehouses)
 
@@ -119,7 +119,7 @@ This used the same reduced SF1000 protocol as the Lakeserve and ClickHouse runs:
   - XL: q22 16.6, q67 13.4, q64 9.5, q23b 8.7, q14a 6.6.
   - q22 (a rollup over inventory) does not get faster with warehouse size.
 - **Run cost.** M: 44 min of runtime, 5 min of idle and a 2-minute q18 check, about $15.50. L: 31.5 + 5 min, about $17. XL: 26 + 5 min, about $29.
-- **Per-query numbers:** [raw/2026-11-27-tpcds-databricks-sf1000-M.csv](raw/2026-11-27-tpcds-databricks-sf1000-M.csv), [raw/2026-11-27-tpcds-databricks-sf1000-L.csv](raw/2026-11-27-tpcds-databricks-sf1000-L.csv) and [raw/2026-11-27-tpcds-databricks-sf1000-XL.csv](raw/2026-11-27-tpcds-databricks-sf1000-XL.csv).
+- **Per-query numbers:** [results/reports/2026-11-27-tpcds-databricks-sf1000-M.csv](../results/reports/2026-11-27-tpcds-databricks-sf1000-M.csv), [results/reports/2026-11-27-tpcds-databricks-sf1000-L.csv](../results/reports/2026-11-27-tpcds-databricks-sf1000-L.csv) and [results/reports/2026-11-27-tpcds-databricks-sf1000-XL.csv](../results/reports/2026-11-27-tpcds-databricks-sf1000-XL.csv).
 
 ## Summary (added 2026-11-27 21:05 UTC)
 

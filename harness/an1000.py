@@ -1,11 +1,11 @@
 
 import json,collections,math,subprocess
+import results
 cfgs=[('lakeserve','w16r','Lakeserve 16w',15.0),('lakeserve','w8','Lakeserve 8w',7.61),('lakeserve','w4','Lakeserve 4w',3.92),('lakeserve','w16','Lakeserve 15w (evicted)',14.1),('clickhouse','m8gd16','ClickHouse m8gd.16xlarge',3.69)]
 D={};DIG={};ERR={}
 for e,c,n,p in cfgs:
     d=collections.defaultdict(list); dig={}; err=[]
-    for l in open(f'runs-ec2/{e}-sf1000-{c}.jsonl'):
-        r=json.loads(l)
+    for r in results.load(results.statement(f'2026-11-26-{e}-sf1000-{c}')):
         if r.get('error') or 's' not in r: err.append((r['phase'],r['seed'],r['q'],str(r.get('error'))[:60])); continue
         d[(r['phase'],r['seed'],r['q'])].append(r['s']); dig.setdefault((r['seed'],r['q']),set()).add(r.get('digest'))
     D[c]=d;DIG[c]=dig;ERR[c]=err

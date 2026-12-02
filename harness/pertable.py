@@ -1,10 +1,13 @@
 import collections, csv, json, math, statistics, sys
-runs = {"ls_w4": "runs-ec2/lakeserve-sf100-w4.jsonl", "ls_w8": "runs-ec2/lakeserve-sf100-w8.jsonl", "ls_w16": "runs-ec2/lakeserve-sf100-w16.jsonl", "ch": "runs-ec2/clickhouse-sf100-m8gd16.jsonl"}
+
+import results
+
+runs = {"ls_w4": "lakeserve-sf100-w4", "ls_w8": "lakeserve-sf100-w8", "ls_w16": "lakeserve-sf100-w16", "ch": "clickhouse-sf100-m8gd16"}
+runs = {k: results.statement(f"2026-11-26-{v}") for k, v in runs.items()}
 d = {k: collections.defaultdict(lambda: collections.defaultdict(list)) for k in runs}
 err = {k: {} for k in runs}
 for k, f in runs.items():
-    for l in open(f):
-        r = json.loads(l)
+    for r in results.load(f):
         if r["phase"] not in ("cold", "warm", "fuzz"): continue
         if "error" in r: err[k][r["q"]] = r["error"][:90]; continue
         d[k][r["phase"]][r["q"]].append(r["s"])

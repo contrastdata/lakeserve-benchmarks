@@ -236,10 +236,8 @@ All four instances were terminated:
 - **Restart wait:** after each restart the Iceberg pass waits until the filesystem cache index has finished loading. The published reset only waited for `/ping` plus 5 s. With an empty cache (S3-cold) this makes no difference.
 
 ## Raw data and scripts
-- **Per-statement numbers, new and published side by side:** `raw/2026-11-29-tpcds-clickhouse-rerun-perq.csv`.
-- **Every timed record:** `raw/2026-11-29-tpcds-clickhouse-rerun.tgz`. It holds:
-  - the ladder jsonl for each mode and scale factor (time, row count and digest per statement and pass);
-  - the counter snapshots, the many-users jsonl, the A/B jsonl, the ladder logs and the part listings.
+- **Per-statement numbers, new and published side by side:** [results/reports/2026-11-29-tpcds-clickhouse-rerun-perq.csv](../results/reports/2026-11-29-tpcds-clickhouse-rerun-perq.csv).
+- **Every timed record:** `2026-11-29-tpcds-clickhouse-rerun.tgz` (raw-data release, [raw/MANIFEST.csv](../raw/MANIFEST.csv)). It holds the ladder, A/B and many-users jsonl for each mode and scale factor, the counter snapshots and the part listings; the logs are not kept. The ladders and A/B runs are normalized as `results/statements/2026-11-29-clickhouse-rerun-*.csv` and the many-users runs as `results/concurrency/2026-11-29-clickhouse-rerun-*.csv`.
 - **Full answers, scripts and the oracle comparison output:** `~/.capy/work/embb113/clickhouse/` on Research. The scripts are `chladder.sh`, `chcounters.py`, `mt-run.sh`, `ab.sh`, `analyze.py`, `counters.py` and `perq.py`, plus `ud-*.sh` for instance setup. The full answers are under `res/ch-mt` and `res/ch-ice`, and the oracle diffs are in `compare-*.txt`.
 
 ## Per statement (s)
