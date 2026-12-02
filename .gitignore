@@ -13,3 +13,4 @@ res/
 # conclusions and how to reproduce them.
 bench/**/*.tar.gz
 bench/**/*.tar.xz
+control/internal.env

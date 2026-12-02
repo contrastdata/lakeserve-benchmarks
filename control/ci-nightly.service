@@ -1,0 +1,6 @@
+[Unit]
+Description=Lakeserve nightly checks
+[Service]
+Type=oneshot
+User=ec2-user
+ExecStart=/srv/ci/nightly.sh
