@@ -30,7 +30,7 @@ The [study archive](2026-11-23.tar.gz) contains the per-request measurements, SQ
 digests, run-level tables, harness, and benchmark-only spill instrumentation. Extract it and
 start with `reuse-study/reproduce.md`. It records the historical rollout recommendation for
 Lakeserve `02196a5` and DataFusion `65fa603d36`. For current defaults see the
-[deployment guide](https://github.com/contrastdata/lakeserve/blob/main/packaging/DEPLOY.md#reuse-of-what-queries-compute).
+[deployment guide](https://github.com/contrastdata/lakeserve/blob/main/docs/deploying.md#reuse-of-what-queries-compute).
 
 ## Adaptive join builds
 
