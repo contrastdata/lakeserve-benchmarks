@@ -61,7 +61,7 @@ python3 scripts/infra/verify-data.py 100 s3://$BENCH_BUCKET/tpcds-bench/parquet/
 scripts/infra/ice.sh 100                     # same host: Glue database lakeserve_tpcds_bench_sf100
 scripts/infra/ch-load.sh 100                 # on the ClickHouse server
 python3 load_native.py 100                   # on the DuckDB host, beside tpcds_bench.py
-DBX_BUCKET=... scripts/databricks/s3copy.sh 100 && scripts/databricks/dbx-setup.sh && scripts/databricks/dbx-load.sh 100 WAREHOUSE_ID
+BENCH_BUCKET_USE2=... scripts/databricks/s3copy.sh 100 && scripts/databricks/dbx-setup.sh && scripts/databricks/dbx-load.sh 100 WAREHOUSE_ID
 ```
 
 ### Queries
@@ -393,6 +393,10 @@ Analysis: [harness/conc_an.py](harness/conc_an.py) (the runs used their own `con
 3. Run `python compare.py res duckdb_sp lakeserve 100` (use `duckdb_nl` for ClickHouse and DuckDB), or for Lakeserve `ORACLE=<dir with nl/ and sp/> python oracle_check.py res 100`.
 
 ---
+
+## Environment of the run scripts
+
+The scripts in `scripts/` were run from one host and keep its layout as defaults, now set from the environment: `WORK` (the working directory, `~/tpcds`), `CACHE`, `PY`, `LAKESERVE` and `DATAFUSION` (checkouts), `BENCH_BUCKET` and `BENCH_BUCKET_USE2`, and for `cluster.sh` `SUBNET`, `CLUSTER_SG`, `EXTRA_SGS` and `LAKESERVE_VERSION`. The two EC2 user-data scripts (`scripts/infra/main13-userdata.sh`, `devbox-ud.sh`) take the account ID in place of `ACCOUNT` in their bucket names. None of this is documented per script yet.
 
 ## Remaining gaps
 
