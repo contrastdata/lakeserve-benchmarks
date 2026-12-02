@@ -1,0 +1,12 @@
+# Client harness (tpcds_bench.py, conc.py and the analysis scripts), Python 3.12 on Ubuntu 24.04 arm64.
+# Named by a record or by a published run's own setup script:
+duckdb==2.0.1                       # every DuckDB record (oracle and DuckDB runs)
+pyspark-client==4.1.4               # client-ud.sh of the 2026-11-28/29/30 Lakeserve runs (scripts/runs/)
+databricks-sql-connector==4.10.0    # 2026-11-27 and 2026-11-29 Databricks records
+databricks-sdk==0.171.0             # 2026-11-29 Databricks record
+# Installed by those setup scripts without a version, and not recorded; these pins are chosen for reruns:
+httpx==0.28.1
+pyarrow==21.0.0
+pandas==2.3.3
+# Transitive dependencies (grpcio, protobuf and the like) are not pinned.
+# The Databricks client ran without pyarrow (2026-11-29 record); the connector works with or without it.

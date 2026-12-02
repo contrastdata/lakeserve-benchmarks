@@ -1,12 +1,17 @@
 #!/bin/bash
-# gen.sh SF: TPC-DS dsdgen -> Parquet (DuckDB) -> s3://$BENCH_BUCKET/tpcds-bench/parquet/sfSF/
+# gen.sh SF: TPC-DS dsdgen -> Parquet (DuckDB) -> s3://${BENCH_BUCKET}/tpcds-bench/parquet/sfSF/
+# Environment: BENCH_BUCKET (required), BENCH_REGION (default us-west-2). Host setup: datagen-ud.sh.
+# tpcds-kit is pinned to TPCDS_KIT_COMMIT. The published data was generated from the kit's HEAD at the time,
+# which has been this commit since 2020-03-11 (the run did not record the commit).
 set -euo pipefail
-: "${BENCH_BUCKET:?set BENCH_BUCKET, the benchmark bucket in us-west-2}"
 SF=$1; N=$(nproc); R=/mnt/nvme/raw/sf$SF; P=/mnt/nvme/pq/sf$SF; K=/mnt/nvme/tpcds-kit/tools
-S3=s3://$BENCH_BUCKET/tpcds-bench/parquet/sf$SF
+S3=s3://${BENCH_BUCKET}/tpcds-bench/parquet/sf$SF
+export AWS_REGION=${BENCH_REGION:-us-west-2}
+TPCDS_KIT_COMMIT=5a3a81796992b725c2a8b216767e142609966752
 log() { echo "[$(date -u +%FT%TZ)] $*"; }
 if [ ! -x $K/dsdgen ]; then
   cd /mnt/nvme && [ -d tpcds-kit ] || git clone -q https://github.com/gregrahn/tpcds-kit.git
+  git -C /mnt/nvme/tpcds-kit checkout -q $TPCDS_KIT_COMMIT
   cd $K && make -s OS=LINUX CFLAGS='-g -Wall -fcommon -DLINUX -D_FILE_OFFSET_BITS=64 -DYYDEBUG' LDFLAGS='-lm' >/dev/null 2>&1 || make OS=LINUX CC='gcc -fcommon' >/dev/null
 fi
 if [ ! -f $R/.done ]; then

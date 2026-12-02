@@ -29,6 +29,9 @@ CLUSTER_SG="${CLUSTER_SG:?set CLUSTER_SG, the security group that lets cluster m
 PROFILE_NAME="${PROFILE_NAME:-lakeserve-node}"
 BUCKET="${BUCKET:-${BENCH_BUCKET:?set BUCKET or BENCH_BUCKET, the benchmark bucket}}"
 GLUE_DB="${GLUE_DB:-lakeserve_tpcds_bench_sf100}"
+# The published runs resolved Canonical's `current` Ubuntu 24.04 arm64 image at launch (the exact image was not
+# recorded). Reruns use this named image, looked up in the cluster's region.
+AMI_NAME="${AMI_NAME:-ubuntu/images/hvm-ssd-gp3/ubuntu-noble-24.04-arm64-server-20261202}"
 SECRET="lakeserve/${NAME}"
 TAG="lakeserve-${NAME}"
 VERSION="${LAKESERVE_VERSION:?set LAKESERVE_VERSION, the release to install (such as v0.1.9)}"
@@ -156,7 +159,7 @@ launch() {
 case "$cmd" in
   launch)
     [ -z "$(nodes)" ] || { echo "$TAG already has nodes:"; nodes; exit 1; }
-    AMI="$(aws ssm get-parameter --name /aws/service/canonical/ubuntu/server/24.04/stable/current/arm64/hvm/ebs-gp3/ami-id --query Parameter.Value --output text)"
+    AMI="$(aws ec2 describe-images --owners 099720109477 --filters "Name=name,Values=$AMI_NAME" --query 'Images[0].ImageId' --output text)"
     if ! aws secretsmanager describe-secret --secret-id "$SECRET" >/dev/null 2>&1; then
       aws secretsmanager create-secret --name "$SECRET" --description "Lakeserve $TAG client password and mesh secret" \
         --secret-string "$(python3 -c 'import json,secrets; print(json.dumps({"password": secrets.token_urlsafe(24), "mesh_secret": secrets.token_urlsafe(32)}))')" >/dev/null
@@ -181,7 +184,7 @@ case "$cmd" in
     ;;
   grow)
     # Add workers until there are WORKERS of them (after a launch cut short by the vCPU quota, for example).
-    AMI="$(aws ssm get-parameter --name /aws/service/canonical/ubuntu/server/24.04/stable/current/arm64/hvm/ebs-gp3/ami-id --query Parameter.Value --output text)"
+    AMI="$(aws ec2 describe-images --owners 099720109477 --filters "Name=name,Values=$AMI_NAME" --query 'Images[0].ImageId' --output text)"
     coord_ip="$(coordinator_ip 5)"
     [ -n "$coord_ip" ] || { echo "$TAG has no coordinator; run launch" >&2; exit 1; }
     for i in $(seq 1 "$WORKERS"); do

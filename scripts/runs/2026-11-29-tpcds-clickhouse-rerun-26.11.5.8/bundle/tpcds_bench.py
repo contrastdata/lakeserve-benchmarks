@@ -91,7 +91,7 @@ class ClickHouse:
 
         self.c = httpx.Client(base_url=os.environ.get("CLICKHOUSE_URL", "http://127.0.0.1:8123"),
                               timeout=httpx.Timeout(a.timeout + 60, connect=10))
-        self.params = {"database": f"tpcds_sf{a.sf}", "default_format": "JSONCompact", "use_query_cache": "0",
+        self.params = {"database": os.environ.get("CH_DATABASE", f"tpcds_sf{a.sf}"), "default_format": "JSONCompact", "use_query_cache": "0",
                        "max_execution_time": str(a.timeout), "join_use_nulls": "1", "union_default_mode": "DISTINCT",
                        "aggregate_functions_null_for_empty": "1", "cast_keep_nullable": "1", "prefer_column_name_to_alias": "1"}
         self.version = self.sql("SELECT version()")[0][0]
@@ -107,11 +107,19 @@ class Databricks:
     def __init__(self, a):
         from databricks import sql as dbsql
 
-        self.con = dbsql.connect(server_hostname=os.environ["DATABRICKS_SERVER_HOSTNAME"],
-                                 http_path=os.environ["DATABRICKS_HTTP_PATH"],
-                                 access_token=os.environ["DATABRICKS_TOKEN"])
+        host, path = os.environ["DATABRICKS_SERVER_HOSTNAME"], os.environ["DATABRICKS_HTTP_PATH"]
+        if os.environ.get("DATABRICKS_CLIENT_ID"):
+            from databricks.sdk.core import Config, oauth_service_principal
+
+            cfg = Config(host=f"https://{host}", client_id=os.environ["DATABRICKS_CLIENT_ID"],
+                         client_secret=os.environ["DATABRICKS_CLIENT_SECRET"])
+            self.con = dbsql.connect(server_hostname=host, http_path=path,
+                                     credentials_provider=lambda: oauth_service_principal(cfg))
+        else:
+            self.con = dbsql.connect(server_hostname=host, http_path=path, access_token=os.environ["DATABRICKS_TOKEN"])
         self.cur = self.con.cursor()
         self.cur.execute("SET use_cached_result = false")
+        self.cur.execute(f"SET STATEMENT_TIMEOUT = {a.timeout}")
         self.cur.execute(f"USE tpcds_bench.sf{a.sf}")
         self.version = "serverless"
 
@@ -132,7 +140,7 @@ def main():
     p.add_argument("--config", default="")
     p.add_argument("--timeout", type=int, default=900)
     p.add_argument("--out", required=True)
-    p.add_argument("--keep", default=str(HERE / "answers"))
+    p.add_argument("--keep", default=str(HERE / "results"))
     p.add_argument("--ping", action="store_true")
     p.add_argument("--name", help="label for the kept results, by default the engine")
     if "--ping" in sys.argv:
