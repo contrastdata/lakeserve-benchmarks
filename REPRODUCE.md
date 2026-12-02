@@ -59,8 +59,8 @@ All entries share this setup. Each entry lists only what differs.
 - DuckDB 2.0.1 over the Parquet files, on an i8g.4xlarge (per the 2026-11-26 SF1000 ladder record). It ran twice:
   - `duckdb_sp`, with Spark's NULL order: the reference for Lakeserve and Databricks;
   - `duckdb_nl`, with NULLS LAST: the reference for ClickHouse and DuckDB.
-- Archives: [oracle/duckdb_sp-sf100.tar.zst](oracle/duckdb_sp-sf100.tar.zst), [oracle/duckdb_sp-sf1000.tar.zst](oracle/duckdb_sp-sf1000.tar.zst), [oracle/duckdb_nl-sf100-sf1000.tar.zst](oracle/duckdb_nl-sf100-sf1000.tar.zst).
-- Run logs: [runs/datagen/](runs/datagen/) (`duckdb_{sp,nl}-sf{100,1000}[-fuzz].{jsonl,log}`, rows with `"phase": "oracle"`).
+- Archives: `duckdb_sp-sf100.tar.zst` (raw-data release, [raw/MANIFEST.csv](raw/MANIFEST.csv)), `duckdb_sp-sf1000.tar.zst` (raw-data release, [raw/MANIFEST.csv](raw/MANIFEST.csv)), `duckdb_nl-sf100-sf1000.tar.zst` (raw-data release, [raw/MANIFEST.csv](raw/MANIFEST.csv)).
+- The runs that produced them: `results/statements/2026-11-26-duckdb_{sp,nl}-sf{100,1000}[-fuzz].csv` ([results/statements/](results/statements/)), rows with `phase` `oracle`.
 - Harness path: `tpcds_bench.py duckdb` with `DUCKDB_STORAGE=parquet` (the default), reading `/mnt/nvme/pq/sf<SF>/`. `DUCKDB_NULL_ORDER` sets the NULL order.
 
 **Gaps:** the exact oracle command lines and the `DUCKDB_NULL_ORDER` value used for each archive are not recorded.
@@ -136,7 +136,7 @@ Lakeserve workers and the m8gd.48xlarge ran as Spot where noted, but every price
 | | |
 |---|---|
 | Record | [reports/2026-11-30-tpcds-main-refresh.md](reports/2026-11-30-tpcds-main-refresh.md) |
-| Raw | [reports/raw/2026-11-30-tpcds-main-refresh-perq.csv](reports/raw/2026-11-30-tpcds-main-refresh-perq.csv) (columns `cand_*` = this run), [reports/raw/2026-11-30-tpcds-main-refresh.jsonl](reports/raw/2026-11-30-tpcds-main-refresh.jsonl) (every timed statement, field `run`). Nothing in `runs/`. |
+| Raw | [results/reports/2026-11-30-tpcds-main-refresh-perq.csv](results/reports/2026-11-30-tpcds-main-refresh-perq.csv) (columns `cand_*` = this run), [results/statements/2026-11-30-tpcds-main-refresh.csv](results/statements/2026-11-30-tpcds-main-refresh.csv) (raw: `2026-11-30-tpcds-main-refresh.jsonl.gz`) (every timed statement, field `run`). |
 | Lakeserve | `4de1fb93cf4d6479614b8c5f640a1af194874fba` (main, #370) |
 | DataFusion fork | `540b93a448b7eed0bb6f57ada47c0bd701e724d6` (branch `lakeserve`) |
 | arrow-rs fork | `7d1954ae4e063c12ce189c8600d9df315e6a89b2` (branch `lakeserve`) |
@@ -182,7 +182,7 @@ Steps 1–3 match [scripts/drivers/ladder.sh](scripts/drivers/ladder.sh) with th
 | | Candidate (8 and 16 workers; first row of the "before" table) | Main before the changes ("before" table) |
 |---|---|---|
 | Record | [reports/2026-11-29-tpcds-candidate-ladder-many-users.md](reports/2026-11-29-tpcds-candidate-ladder-many-users.md) | [reports/2026-11-28-tpcds-cold-fairness-nvme-cold.md](reports/2026-11-28-tpcds-cold-fairness-nvme-cold.md), row "main (c) warm" |
-| Raw | [reports/raw/2026-11-29-tpcds-candidate-ladder.jsonl](reports/raw/2026-11-29-tpcds-candidate-ladder.jsonl), [reports/raw/2026-11-29-tpcds-candidate-ladder-perq.csv](reports/raw/2026-11-29-tpcds-candidate-ladder-perq.csv) | [reports/raw/2026-11-28-tpcds-cold-fairness-lakeserve.jsonl](reports/raw/2026-11-28-tpcds-cold-fairness-lakeserve.jsonl), [reports/raw/2026-11-28-tpcds-cold-fairness-counters.txt](reports/raw/2026-11-28-tpcds-cold-fairness-counters.txt) |
+| Raw | [results/statements/2026-11-29-tpcds-candidate-ladder.csv](results/statements/2026-11-29-tpcds-candidate-ladder.csv) (raw: `2026-11-29-tpcds-candidate-ladder.jsonl.gz`), [results/reports/2026-11-29-tpcds-candidate-ladder-perq.csv](results/reports/2026-11-29-tpcds-candidate-ladder-perq.csv) | [results/statements/2026-11-28-tpcds-cold-fairness-lakeserve.csv](results/statements/2026-11-28-tpcds-cold-fairness-lakeserve.csv) (raw: `2026-11-28-tpcds-cold-fairness-lakeserve.jsonl.gz`), `2026-11-28-tpcds-cold-fairness-counters.txt` (raw-data release, [raw/MANIFEST.csv](raw/MANIFEST.csv)) |
 | Lakeserve | `d096787403a1` (**12 characters only**; head of lakeserve#368, contains main e93bfb87 and #367 head 2bb9d68d) | `e93bfb877759d097da2a5b7d4b6f6ef04875f9f6` (full SHA as given in [reports/2026-11-28-tpcds-q78-deep-profile.md](reports/2026-11-28-tpcds-q78-deep-profile.md)) |
 | DataFusion fork | `919bb6aee946` (**12 characters only**; datafusion#126) | `7473479b8c075b9ce8c0b378d31f4e580cc4ec98` (same source) |
 | arrow-rs fork | `7d1954ae4e06` (recorded as 12 characters; the same commit as E1's `7d1954ae4e063c12ce189c8600d9df315e6a89b2`, branch `lakeserve`) | `7d1954ae4e063c12ce189c8600d9df315e6a89b2` |
@@ -223,8 +223,8 @@ Each rung is E1 steps 1–4; step 5 (reuse off) ran at 4 workers only. Repeats a
 | | |
 |---|---|
 | Record | [reports/2026-11-29-tpcds-clickhouse-rerun-26.11.5.8.md](reports/2026-11-29-tpcds-clickhouse-rerun-26.11.5.8.md) |
-| Raw | [reports/raw/2026-11-29-tpcds-clickhouse-rerun-perq.csv](reports/raw/2026-11-29-tpcds-clickhouse-rerun-perq.csv); [reports/raw/2026-11-29-tpcds-clickhouse-rerun.tgz](reports/raw/2026-11-29-tpcds-clickhouse-rerun.tgz) (ladder jsonl per mode and scale factor, counters, many-users jsonl, version A/B, logs, part listings) |
-| Earlier published runs (superseded, reproduced within ±5%) | ClickHouse 26.11.2.4 MergeTree: [runs/client/](runs/client/) `clickhouse-sf100-m8gd16.jsonl`, `clickhouse-sf1000-m8gd16.jsonl`, `ladder-ch*.log`. ClickHouse 26.11.4.11 on Iceberg: [runs/clickhouse-iceberg/](runs/clickhouse-iceberg/) and [reports/2026-11-28-tpcds-clickhouse-on-iceberg.md](reports/2026-11-28-tpcds-clickhouse-on-iceberg.md). |
+| Raw | [results/reports/2026-11-29-tpcds-clickhouse-rerun-perq.csv](results/reports/2026-11-29-tpcds-clickhouse-rerun-perq.csv); `2026-11-29-tpcds-clickhouse-rerun.tgz` (raw-data release, [raw/MANIFEST.csv](raw/MANIFEST.csv)) (ladder jsonl per mode and scale factor, counters, many-users jsonl, version A/B, logs, part listings) |
+| Earlier published runs (superseded, reproduced within ±5%) | ClickHouse 26.11.2.4 MergeTree: `results/statements/2026-11-26-clickhouse-sf{100,1000}-m8gd16.csv`. ClickHouse 26.11.4.11 on Iceberg: `results/statements/2026-11-28-tpcds-clickhouse-iceberg-sf{100,1000}.csv` and [reports/2026-11-28-tpcds-clickhouse-on-iceberg.md](reports/2026-11-28-tpcds-clickhouse-on-iceberg.md). |
 | Version | ClickHouse 26.11.5.8 from the official apt `stable` channel, pinned with `apt-get install clickhouse-{common-static,server,client}=26.11.5.8`. `SELECT version()` is recorded on every row. |
 | Session settings | see [Harness](#harness) (`use_query_cache=0` plus the five standard-SQL settings), `max_memory_usage=0` |
 | Iceberg server only | filesystem cache `s3_cache` on the NVMe RAID, `max_size` 2000 GiB, `enable_filesystem_cache=1`, `iceberg_metadata_staleness_ms=60000`, `s3_allow_server_credentials_in_user_queries=1` ([scripts/infra/ch-ice-ud.sh](scripts/infra/ch-ice-ud.sh)) |
@@ -270,7 +270,7 @@ The closest scripted forms in this repo:
 | | |
 |---|---|
 | Record | [reports/2026-11-29-tpcds-databricks-serverless-ladder-rerun.md](reports/2026-11-29-tpcds-databricks-serverless-ladder-rerun.md) (second sample). First sample: [reports/2026-11-27-tpcds-databricks-serverless-ladder.md](reports/2026-11-27-tpcds-databricks-serverless-ladder.md). |
-| Raw | [reports/raw/2026-11-29-tpcds-databricks-rerun.csv](reports/raw/2026-11-29-tpcds-databricks-rerun.csv), [reports/raw/2026-11-29-tpcds-databricks-rerun-summary.csv](reports/raw/2026-11-29-tpcds-databricks-rerun-summary.csv), [reports/raw/2026-11-29-tpcds-databricks-rerun-deltas.csv](reports/raw/2026-11-29-tpcds-databricks-rerun-deltas.csv). First sample: [runs/databricks/](runs/databricks/) (bench jsonl, CSV and query history per size), [runs/logs/](runs/logs/) `dbx-*.log`, and [reports/raw/](reports/raw/) `2026-11-27-tpcds-databricks-*.csv`. |
+| Raw | [results/reports/2026-11-29-tpcds-databricks-rerun.csv](results/reports/2026-11-29-tpcds-databricks-rerun.csv), [results/reports/2026-11-29-tpcds-databricks-rerun-summary.csv](results/reports/2026-11-29-tpcds-databricks-rerun-summary.csv), [results/reports/2026-11-29-tpcds-databricks-rerun-deltas.csv](results/reports/2026-11-29-tpcds-databricks-rerun-deltas.csv). First sample: `results/statements/2026-11-27-databricks-*.csv` (every timed statement per size) and `results/reports/2026-11-27-tpcds-databricks-*.csv` (client and server time per statement). |
 | Version | dbsql 2026.46. u_build_hash `977caddbb1f5c46019706353401a32b8cbbd0466`, r_build_hash `f4d566620bd900e1856140b34f3a97cd992e1aac` (from `current_version()`). Photon is always on. |
 | Warehouses | Serverless PRO, 1 cluster (min = max = 1), 5-minute auto-stop, spot policy COST_OPTIMIZED. Medium 24 DBU/h, Large 40, X-Large 80. Premium workspace, Unity Catalog, AWS us-east-2. |
 | Settings | `SET use_cached_result = false` per session; `result_from_cache = false` was checked on all 4,017 timed statements. Disk cache as shipped. `STATEMENT_TIMEOUT` 900 s. |
@@ -310,7 +310,7 @@ In [scripts/databricks/dbx-ladder.sh](scripts/databricks/dbx-ladder.sh), cold me
 | | |
 |---|---|
 | Record | [reports/2026-11-29-tpcds-duckdb-full.md](reports/2026-11-29-tpcds-duckdb-full.md). Protocol and harness changes: [reports/2026-11-29-tpcds-duckdb-design-and-smoke.md](reports/2026-11-29-tpcds-duckdb-design-and-smoke.md). |
-| Raw | [reports/raw/2026-11-29-tpcds-duckdb-full-ladder.jsonl.gz](reports/raw/2026-11-29-tpcds-duckdb-full-ladder.jsonl.gz) (every TPC-DS statement on both boxes; m8gd.48xlarge configs end in `-48xl`), [reports/raw/2026-11-29-tpcds-duckdb-full-perq.csv](reports/raw/2026-11-29-tpcds-duckdb-full-perq.csv) |
+| Raw | [results/statements/2026-11-29-tpcds-duckdb-full-ladder.csv](results/statements/2026-11-29-tpcds-duckdb-full-ladder.csv) (raw: `2026-11-29-tpcds-duckdb-full-ladder.jsonl.gz`) (every TPC-DS statement on both boxes; m8gd.48xlarge configs end in `-48xl`), [results/reports/2026-11-29-tpcds-duckdb-full-perq.csv](results/reports/2026-11-29-tpcds-duckdb-full-perq.csv) |
 | Version | DuckDB `v2.0.1 (8d78114e90)` from PyPI, embedded in Python. Extensions: iceberg `f979b5b28a`, httpfs `f71cfdb4bf`, aws `9ba41b09a0`, avro `4176191c96` (short hashes, as recorded). Version, extensions and settings are recorded on every row. |
 | Box A (matched price) | m8gd.16xlarge on-demand, us-west-2, 64 vCPU, 256 GB, 2 × 1.9 TB NVMe RAID0, $3.69/h. `DUCKDB_THREADS=64`, `DUCKDB_MEMORY_LIMIT=200GiB`, temp dir `/mnt/nvme/duck-tmp`, `enable_external_file_cache=true`. |
 | Box B (price ladder) | m8gd.48xlarge, us-west-2a, 192 vCPU, 768 GiB, 6 × 1.9 TB NVMe RAID0. Ran as Spot, priced at the on-demand $11.07/h. `threads=192`, `memory_limit=600GiB`. SF1000 only. |
@@ -350,11 +350,11 @@ Box B ran the SF1000 ladder in parallel with box A.
 
 | Engine | Record | Raw | Build, hardware |
 |---|---|---|---|
-| Lakeserve 4 and 16 workers | [reports/2026-11-29-tpcds-candidate-ladder-many-users.md](reports/2026-11-29-tpcds-candidate-ladder-many-users.md) | [reports/raw/2026-11-29-tpcds-candidate-bi-conc.jsonl.gz](reports/raw/2026-11-29-tpcds-candidate-bi-conc.jsonl.gz) | candidate build of E2 |
-| ClickHouse MergeTree | [reports/2026-11-29-tpcds-clickhouse-rerun-26.11.5.8.md](reports/2026-11-29-tpcds-clickhouse-rerun-26.11.5.8.md) | inside [reports/raw/2026-11-29-tpcds-clickhouse-rerun.tgz](reports/raw/2026-11-29-tpcds-clickhouse-rerun.tgz) | E3 |
-| DuckDB native and on Iceberg | [reports/2026-11-29-tpcds-duckdb-full.md](reports/2026-11-29-tpcds-duckdb-full.md) | [reports/raw/2026-11-29-tpcds-duckdb-full-bi-conc.jsonl.gz](reports/raw/2026-11-29-tpcds-duckdb-full-bi-conc.jsonl.gz) | E5 box A |
+| Lakeserve 4 and 16 workers | [reports/2026-11-29-tpcds-candidate-ladder-many-users.md](reports/2026-11-29-tpcds-candidate-ladder-many-users.md) | [results/concurrency/2026-11-29-tpcds-candidate-bi-conc.csv](results/concurrency/2026-11-29-tpcds-candidate-bi-conc.csv) (raw: `2026-11-29-tpcds-candidate-bi-conc.jsonl.gz`) | candidate build of E2 |
+| ClickHouse MergeTree | [reports/2026-11-29-tpcds-clickhouse-rerun-26.11.5.8.md](reports/2026-11-29-tpcds-clickhouse-rerun-26.11.5.8.md) | inside `2026-11-29-tpcds-clickhouse-rerun.tgz` (raw-data release, [raw/MANIFEST.csv](raw/MANIFEST.csv)) | E3 |
+| DuckDB native and on Iceberg | [reports/2026-11-29-tpcds-duckdb-full.md](reports/2026-11-29-tpcds-duckdb-full.md) | [results/concurrency/2026-11-29-tpcds-duckdb-full-bi-conc.csv](results/concurrency/2026-11-29-tpcds-duckdb-full-bi-conc.csv) (raw: `2026-11-29-tpcds-duckdb-full-bi-conc.jsonl.gz`) | E5 box A |
 
-The earlier, superseded many-users runs (Lakeserve fix1 and ClickHouse 26.11.2.4, [reports/2026-11-26-tpcds-concurrency-bi-lakeserve-clickhouse.md](reports/2026-11-26-tpcds-concurrency-bi-lakeserve-clickhouse.md)) are in [runs/tpcds-concurrency/](runs/tpcds-concurrency/), [runs/ec2/](runs/ec2/) and [runs/client/](runs/client/) (`conc-*`).
+The earlier, superseded many-users runs (Lakeserve fix1 and ClickHouse 26.11.2.4, [reports/2026-11-26-tpcds-concurrency-bi-lakeserve-clickhouse.md](reports/2026-11-26-tpcds-concurrency-bi-lakeserve-clickhouse.md)) are in `results/concurrency/2026-11-26-bi-conc-*.csv` ([results/concurrency/](results/concurrency/)).
 
 - **Workload:** [harness/conc.py](harness/conc.py). Each simulated user runs `MIX` (21 statements: q03 q07 q19 q27 q34 q42 q43 q46 q52 q53 q55 q59 q63 q68 q73 q79 q89 q96 q98 q13 q48) over `SEEDS` (qual, 11, 23, 37, 59) back to back. Each level has 60 s of warm-up, then 300 s measured, one sample. Memory is sampled every 2 s.
 - **Levels:** 1/16/32/64 users at SF100; 1/16/32 at SF1000 (DuckDB native also ran 64 at SF1000). DuckDB on Iceberg ran SF100 only.
@@ -407,7 +407,7 @@ DuckDB (from the design record): `conc.py duckdb --sf 100 --users 1,16,32,64 --s
 ## Gaps to close before publishing
 
 1. **Private source and binaries:**
-   - github.com/contrastdata/lakeserve, contrastdata/datafusion and contrastdata/arrow-rs are private.
+   - github.com/contrastdata/lakeserve is private until its public release; the forks contrastdata/datafusion and contrastdata/arrow-rs are public.
    - Every benchmarked commit must be obtainable by a reader: Lakeserve 4de1fb93…, d096787403a1 and e93bfb87…, and the fork commits listed above. **Open item; no solution chosen.**
    - The Lakeserve binaries (with recorded sha256) are only in a private bucket.
 2. **Short SHAs only:**
@@ -435,22 +435,14 @@ DuckDB (from the design record): `conc.py duckdb --sf 100 --users 1,16,32,64 --s
    - recorded but not scripted: Spark 4.1.4 / Iceberg 1.12.
 6. **Harness drift:** `harness/tpcds_bench.py` no longer matches the sha256 cited by the 2026-11-29 ClickHouse record. `harness/` and `scripts/client/` hold different versions of `tpcds_bench.py` and `conc.py`. Record which harness revision each run used, or commit it per run.
 7. **Private data:** every S3 bucket, Glue database and Delta table is private. The TPC-DS-derived data can be regenerated with gen.sh and ice.sh, once the pins above are fixed.
-8. **Raw data layout:**
-   - The raw data behind the headline numbers is in `reports/raw/`.
-   - `runs/` holds superseded runs (fix1 and main13 ladders, ClickHouse 26.11.2.4 and 26.11.4.11, Databricks 2026-11-27), the oracle generation, the 2026-11-26 many-users runs (`runs/tpcds-concurrency/`) and the SF10 runs (`runs/tpcds-sf10/`).
-   - `runs/client/` and `runs/ec2/` contain the same 55 files.
-   - Kept answers, query plans and counters exist only in private S3 tarballs or on an internal host.
-9. **Internal references in published text:**
-   - Thread IDs `EMBB-113` / `EMBB-104` appear in 21 files under `reports/` (including the index) and in 5 files under `harness/` and `scripts/`.
-   - `reports/README.md` points to "this drive's AGENTS.md" for the recording rules.
-   - Reports and most scripts reference an internal host ("Research"), `~/.capy/...` paths and `/mnt/flowbuild/...` paths.
-   - Staff first names appear in reports and scripts.
-   - `scripts/infra/cluster.sh` contains an internal worktree path (`root=`) and mentions `bench.py`.
-   - Some reports still mention the removed Snowflake stream, e.g. [reports/2026-11-28-tpcds-cold-fairness-nvme-cold.md](reports/2026-11-28-tpcds-cold-fairness-nvme-cold.md) (binary path) and [reports/2026-11-29-tpcds-candidate-ladder-many-users.md](reports/2026-11-29-tpcds-candidate-ladder-many-users.md) (build-host note).
-10. **Account identifiers in text:**
-    - the AWS account ID inside bucket names (README, reports, scripts, and the default `AWS_ACCOUNT_ID` in `harness/tpcds_bench.py`);
-    - Databricks workspace IDs and hostnames, and a service-principal client ID in `scripts/databricks/dbx-ladder.sh`;
-    - EC2 instance IDs;
+8. **Raw data outside the release:** every run's results are in [results/](results/README.md) and its raw records in the raw-data release ([raw/README.md](raw/README.md)), but most runs' kept answers, query plans and counters were kept privately and are not published.
+9. **Internal references in the scripts:** the reports and READMEs no longer carry internal context, but the run scripts do:
+   - thread IDs in `harness/conc.py`, `harness/tpcds_bench.py`, `scripts/client/{conc,tpcds_bench}.py` and `scripts/infra/cluster.sh`;
+   - internal paths (`/mnt/flowbuild/...`, `~/.capy/...`, an internal worktree in `cluster.sh`'s `root=`) and the `embrasure` AWS profile in `scripts/databricks/`, `scripts/drivers/`, `scripts/infra/` and `scripts/tpcds-sf10/`;
+   - `cluster.sh` also mentions `bench.py`, from a kit that is not in this repository.
+10. **Account identifiers in the scripts:**
+    - the AWS account ID inside bucket names, in 18 files under `harness/` and `scripts/` (including the default `AWS_ACCOUNT_ID` in `harness/tpcds_bench.py`);
+    - the Databricks workspace hostname in `scripts/databricks/`;
     - subnet and security-group IDs in `cluster.sh`.
 11. **Records that do not back a published number:**
     - investigations and A/B tests: `2026-11-25-tpcds-sf10-*`, `2026-11-26-tpcds-report-lakeserve-gap-profile`, `2026-11-26-tpcds-sf100-fix1-coordinator-builds-ab`, `2026-11-28-tpcds-q78-deep-profile`, `2026-11-29-tpcds-q78-drain-fix-ab`, `2026-11-29-tpcds-union-to-workers-{ab,design}`;
