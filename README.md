@@ -18,10 +18,11 @@
   <a href="#correctness">Correctness</a> ·
   <a href="#where-lakeserve-loses">Where Lakeserve loses</a> ·
   <a href="#known-limitations">Limitations</a> ·
-  <a href="#how-it-was-measured">Method</a>
+  <a href="#how-it-was-measured">Method</a> ·
+  <a href="REPRODUCE.md">Reproduce</a>
 </p>
 
-<p align="center"><sub>Derived from TPC-DS. Not an audited TPC-DS result, and not comparable to one. See <a href="#known-limitations">Known limitations</a>.</sub></p>
+<p align="center"><sub>Derived from TPC-DS. Not comparable to published TPC-DS Benchmark results. See <a href="#known-limitations">Known limitations</a>.</sub></p>
 
 ---
 
@@ -349,7 +350,7 @@ These are the points a careful reader is most likely to question. Each one says 
 <details>
 <summary><b>Not an official TPC-DS result</b></summary>
 
-TPC-DS is a trademark of the Transaction Processing Performance Council (TPC). These results are derived from TPC-DS and are not comparable to published TPC-DS results. We ran all 99 query templates (103 queries) on data from the official generator, but not the full specification. There is no data maintenance step, no throughput test as the specification defines it and no audit, and we don't report the TPC-DS metric.
+TPC-DS is a trademark of the Transaction Processing Performance Council (TPC). This workload is derived from the TPC-DS Benchmark and is not comparable to published TPC-DS Benchmark results, as this implementation does not comply with all requirements of the TPC-DS Benchmark. We ran all 99 query templates (103 queries) on data from the official generator, but not the full specification. There is no data maintenance step, no throughput test as the specification defines it and no audit, and we don't report the TPC-DS metric.
 
 </details>
 
@@ -429,17 +430,18 @@ queries/      every query each engine ran, by engine and parameter set
 results/      every run's results, normalized: per statement, per many-users level, and the tables reports quote
 raw/          the manifest of the raw runs and reference answers, which are assets of a GitHub release
 reports/      one written record per run
-bench/        Lakeserve's own benchmarks, its checks against Spark and the scoreboard
-ci/           the nightly checks, which run the suites of bench/verify
 ```
 
-`bench/` and `ci/` came from Lakeserve's repository ([bench/README.md](bench/README.md)).
-`ci/nightly.sh` runs the suites of [bench/verify](bench/verify) every night on Lakeserve's build
-host, and expects Lakeserve and its forks of DataFusion and arrow-rs checked out beside this
-repository. [bench/scoreboard](bench/scoreboard/README.md) measures a build of Lakeserve's main
-against its last release on a host it starts, and is run by hand.
+Lakeserve's own benchmarks, its checks against Spark, the nightly checks and the scoreboard live
+in Lakeserve's repository, under
+[`bench/`](https://github.com/contrastdata/lakeserve/tree/main/bench) and
+[`ci/`](https://github.com/contrastdata/lakeserve/tree/main/ci). This repository holds the
+published comparisons with other engines and what it takes to reproduce them
+([REPRODUCE.md](REPRODUCE.md)).
 
 ## Rerunning a benchmark
+
+[REPRODUCE.md](REPRODUCE.md) lists, for every result above, the records and raw files it comes from, the exact builds and versions, hardware, prices, data, commands and answer checks, and what is still missing for a full rerun.
 
 The runner reads `queries/` from next to itself:
 

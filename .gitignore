@@ -3,7 +3,6 @@
 .dbxp-token
 .cred.json
 *.env
-!ci/glue-catalog.env
 secret
 __pycache__/
 res/
@@ -12,8 +11,3 @@ res/
 answers/
 runs/
 raw/files/
-
-# Benchmark result and study archives stay out of the repository: a study's README holds its
-# conclusions and how to reproduce them.
-bench/**/*.tar.gz
-bench/**/*.tar.xz
