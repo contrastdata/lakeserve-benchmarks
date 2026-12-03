@@ -1,0 +1,308 @@
+"use strict";
+// Renders data.json (written by site/build.py): one benchmark, one scale factor, one protocol at a time, as two
+// separate comparisons of like hardware: single node and multi-node.
+
+const SVGNS = "http://www.w3.org/2000/svg";
+const state = { suite: "tpch", sf: "100", phase: "warm", metric: "sum" };
+const METRICS = { sum: "Total time", geo: "Geometric mean" };
+const METRIC_NOTE = { sum: "total time to run every statement once", geo: "geometric mean of the per-statement times" };
+const open = new Map();
+let DATA = null;
+
+function el(tag, attrs, ...children) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k === "class") n.className = v;
+    else if (k === "text") n.textContent = v;
+    else if (k === "style") n.style.cssText = v;
+    else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+    else n.setAttribute(k, v === true ? "" : v);
+  }
+  for (const c of children.flat()) if (c != null) n.append(c instanceof Node ? c : document.createTextNode(String(c)));
+  return n;
+}
+function svg(tag, attrs) {
+  const n = document.createElementNS(SVGNS, tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null) continue;
+    if (k === "text") n.textContent = v; else n.setAttribute(k, v);
+  }
+  return n;
+}
+const T = (t) => DATA.targets[t];
+const isLs = (t) => T(t).family === "lakeserve";
+const label = (t) => T(t).label;
+const color = (t) => `var(--c-${T(t).family})`;
+const dither = (t) => `url(#dith-${T(t).family})`;
+function fmtS(s) {
+  if (s == null) return "–";
+  if (s < 10) return s.toFixed(s < 1 ? 3 : 2) + " s";
+  if (s < 100) return s.toFixed(1) + " s";
+  return Math.round(s).toLocaleString("en-US") + " s";
+}
+const fmtX = (r) => (r >= 100 ? Math.round(r) : r >= 10 ? r.toFixed(1) : r.toFixed(2)) + "×";
+const ghUrl = (rel) => `${DATA.meta.repo}/blob/${DATA.meta.commit}/${rel}`;
+const hwText = (t) => T(t).vcpu == null ? `${T(t).nodes} · size not published` : `${T(t).nodes} · ${T(t).vcpu} vCPU · ${T(t).mem_gib} GiB`;
+
+const tip = document.getElementById("tooltip");
+function showTip(evt, title, rows) {
+  tip.replaceChildren(el("div", { class: "tt-title", text: title }));
+  for (const r of rows) {
+    const key = el("span", { class: "tt-key" });
+    if (r.color) { const i = el("i"); i.style.background = r.color; key.append(i); }
+    key.append(r.label);
+    tip.append(el("div", { class: "tt-row" }, key, el("b", { text: r.value })));
+  }
+  tip.hidden = false;
+  moveTip(evt);
+}
+function moveTip(evt) {
+  let x = evt.clientX, y = evt.clientY;
+  if (x == null || evt.type === "focus") { const b = evt.target.getBoundingClientRect(); x = b.right; y = b.top; }
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  tip.style.left = Math.min(x + 14, window.innerWidth - w - 8) + "px";
+  tip.style.top = (y + 14 + h > window.innerHeight ? y - h - 10 : y + 14) + "px";
+}
+function hover(node, fn) {
+  node.setAttribute("tabindex", "0");
+  node.addEventListener("pointerenter", fn);
+  node.addEventListener("pointermove", moveTip);
+  node.addEventListener("pointerleave", () => (tip.hidden = true));
+  node.addEventListener("focus", fn);
+  node.addEventListener("blur", () => (tip.hidden = true));
+}
+function setupChrome() {
+  document.getElementById("repo-link").href = DATA.meta.repo;
+  document.getElementById("theme").onclick = () => {
+    const t = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+    document.documentElement.dataset.theme = t;
+    try { localStorage.setItem("ls-bench-theme", t); } catch (e) {}
+  };
+}
+
+// ---------- one comparison ----------
+
+function current() { return DATA.suites[state.suite].scales[state.sf]; }
+
+// A target with min_sf (ClickHouse MergeTree) isn't part of the comparison below that scale factor.
+function shown(t) {
+  const m = DATA.targets[t].min_sf;
+  return !m || state.suite === "clickbench" || Number(state.sf) >= m;
+}
+
+// Statements a target failed or timed out on in the current protocol; they're left out of every total of the card.
+function failures(t) {
+  const c = current().targets[t];
+  const errs = (c && c.errors && c.errors[state.phase]) || {};
+  const qs = Object.keys(errs).sort((a, b) => parseInt(a.slice(1)) - parseInt(b.slice(1)) || a.localeCompare(b));
+  const timedOut = qs.filter((q) => /time(d)?[ _]?out/i.test(errs[q]));
+  return { failed: qs.filter((q) => !timedOut.includes(q)), timedOut };
+}
+
+function failText(t) {
+  const f = failures(t), n = f.failed.length + f.timedOut.length;
+  return n ? ` · ${n} failed†` : "";
+}
+
+function leaderboard(title, ids, value, fmt, dnf = {}) {
+  const have = ids.filter((t) => value(t) != null).sort((a, b) => value(a) - value(b));
+  const best = have.length ? value(have[0]) : null, max = Math.max(...have.map(value));
+  const rows = have.map((t) => el("tr", { class: isLs(t) ? "ls" : null },
+    el("td", { class: "nm" }, label(t), el("span", { class: "hwm", text: hwText(t) + failText(t) })),
+    el("td", { class: "bar" }, el("div", { class: "dbar", style: `width:${Math.max(1.5, (value(t) / max) * 100)}%;--c:${color(t)}` })),
+    el("td", { class: "v", text: fmt(value(t)) }),
+    el("td", { class: "x", text: fmtX(value(t) / best) })));
+  for (const t of ids.filter((x) => value(x) == null && shown(x))) {
+    const failed = t in dnf;
+    rows.push(el("tr", { class: failed ? "na failed" : "na" },
+      el("td", { class: "nm" }, label(t), el("span", { class: "hwm", text: failed ? hwText(t) : "not run yet" })),
+      el("td", { class: "bar" }), el("td", { class: "v", text: failed ? "did not finish*" : "–" }), el("td", { class: "x" })));
+  }
+  return el("div", {}, el("h3", { text: title }), el("table", { class: "lb" }, el("tbody", {}, rows)));
+}
+
+function headline(ids, value) {
+  const ls = ids.find((t) => isLs(t) && value(t) != null);
+  const rival = ids.filter((t) => !isLs(t) && value(t) != null).sort((a, b) => value(a) - value(b))[0];
+  if (!ls || !rival) return null;
+  const r = value(rival) / value(ls);
+  return r >= 1
+    ? el("span", {}, "Lakeserve ", el("b", { text: fmtX(r) }), ` faster than ${label(rival)}${state.metric === "sum" ? " over the suite" : " per typical query"}`)
+    : el("span", {}, `${label(rival)} `, el("b", { text: fmtX(1 / r) }), ` faster than Lakeserve${state.metric === "sum" ? " over the suite" : " per typical query"}`);
+}
+
+function classCard(cls) {
+  const sc = current(), common = sc.common[cls], summ = sc.summary[cls];
+  const id = `${state.suite}-sf${state.sf}-${cls}`;
+  const ids = Object.keys(DATA.targets).filter((t) => T(t).class === cls || T(t).class === "both");
+  const val = (m) => (t) => summ[t] && summ[t][state.phase] && summ[t][state.phase][m];
+  const isOpen = open.get(cls) || false;
+  const expanded = el("div", { class: "expanded", hidden: !isOpen });
+  const more = el("button", { type: "button", class: "ghost more" });
+  const setOpen = (v) => {
+    open.set(cls, v);
+    more.textContent = v ? "Hide per-query charts ▴" : `Per-query charts (${common.length}) ▾`;
+    expanded.hidden = !v;
+    if (v && !expanded.childNodes.length) charts(expanded, cls, ids.filter((t) => sc.targets[t] && sc.targets[t].values[state.phase]));
+  };
+  more.onclick = () => setOpen(expanded.hidden);
+  const head = el("div", { class: "card-head", onclick: (e) => { if (e.target.tagName !== "A") setOpen(expanded.hidden); } },
+    el("h2", { text: DATA.classes[cls].label }), el("span", { class: "tag", text: DATA.classes[cls].detail }),
+    el("span", { class: "headline" }, headline(ids, val(state.metric))));
+  const dnf = Object.fromEntries(Object.entries(sc.dnf || {}).filter(([t]) => ids.includes(t)));
+  const board = el("div", { class: "board one" }, leaderboard(METRICS[state.metric], ids, val(state.metric), fmtS, dnf));
+  const notes = Object.entries(dnf).map(([t, note]) => el("p", { class: "card-note", text: `* ${label(t)}: ${note}` }));
+  for (const t of ids) {
+    if (!(summ[t] && summ[t][state.phase])) continue;
+    const f = failures(t);
+    if (!f.failed.length && !f.timedOut.length) continue;
+    const parts = [];
+    if (f.failed.length) parts.push(`failed ${f.failed.join(", ")}`);
+    if (f.timedOut.length) parts.push(`timed out on ${f.timedOut.join(", ")} (over 300 s)`);
+    notes.push(el("p", { class: "card-note", text: `† ${label(t)} (${hwText(t).split(" · ")[0]}) ${parts.join("; ")}: left out of every total above.` }));
+  }
+  const c = el("section", { class: "card", id }, head, board,
+    el("div", { class: "card-foot" }, el("span", { text: `${DATA.phases[state.phase]} · ${METRIC_NOTE[state.metric]}, over the ${common.length} statements every engine answers · shorter is faster` }), more),
+    ...notes, expanded);
+  c._setOpen = setOpen;
+  setOpen(isOpen);
+  return c;
+}
+
+function charts(host, cls, ids) {
+  const sc = current(), phase = state.phase, common = sc.common[cls], summ = sc.summary[cls];
+  const v = (t) => sc.targets[t].values[phase];
+  const ls = ids.find(isLs) || ids[0];
+  const others = ids.filter((t) => t !== ls);
+  if (ls && others.length) {
+    const g = (t) => summ[t][phase] ? summ[t][phase].geo : Infinity;
+    const key = "cmp:" + T(ls).class;
+    let o = open.get(key);
+    if (!others.includes(o)) o = others.slice().sort((a, b) => g(a) - g(b))[0];
+    const sel = el("select", {}, others.map((t) => el("option", { value: t, text: label(t), selected: t === o })));
+    const holder = el("div");
+    const draw = () => { open.set(key, sel.value); holder.replaceChildren(ratioChart(common, v(ls), v(sel.value), ls, sel.value)); };
+    sel.onchange = draw;
+    host.append(el("div", { class: "controls" }, `Every statement: ${label(ls)} against`, sel), holder);
+    draw();
+  }
+  const grid = el("div", { class: "grid-charts" });
+  for (const q of common) grid.append(miniChart(q, ids, v));
+  host.append(grid);
+  host.append(el("div", { class: "foot-links" }, "Source:",
+    ids.map((t) => el("a", { href: ghUrl(sc.targets[t].file), title: Object.entries(sc.targets[t].where).map(([k, x]) => `${k}=${x}`).join(", "), text: `${label(t)} ↗` })),
+    el("button", { type: "button", onclick: () => downloadCsv(`${state.suite}-sf${state.sf}-${T(ids[0]).class}-${phase}.csv`, ["statement", ...ids.map(label)], common.map((q) => [q, ...ids.map((t) => v(t)[q])])) }, "Download CSV")));
+}
+
+function ratioChart(qs, va, vb, ta, tb) {
+  const la = label(ta), lb = label(tb);
+  const items = qs.map((q) => ({ q, a: va[q], b: vb[q], r: Math.max(vb[q], 0.01) / Math.max(va[q], 0.01) })).sort((x, y) => y.r - x.r);
+  const W = 1140, left = 44, right = 4, top = 18, bottom = 24, unit = 22;
+  const up = Math.max(1, Math.ceil(Math.log2(Math.max(...items.map((i) => i.r)))));
+  const dn = Math.max(1, Math.ceil(-Math.log2(Math.min(...items.map((i) => i.r)))));
+  const H = top + (up + dn) * unit + bottom, y0 = top + up * unit;
+  const y = (r) => y0 - Math.log2(r) * unit;
+  const band = (W - left - right) / items.length, bw = Math.max(2, Math.min(22, band - 2));
+  const root = svg("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%", role: "img", "aria-label": `Per-statement time, ${lb} over ${la}` });
+  const step = Math.max(up, dn) > 5 ? 2 : 1;
+  for (let e = -dn; e <= up; e++) {
+    if (e % step) continue;
+    root.append(svg("line", { class: e ? "grid" : "axis", x1: left, x2: W - right, y1: y(2 ** e), y2: y(2 ** e) }));
+    root.append(svg("text", { x: left - 6, y: y(2 ** e) + 4, "text-anchor": "end", text: (2 ** Math.abs(e)) + "×" }));
+  }
+  const wins = items.filter((i) => i.r >= 1).length;
+  root.append(svg("text", { x: W - right, y: top - 6, "text-anchor": "end", text: `▲ ${la} faster · ${wins} of ${items.length}` }));
+  root.append(svg("text", { x: W - right, y: H - 6, "text-anchor": "end", text: `▼ ${lb} faster · ${items.length - wins}` }));
+  items.forEach((it, i) => {
+    const cx = left + i * band + band / 2, yy = y(it.r), isUp = it.r >= 1;
+    const hit = svg("rect", { class: "hit", x: left + i * band, y: top, width: band, height: H - top - bottom });
+    root.append(hit, svg("rect", { class: "mark", x: cx - bw / 2, y: isUp ? yy : y0, width: bw, height: Math.max(1, Math.abs(yy - y0)), fill: isUp ? dither(ta) : dither(tb) }));
+    hover(hit, (e) => showTip(e, it.q, [
+      { label: la, value: fmtS(it.a), color: color(ta) }, { label: lb, value: fmtS(it.b), color: color(tb) },
+      { label: isUp ? `${la} faster` : `${lb} faster`, value: fmtX(isUp ? it.r : 1 / it.r) }]));
+  });
+  return root;
+}
+
+function miniChart(q, ids, v) {
+  const rows = ids.map((t) => ({ t, x: v(t)[q] })).filter((r) => r.x != null);
+  const W = 360, rowH = 16, right = 58, lw = 150, H = rows.length * rowH + 2;
+  const max = Math.max(...rows.map((r) => r.x)), best = Math.min(...rows.map((r) => r.x));
+  const root = svg("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%", role: "img", "aria-label": `${q} time per engine` });
+  rows.forEach((r, i) => {
+    const y = i * rowH + 2;
+    const hit = svg("rect", { class: "hit", x: 0, y, width: W, height: rowH });
+    root.append(svg("text", { class: "name" + (isLs(r.t) ? " ls" : ""), x: 0, y: y + rowH - 5, text: label(r.t) }));
+    root.append(hit, svg("rect", { class: "mark", x: lw, y: y + 3, width: Math.max(1.5, (r.x / max) * (W - right - lw - 8)), height: rowH - 7, fill: dither(r.t) }));
+    root.append(svg("text", { class: r.x === best ? "ink" : null, x: W, y: y + rowH - 5, "text-anchor": "end", text: fmtS(r.x) }));
+    hover(hit, (e) => showTip(e, q, rows.map((x) => ({ label: label(x.t), value: `${fmtS(x.x)}  ${fmtX(x.x / best)}`, color: color(x.t) }))));
+  });
+  return el("div", { class: "mini" }, el("h4", { text: q }), root);
+}
+
+function downloadCsv(name, header, rows) {
+  const esc = (x) => (/[",\n]/.test(String(x ?? "")) ? `"${String(x).replace(/"/g, '""')}"` : String(x ?? ""));
+  const a = el("a", { href: URL.createObjectURL(new Blob([[header, ...rows].map((r) => r.map(esc).join(",")).join("\n") + "\n"], { type: "text/csv" })), download: name });
+  document.body.append(a); a.click(); a.remove();
+}
+
+// ---------- page ----------
+
+function seg(title, options, selected, pick) {
+  return el("div", { class: "fgroup" }, el("span", { class: "flabel", text: title }),
+    el("div", { class: "seg", role: "radiogroup", "aria-label": title }, Object.entries(options).map(([k, v]) =>
+      el("button", { type: "button", role: "radio", "aria-checked": String(k === selected), onclick: () => { pick(k); sync(); render(); } }, v))));
+}
+function render() {
+  const suite = DATA.suites[state.suite];
+  if (!suite.scales[state.sf]) state.sf = Object.keys(suite.scales).includes("100") ? "100" : Object.keys(suite.scales)[0];
+  const scales = Object.fromEntries(Object.keys(suite.scales).map((s) => [s, `SF=${s}`]));
+  document.getElementById("filters").replaceChildren(el("div", { class: "frow" },
+    seg("Benchmark", Object.fromEntries(Object.entries(DATA.suites).map(([k, s]) => [k, s.label])), state.suite, (k) => (state.suite = k)),
+    Object.keys(scales).length > 1 ? seg("Scale", scales, state.sf, (k) => (state.sf = k)) : null,
+    seg("Protocol", DATA.phases, state.phase, (k) => (state.phase = k)),
+    seg("Measure", METRICS, state.metric, (k) => (state.metric = k))));
+  document.getElementById("suite-note").textContent = `${suite.label}: ${suite.statements}${Object.keys(scales).length > 1 ? `, scale factor ${state.sf}` : ""}.`;
+  document.getElementById("groups").replaceChildren(classCard("single"), classCard("multi"));
+}
+function sync() {
+  const p = new URLSearchParams({ bench: state.suite, sf: state.sf, protocol: state.phase });
+  if (state.metric !== "sum") p.set("measure", state.metric);
+  history.replaceState(null, "", location.pathname + "?" + p + location.hash);
+}
+function readUrl() {
+  const p = new URLSearchParams(location.search);
+  if (p.get("bench") in DATA.suites) state.suite = p.get("bench");
+  if (p.get("sf")) state.sf = p.get("sf");
+  if (p.get("protocol") in DATA.phases) state.phase = p.get("protocol");
+  if (p.get("measure") in METRICS) state.metric = p.get("measure");
+}
+
+function benchPage() {
+  readUrl();
+  render();
+  const m = DATA.meta;
+  document.getElementById("meta").replaceChildren("Computed from ", el("a", { href: `${m.repo}/tree/${m.commit}/results`, text: `results/ at ${m.commit_short}` }),
+    ` · ${m.commit_date} · `, el("a", { href: "methodology.html", text: "Methodology" }));
+}
+
+function methodologyPage() {
+  const m = DATA.meta;
+  document.getElementById("engines").replaceChildren(
+    el("thead", {}, el("tr", {}, ["Class", "Engine", "Version", "Machines", "Data"].map((h) => el("th", { text: h })))),
+    el("tbody", {}, Object.entries(DATA.targets).map(([t, s]) => el("tr", {}, el("td", { text: s.class === "both" ? "Both" : DATA.classes[s.class].label }), el("td", { text: s.label }),
+      el("td", { text: s.version }), el("td", { text: hwText(t) }), el("td", { text: s.storage })))));
+  document.getElementById("repro").textContent =
+    `git clone ${m.repo}\ncd lakeserve-benchmarks\npython3 site/build.py --print tpch 100 single warm\npython3 site/build.py --serve`;
+  document.getElementById("sources").replaceChildren(el("thead", {}, el("tr", {}, el("th", { text: "File" }), el("th", { text: "SHA-256" }))),
+    el("tbody", {}, Object.entries(DATA.files).map(([f, info]) => el("tr", {}, el("td", {}, el("a", { href: ghUrl(f), text: f })), el("td", { class: "hash", text: info.sha256 })))));
+  document.getElementById("meta").replaceChildren("data ", el("a", { href: `${m.repo}/tree/${m.commit}/results`, text: m.commit_short }), ` · ${m.commit_date}`);
+}
+
+async function main() {
+  DATA = await (await fetch("data.json")).json();
+  setupChrome();
+  if (document.body.dataset.page === "methodology") methodologyPage(); else benchPage();
+}
+main();

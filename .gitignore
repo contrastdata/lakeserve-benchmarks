@@ -1,0 +1,6 @@
+scripts/config.env
+queries/generated/
+runs/
+harness/answers/
+site/dist/
+__pycache__/

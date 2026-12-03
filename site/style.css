@@ -1,0 +1,222 @@
+/* Lakeserve benchmarks, in contrastdb.com's style: warm off-black paper, warm-ivory ink, ember accent, warm-charcoal
+   panels, umber hairlines, Arizona Flare (Georgia fallback) for display, Geist and Geist Mono for text and figures.
+   Each engine has its own colour, checked for contrast and colour-blind separation in both themes. */
+.viz-root {
+  color-scheme: dark;
+  --paper: #0e0c0a;
+  --panel: #1c1813;
+  --panel-2: #2c2721;
+  --ink: #f7f3eb;
+  --ink-muted: color-mix(in oklch, #f7f3eb 62%, #0e0c0a);
+  --ink-quiet: color-mix(in oklch, #f7f3eb 44%, #0e0c0a);
+  --line: color-mix(in oklch, #403e36 55%, #0e0c0a);
+  --line-strong: #403e36;
+  --accent: #e7885d;          /* tonik ember */
+  --accent-soft: #f3b48e;     /* ember glow */
+  --bar-ls: #dc7a4c;
+  --c-lakeserve: #dc7a4c;
+  --c-clickhouse: #c3c8d0;
+  --c-databricks: #b81f1a;          /* Databricks red, darkened to stay apart from Lakeserve ember */
+  --c-snowflake: #29b5e8;           /* Snowflake brand blue */
+  --bar-other: color-mix(in oklch, #f7f3eb 58%, #0e0c0a);
+  --series-1: #dc7a4c;
+  --series-2: #6b8fe0;
+  --series-3: #2fa37a;
+  --series-4: #b88a24;
+  --font-serif: "Arizona Flare", Georgia, "Times New Roman", serif;
+  --font-sans: Geist, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --ease: cubic-bezier(0.165, 0.84, 0.44, 1);
+}
+:root[data-theme="light"] .viz-root {
+  color-scheme: light;
+  --paper: #ffffff;
+  --panel: #fafafa;
+  --panel-2: #f2f2f1;
+  --ink: #0e0c0a;
+  --ink-muted: color-mix(in oklch, #0e0c0a 70%, #ffffff);
+  --ink-quiet: color-mix(in oklch, #0e0c0a 52%, #ffffff);
+  --line: color-mix(in oklch, #0e0c0a 11%, #ffffff);
+  --line-strong: color-mix(in oklch, #0e0c0a 22%, #ffffff);
+  --accent: #983e1b;          /* ember ink */
+  --accent-soft: #e7885d;
+  --bar-ls: #b04a22;
+  --c-lakeserve: #b04a22;
+  --c-clickhouse: #7f8591;
+  --c-databricks: #ff4a3a;          /* near Databricks brand #ff3621, apart from Lakeserve rust */
+  --c-snowflake: #29b5e8;
+  --bar-other: color-mix(in oklch, #0e0c0a 42%, #ffffff);
+  --series-1: #b5532a;
+  --series-2: #2f6db5;
+  --series-3: #1d8a6c;
+  --series-4: #a07612;
+}
+
+* { box-sizing: border-box; }
+html { scroll-padding-top: 80px; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 14px/1.55 var(--font-sans); -webkit-font-smoothing: antialiased; }
+a { color: inherit; }
+.num, td.x, td.v, .lb .v, .lb .x { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+button { font: inherit; font-size: 13px; color: var(--ink); background: transparent; border: 1px solid var(--line); border-radius: 6px; padding: 5px 12px; cursor: pointer; transition: background-color 160ms var(--ease), border-color 160ms var(--ease); }
+button:hover { border-color: color-mix(in srgb, var(--ink) 24%, transparent); background: color-mix(in srgb, var(--ink) 7%, transparent); }
+button.icon { padding: 5px 8px; display: inline-flex; align-items: center; color: var(--ink-muted); }
+button.icon:hover { color: var(--ink); }
+button.ghost { border-color: transparent; color: var(--ink-muted); }
+button.ghost:hover { color: var(--ink); }
+
+/* Header */
+.top { position: sticky; top: 0; z-index: 20; background: color-mix(in srgb, var(--paper) 88%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+.top-inner { max-width: 1200px; margin: 0 auto; padding: 12px 32px; display: flex; align-items: center; gap: 32px; }
+/* The Contrast lockup (dash mark and wordmark in outlines), sized like contrastdb.com's nav. */
+.brand { display: inline-flex; text-decoration: none; color: var(--ink); font-size: 21px; line-height: 1; }
+.lockup { display: inline-flex; align-items: flex-end; line-height: 1; }
+.lockup-mark { display: block; flex: none; width: var(--lockup-mark); height: auto; }
+.lockup-word { display: block; flex: none; }
+.brand-sub { font-size: 13.5px; color: var(--ink-muted); text-decoration: none; padding-left: 14px; margin-left: -18px; border-left: 1px solid var(--line-strong); }
+.brand-sub:hover { color: var(--ink); }
+.nav { display: flex; gap: 22px; font-size: 13.5px; }
+.nav a { color: var(--ink-muted); text-decoration: none; }
+.nav a:hover, .nav a[aria-current] { color: var(--ink); }
+.top-actions { margin-left: auto; display: flex; gap: 8px; }
+
+main { max-width: 1200px; margin: 0 auto; padding: 0 32px 96px; }
+
+/* Hero: serif statement, then the facts row as on contrastdb.com/lakeserve */
+.hero { padding: 72px 0 40px; }
+.hero h1 { font-family: var(--font-serif); font-weight: 400; font-size: clamp(40px, 6vw, 68px); line-height: 1.02; letter-spacing: -0.025em; margin: 0 0 18px; }
+.hero h1 em { font-style: normal; color: var(--ink-muted); }
+.lede { color: var(--ink-muted); font-size: 16px; max-width: 620px; margin: 0 0 56px; }
+.facts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 28px; padding: 32px 0 28px; }
+.fact { border-top: 1px solid var(--line-strong); padding-top: 14px; text-decoration: none; display: block; }
+.fact .big { font-family: var(--font-serif); font-size: 30px; line-height: 1; letter-spacing: -0.02em; }
+.fact .big sup { font-family: var(--font-sans); font-size: 11px; color: var(--ink-muted); margin-left: 3px; vertical-align: super; }
+.fact .what { color: var(--ink-muted); font-size: 13.5px; margin-top: 10px; }
+.fact .where { color: var(--ink-quiet); font-size: 12px; margin-top: 4px; font-family: var(--font-mono); }
+.fact:hover .what { color: var(--ink); }
+
+/* The horizon: a hairline with the ember glow under it, from the Lakeserve page's water. */
+.horizon { height: 28px; border-top: 1px solid var(--line-strong); background: linear-gradient(to bottom, color-mix(in oklch, var(--accent) 12%, transparent), transparent); margin: 8px -32px 8px; }
+
+/* Filters */
+.toolbar { flex-direction: column; align-items: stretch; gap: 14px; padding: 16px 18px; border: 1px solid var(--line); border-radius: 9px; background: color-mix(in oklch, var(--panel) 55%, var(--paper)); }
+.frow { display: flex; flex-wrap: wrap; gap: 14px 28px; align-items: flex-end; }
+.fgroup { display: flex; flex-direction: column; gap: 6px; }
+.flabel { font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-quiet); }
+.lb .hwm { display: block; font-family: var(--font-mono); font-size: 10.5px; color: var(--ink-quiet); font-weight: 400; margin-top: 1px; }
+.blurb.empty { padding: 6px 24px 22px; }
+
+/* Toolbar */
+.toolbar { display: flex; margin: 0 0 28px; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; padding: 2px; background: var(--panel); }
+.seg button { border: 0; border-radius: 6px; padding: 5px 12px; color: var(--ink-muted); }
+.seg button[aria-checked="true"] { background: var(--panel-2); color: var(--ink); }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chips button { display: inline-flex; align-items: center; gap: 7px; border-radius: 100px; padding: 4px 12px; font-size: 12.5px; color: var(--ink-muted); }
+.chips button[aria-pressed="true"] { color: var(--ink); border-color: var(--line-strong); }
+.chips button[aria-pressed="false"] { opacity: 0.55; }
+.chips .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+.toolbar-end { margin-left: auto; display: flex; gap: 4px; }
+
+/* Groups */
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 9px; margin: 0 0 22px; overflow: hidden; }
+.card-head { display: flex; align-items: baseline; gap: 14px; padding: 18px 24px 4px; cursor: pointer; }
+.card-head h2 { margin: 0; font-family: var(--font-serif); font-weight: 400; font-size: 24px; letter-spacing: -0.015em; }
+.card-head .tag { font-family: var(--font-mono); font-size: 12px; color: var(--ink-muted); }
+.card-head .headline { margin-left: auto; font-size: 13px; color: var(--ink-muted); text-align: right; }
+.card-head .headline b { color: var(--accent); font-weight: 500; }
+.blurb { color: var(--ink-quiet); font-size: 13px; padding: 0 24px; margin: 2px 0 6px; }
+
+.board { display: grid; grid-template-columns: 1fr 1fr; gap: 0 40px; padding: 10px 24px 6px; }
+.board h3 { font-size: 12.5px; font-weight: 500; color: var(--ink-muted); margin: 6px 0 8px; }
+.lb { width: 100%; border-collapse: collapse; }
+.lb td { padding: 5px 0; white-space: nowrap; font-size: 13px; vertical-align: middle; }
+.lb td.nm { width: 40%; padding-right: 12px; color: var(--ink-muted); }
+.lb td.bar { width: 100%; padding-right: 12px; }
+.lb td.v { text-align: right; padding-right: 14px; }
+.lb td.x { text-align: right; color: var(--ink-quiet); font-size: 12px; width: 56px; }
+.lb tr.ls td.nm { color: var(--ink); font-weight: 500; }
+.lb tr.ls td.x { color: var(--accent); }
+.lb tr.na td { color: var(--ink-quiet); }
+.dbar { height: 9px; border-radius: 1px; background-image: radial-gradient(var(--c) 0.95px, transparent 1.15px); background-size: 3px 3px; }
+
+.card-foot { display: flex; align-items: center; gap: 14px; padding: 8px 24px 14px; color: var(--ink-quiet); font-size: 12px; }
+.card-note { margin: -6px 24px 14px; color: var(--ink-quiet); font-size: 12px; line-height: 1.5; }
+.lb tr.failed td.v { font-family: var(--font-sans); font-size: 12.5px; white-space: nowrap; }
+.card-foot .more { margin-left: auto; font-size: 12.5px; color: var(--ink-muted); }
+.card-foot .more:hover { color: var(--ink); }
+
+.expanded { border-top: 1px solid var(--line); padding: 20px 24px 24px; background: color-mix(in oklch, var(--panel) 70%, var(--paper)); }
+.expanded[hidden] { display: none; }
+.controls { display: flex; gap: 10px; align-items: center; font-size: 13px; color: var(--ink-muted); margin: 0 0 12px; }
+select { font: inherit; font-size: 13px; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 3px 8px; }
+.grid-charts { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 18px 28px; margin-top: 26px; }
+.mini h4 { margin: 0 0 6px; font-family: var(--font-mono); font-size: 12px; font-weight: 500; color: var(--ink); }
+.mini { border-top: 1px solid var(--line); padding-top: 10px; }
+.foot-links { margin-top: 22px; font-size: 12px; color: var(--ink-quiet); display: flex; gap: 16px; flex-wrap: wrap; align-items: center; }
+.foot-links a { color: var(--ink-muted); text-decoration: none; }
+.foot-links a:hover { color: var(--ink); }
+.section-title { font-size: 13px; color: var(--ink-muted); margin: 0 0 6px; }
+.legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12px; color: var(--ink-muted); margin: 8px 0 0; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend .line { width: 16px; height: 2px; display: inline-block; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
+
+svg { display: block; overflow: visible; }
+svg text { fill: var(--ink-quiet); font-size: 10.5px; font-family: var(--font-mono); }
+svg text.ink { fill: var(--ink); }
+svg text.name { font-family: var(--font-sans); font-size: 11px; fill: var(--ink-muted); }
+svg text.name.ls { fill: var(--ink); }
+svg .grid { stroke: var(--line); stroke-width: 1; }
+svg .axis { stroke: var(--line-strong); stroke-width: 1; }
+svg .hit { fill: transparent; }
+svg .hit:hover + .mark { filter: brightness(1.25); }
+.dot-lakeserve { fill: var(--c-lakeserve); }
+.dot-clickhouse { fill: var(--c-clickhouse); }
+.dot-databricks { fill: var(--c-databricks); }
+.dot-snowflake { fill: var(--c-snowflake); }
+
+.disclaimer { max-width: 1200px; margin: 0 auto; padding: 20px 32px 48px; border-top: 1px solid var(--line); }
+.disclaimer p { color: var(--ink-quiet); font-size: 12px; line-height: 1.6; max-width: 860px; margin: 0; }
+.disclaimer strong { color: var(--ink-muted); font-weight: 600; }
+.meta { color: var(--ink-quiet); font-size: 12px; margin-top: 36px; }
+.meta a { color: var(--ink-muted); }
+
+.tooltip { position: fixed; z-index: 50; pointer-events: none; background: var(--panel-2); color: var(--ink); border: 1px solid var(--line-strong); border-radius: 8px; padding: 8px 10px; font-size: 12px; box-shadow: 0 18px 40px -20px rgb(0 0 0 / 70%); max-width: 340px; }
+.tooltip .tt-title { color: var(--ink-muted); margin-bottom: 4px; font-family: var(--font-mono); }
+.tooltip .tt-row { display: flex; gap: 12px; justify-content: space-between; }
+.tooltip .tt-row b { font-family: var(--font-mono); font-weight: 500; }
+.tooltip .tt-key { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-muted); }
+.tooltip .tt-key i { width: 10px; height: 2px; display: inline-block; }
+
+/* Methodology */
+.doc { max-width: 860px; padding-top: 56px; }
+.doc h1 { font-family: var(--font-serif); font-weight: 400; font-size: 48px; letter-spacing: -0.02em; margin: 0 0 24px; }
+.doc h2 { font-family: var(--font-serif); font-weight: 400; font-size: 22px; margin: 40px 0 10px; padding-top: 16px; border-top: 1px solid var(--line); }
+.doc p, .doc dd { color: var(--ink-muted); }
+.doc dl { display: grid; grid-template-columns: 160px 1fr; gap: 8px 18px; }
+.doc dt { font-weight: 500; }
+.doc dd { margin: 0; }
+.doc dd ol { margin: 6px 0 0; padding-left: 20px; }
+.doc dd li { margin-bottom: 6px; }
+.doc code, .doc pre { font-family: var(--font-mono); font-size: 12.5px; color: var(--ink); }
+.doc table { border-collapse: collapse; width: 100%; font-size: 13px; }
+.doc th { text-align: left; font-weight: 500; color: var(--ink-muted); border-bottom: 1px solid var(--line-strong); padding: 6px 12px 6px 0; }
+.doc td { border-bottom: 1px solid var(--line); padding: 7px 12px 7px 0; vertical-align: top; }
+.doc td a { text-decoration: none; color: var(--ink); }
+.doc .hash { color: var(--ink-quiet); font-family: var(--font-mono); font-size: 11px; word-break: break-all; }
+.doc pre { background: var(--panel); border: 1px solid var(--line); border-radius: 9px; padding: 12px 14px; overflow-x: auto; }
+.scroll { overflow-x: auto; }
+
+@media (max-width: 860px) {
+  .facts { grid-template-columns: 1fr 1fr; }
+  .board, .two { grid-template-columns: 1fr; }
+  .card-head .headline { display: none; }
+  .top-inner, main, .disclaimer { padding-left: 18px; padding-right: 18px; }
+  .horizon { margin-left: -18px; margin-right: -18px; }
+}
+
+.intro { padding: 36px 0 8px; }
+.intro h1 { font-family: var(--font-serif); font-weight: 400; font-size: 40px; letter-spacing: -0.02em; margin: 0 0 6px; }
+.intro .lede { margin: 0 0 24px; font-size: 14.5px; }
+.board.one { grid-template-columns: 1fr; }
+.board.one .lb td.nm { width: 30%; }
