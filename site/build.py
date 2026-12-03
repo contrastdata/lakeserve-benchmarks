@@ -53,6 +53,7 @@ PHASES = {"cold": "Cold", "warm": "Warm"}
 FAMILIES = {
     "lakeserve": {"label": "Lakeserve", "slot": 1},
     "clickhouse": {"label": "ClickHouse", "slot": 2},
+    "duckdb": {"label": "DuckDB", "slot": 3},
     "databricks": {"label": "Databricks", "slot": 4},
     "snowflake": {"label": "Snowflake", "slot": 4},
 }
@@ -66,6 +67,9 @@ TARGETS = {
                   "storage": "Standalone database (lakeserve start); Iceberg in S3 (Glue), block cache on local NVMe"},
     "ch-ice-single": {"label": "ClickHouse on Iceberg", "family": "clickhouse", "class": "single", **M16,
                       "version": "26.11.5.8", "storage": "Iceberg in S3, NVMe cache, metadata reused 60 s"},
+    "duck-single": {"label": "DuckDB on Iceberg", "family": "duckdb", "class": "single", **M16,
+                    "version": "2.0.1", "storage": "Iceberg in S3 (Glue), 64 threads, 200 GiB memory limit; "
+                                                   "metadata reused for 60 s, file cache spills to NVMe"},
     "ls-4w": {"label": "Lakeserve", "family": "lakeserve", "class": "multi", **LS4, "version": "0.1.10",
               "storage": "Iceberg in S3 (Glue), block cache on local NVMe"},
     # Shown from SF=100 only: below that, MergeTree on local disk skips the object-storage round trips that dominate

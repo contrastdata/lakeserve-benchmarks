@@ -35,7 +35,7 @@
   </dl>
 
   <h2>Data</h2>
-  <p>Every table is an Iceberg v2 table in S3 (us-west-2, Glue catalog), written by Lakeserve 0.1.9's own writer the way the Lakeserve team writes its benchmark tables: globally sorted (TPC-H lineitem on <code>l_shipdate</code> and orders on <code>o_orderdate</code>, ClickBench on <code>CounterID, EventDate</code>, TPC-DS fact tables on their date key), 256 MB files with 1M-row row groups, bloom filters, and Puffin statistics (distinct-count sketches) from <code>compute_table_stats</code>, with every column's checksum compared with the source. Lakeserve and ClickHouse on Iceberg read those tables. ClickHouse on its own storage reads MergeTree copies loaded from them (TPC-H NOT NULL as the specification defines, TPC-DS primary keys NOT NULL, ordered as the Iceberg files are sorted; ClickBench's own schema), and every node's row counts are checked before a run. Databricks reads its own managed Delta copy, and Snowflake its own Snowflake-managed Iceberg copy, sorted and clustered as above.</p>
+  <p>Every table is an Iceberg v2 table in S3 (us-west-2, Glue catalog), written by Lakeserve 0.1.9's own writer the way the Lakeserve team writes its benchmark tables: globally sorted (TPC-H lineitem on <code>l_shipdate</code> and orders on <code>o_orderdate</code>, ClickBench on <code>CounterID, EventDate</code>, TPC-DS fact tables on their date key), 256 MB files with 1M-row row groups, bloom filters, and Puffin statistics (distinct-count sketches) from <code>compute_table_stats</code>, with every column's checksum compared with the source. Lakeserve, ClickHouse on Iceberg, and DuckDB on Iceberg read those tables. ClickHouse on its own storage reads MergeTree copies loaded from them (TPC-H NOT NULL as the specification defines, TPC-DS primary keys NOT NULL, ordered as the Iceberg files are sorted; ClickBench's own schema), and every node's row counts are checked before a run. Databricks reads its own managed Delta copy, and Snowflake its own Snowflake-managed Iceberg copy, sorted and clustered as above.</p>
 
   <h2>Hardware</h2>
   <dl>
@@ -62,10 +62,12 @@
   <div class="scroll"><table id="engines"></table></div>
 
   <h2>Timing</h2>
-  <p>Lakeserve and ClickHouse are timed by a client in the same AWS zone, including fetching every row. Snowflake is timed by the same kind of client, in us-west-2. Databricks times come from its query history.</p>
+  <p>Lakeserve and ClickHouse are timed by a client in the same AWS zone, including fetching every row. Snowflake is timed by the same kind of client, in us-west-2. Databricks times come from its query history. DuckDB is timed in the benchmark process without a network round trip.</p>
 
+  <h2 id="answer-validation">DuckDB answer validation</h2>
+  <p>The Dec 2 single-node runs completed every Lakeserve and DuckDB statement and returned matching row counts. Some hashes of normalized results differ, including 2 of 22 TPC-H SF1000 statements and 11 of 43 cold ClickBench statements. The totals include timings for those statements. Review of their returned values is pending.</p>
   <h2>Reproduce</h2>
-  <p>Every figure is computed from the per-statement CSVs in <code>results/statements</code> by <code>site/build.py</code>. <a href="https://github.com/contrastdata/lakeserve-benchmarks/blob/main/REPRODUCE.md">REPRODUCE.md</a> describes each step and the script that did it: generating the data and writing the Iceberg tables, setting up the machines, loading each engine's tables, and running the cold and warm protocol (<code>scripts/</code>, <code>harness/tpcds_bench.py</code>). The TPC-DS statements each engine ran are in <code>queries/tpcds/</code>; <code>harness/suites.py</code> writes the TPC-H and ClickBench ones. Every result on the site was measured on 2026-12-02 and 2026-12-03 (UTC) on the tables described above.</p>
+  <p>Every figure is computed from the per-statement CSVs in <code>results/statements</code> by <code>site/build.py</code>. <a href="https://github.com/contrastdata/lakeserve-benchmarks/blob/main/REPRODUCE.md">REPRODUCE.md</a> describes each step and the script that did it: generating the data and writing the Iceberg tables, setting up the machines, loading each engine's tables, and running the cold and warm protocol (<code>scripts/</code>, <code>harness/tpcds_bench.py</code>). See REPRODUCE.md for the DuckDB run settings. The TPC-DS statements each engine ran are in <code>queries/tpcds/</code>; <code>harness/suites.py</code> writes the TPC-H and ClickBench ones. Every result on the site was measured on 2026-12-02 and 2026-12-03 (UTC) on the tables described above.</p>
   <pre id="repro"></pre>
 
   <h2>Caveats, failures and what we tried</h2>

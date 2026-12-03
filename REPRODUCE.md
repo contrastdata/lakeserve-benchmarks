@@ -66,6 +66,10 @@ Lakeserve is release 0.1.10 (its download's SHA-256 is checked) and ClickHouse 2
 
 ## 5. Runs
 
+The archived DuckDB timings used 2.0.1 on one m8gd.16xlarge, with 64 threads and a 200 GiB memory limit. DuckDB
+attached the same Glue Iceberg tables, reused metadata for 60 seconds, and spilled its file cache to local NVMe.
+See the `*-duck-single.csv` files in [`results/statements/`](results/statements/) for the recorded runs and settings.
+
 From a checkout of this repository on the client:
 
 ```bash
