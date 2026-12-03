@@ -236,57 +236,14 @@ def print_table(suite, sf, cls, phase):
         print(f"  {TARGETS[t]['label']:24} {TARGETS[t]['nodes']:34} {m['geo']:9.3f} s {m['geo'] / best_g:6.2f}x {m['sum']:10.1f} s {m['sum'] / best_s:6.2f}x")
 
 
-README = ROOT / "README.md"
-README_COLUMNS = ["ls", "ch-mt", "ch-ice", "dbx", "sf"]
-README_HEAD = ["Lakeserve", "ClickHouse", "ClickHouse on Iceberg", "Databricks", "Snowflake"]
-
-
-def readme_table():
-    """Warm total time per engine, per benchmark (SF=100 and ClickBench) and hardware class, fastest in bold."""
-    suites = {s: build_suite(s) for s in SUITES}
-    lines = ["| Benchmark | Hardware | " + " | ".join(README_HEAD) + " |", "|---|---|" + "--:|" * len(README_HEAD)]
-    for suite, sf in (("tpch", "100"), ("tpcds", "100"), ("clickbench", "1")):
-        sc = suites[suite]["scales"].get(sf)
-        name = SUITES[suite]["label"] + (f" SF={sf}" if suite != "clickbench" else "")
-        for cls in CLASSES:
-            cells = {}
-            for t, meta in TARGETS.items():
-                if meta["class"] not in (cls, "both") or not sc or "warm" not in sc["summary"][cls].get(t, {}):
-                    continue
-                key = next(k for k in README_COLUMNS if t.startswith(k))
-                cells[key] = sc["summary"][cls][t]["warm"]["sum"]
-            best = min(cells.values()) if cells else None
-            row = []
-            for k in README_COLUMNS:
-                if k in cells:
-                    v = f"{cells[k]:,.1f} s" if cells[k] < 100 else f"{cells[k]:,.0f} s"
-                    row.append(f"**{v}**" if cells[k] == best else v)
-                else:
-                    row.append("–")
-            lines.append(f"| {name} | {CLASSES[cls]['label']} | " + " | ".join(row) + " |")
-    return "\n".join(lines)
-
-
-def write_readme():
-    text = README.read_text()
-    start, end = "<!-- results:start -->", "<!-- results:end -->"
-    i, j = text.index(start) + len(start), text.index(end)
-    README.write_text(text[:i] + "\n" + readme_table() + "\n" + text[j:])
-    print("README.md results table updated")
-
-
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--print", nargs=4, metavar=("SUITE", "SF", "CLASS", "PHASE"))
-    ap.add_argument("--readme", action="store_true", help="rewrite the README's results table from results/")
     ap.add_argument("--serve", nargs="?", const=8321, type=int, metavar="PORT")
     ap.add_argument("--base", help="the path the site is served under, such as /bench/")
     args = ap.parse_args()
     if args.print:
         print_table(*args.print)
-        return
-    if args.readme:
-        write_readme()
         return
     ok = build(args.base)
     if args.serve:
