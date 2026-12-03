@@ -441,6 +441,8 @@ published comparisons with other engines and what it takes to reproduce them
 
 ## Rerunning a benchmark
 
+To rerun Lakeserve, use v0.1.10 from https://lakeserve.contrastdb.com/0.1.10/ (sha256 and every platform in [REPRODUCE.md](REPRODUCE.md#lakeserve-to-rerun-with-v0110)). The Lakeserve numbers above were measured on earlier builds of main and will be remeasured on v0.1.10.
+
 [REPRODUCE.md](REPRODUCE.md) lists, for every result above, the records and raw files it comes from, the exact builds and versions, hardware, prices, data, commands and answer checks, and what is still missing for a full rerun.
 
 The runner reads `queries/` from next to itself:

@@ -34,7 +34,7 @@ GLUE_DB="${GLUE_DB:-lakeserve_tpcds_bench_sf100}"
 AMI_NAME="${AMI_NAME:-ubuntu/images/hvm-ssd-gp3/ubuntu-noble-24.04-arm64-server-20261202}"
 SECRET="lakeserve/${NAME}"
 TAG="lakeserve-${NAME}"
-VERSION="${LAKESERVE_VERSION:?set LAKESERVE_VERSION, the release to install (such as v0.1.9)}"
+VERSION="${LAKESERVE_VERSION:?set LAKESERVE_VERSION, the release to install without a leading v (such as 0.1.10)}"
 SHA="$(curl -fsSL "https://lakeserve.contrastdb.com/$VERSION/lakeserve-linux-aarch64.tar.gz.sha256" | cut -d ' ' -f 1)"
 ACCOUNT="$(aws sts get-caller-identity --query Account --output text)"
 

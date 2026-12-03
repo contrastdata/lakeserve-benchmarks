@@ -4,6 +4,18 @@ This file lists, for each headline result in [README.md](README.md), exactly wha
 
 The workload here is derived from TPC-DS and is not comparable to published TPC-DS Benchmark results. Lakeserve's own benchmarks and nightly checks live in github.com/contrastdata/lakeserve under `bench/` and `ci/`, and are not covered here.
 
+## Lakeserve to rerun with: v0.1.10
+
+The published Lakeserve numbers were measured on builds of main between releases (the entries below give their commits and the binaries' sha256), which cannot be downloaded. A rerun uses Lakeserve **v0.1.10**, released 2026-12-02 (commit `d25e8ad1b8148af2c2dbde6067ee3ecc8d84cf81`), whose binaries anyone can download; the Lakeserve rows will be remeasured on it, and until then the numbers in README.md stay those of the earlier builds.
+
+| Platform | Download | sha256 |
+|---|---|---|
+| Linux ARM64 (the benchmark hosts) | https://lakeserve.contrastdb.com/0.1.10/lakeserve-linux-aarch64.tar.gz | `85fc323b3f764b5804f9304caa652123f5a5e79cc4289dbcbd8a0615a9969e94` |
+| Linux x86-64 | https://lakeserve.contrastdb.com/0.1.10/lakeserve-linux-x86_64.tar.gz | `1cc8d796a21d98ea48e0ed4c1abae4450583e5abffe3524cc993d4a89ce82097` |
+| macOS ARM64 | https://lakeserve.contrastdb.com/0.1.10/lakeserve-macos-aarch64.tar.gz | `b3114e3064414814addf00478a441c6d52b9a6a684524e47ad67a9e35218084d` |
+
+Each archive's `.sha256` sits beside it. `curl -fsSL https://lakeserve.contrastdb.com | LAKESERVE_VERSION=0.1.10 sh` installs it on one machine; [scripts/infra/cluster.sh](scripts/infra/cluster.sh) installs it on a cluster's nodes with `LAKESERVE_VERSION=0.1.10` (the version without a leading `v`, as the download paths have it) and checks every node against that sha256.
+
 ## Which entry backs which README section
 
 | README section | Entries |
@@ -405,7 +417,7 @@ The scripts in `scripts/` were run from one host and keep its layout as defaults
 ## Remaining gaps
 
 1. **Lakeserve source.** github.com/contrastdata/lakeserve is private until its public release, so a reader cannot yet obtain the benchmarked Lakeserve commits (`4de1fb93cf4d6479614b8c5f640a1af194874fba`, `d096787403a1219972a4a71cbdc1dd05f3c86124`, `e93bfb877759d097da2a5b7d4b6f6ef04875f9f6` and the comparison builds above) or build them with [scripts/infra/build-lakeserve.sh](scripts/infra/build-lakeserve.sh). The forks contrastdata/datafusion and contrastdata/arrow-rs are public.
-2. **Binaries.** The Lakeserve binaries benchmarked (sha256 above) are kept privately and not published.
+2. **Binaries.** The Lakeserve binaries benchmarked (sha256 above) are kept privately; reruns use the published v0.1.10 binaries ([Lakeserve to rerun with](#lakeserve-to-rerun-with-v0110)), and the Lakeserve rows are to be remeasured on them.
 3. **Kept answers and plans.** The runs' kept answers, query plans and most counters were kept privately and are not published. Every run's timings are in [results/](results/README.md), its raw records in the raw-data release ([raw/README.md](raw/README.md)), and the oracle's answers in that release.
 4. **Records that do not back a published number.** Decide which of these stay as published history:
    - investigations and A/B tests: `2026-11-25-tpcds-sf10-*`, `2026-11-26-tpcds-report-lakeserve-gap-profile`, `2026-11-26-tpcds-sf100-fix1-coordinator-builds-ab`, `2026-11-28-tpcds-q78-deep-profile`, `2026-11-29-tpcds-q78-drain-fix-ab`, `2026-11-29-tpcds-union-to-workers-{ab,design}`;
