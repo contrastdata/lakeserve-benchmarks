@@ -40,15 +40,18 @@ buckets and Glue. Set each one up with [`scripts/setup.sh`](scripts/setup.sh):
 | Lakeserve, multi-node | 1 × m8gd.xlarge + 4 × m8gd.4xlarge | `lakeserve-coordinator`, `lakeserve-worker COORDINATOR_IP` |
 | ClickHouse, single node | 1 × m8gd.16xlarge | `clickhouse` |
 | ClickHouse, multi-node | 4 × m8gd.4xlarge | `clickhouse` with `CLUSTER_HOSTS` (and `KEEPER_HOSTS` for MergeTree), `CH_CACHE=250Gi` |
+| DuckDB, single node (runs its own statements) | 1 × m8gd.16xlarge | `duckdb` |
 | Client (runs every engine's statements) | 1 × m8gd.xlarge, same availability zone | `client` |
 
-Lakeserve is release 0.1.10 (its download's SHA-256 is checked) and ClickHouse 26.11.5.8.
+Lakeserve is release 0.1.10 (its download's SHA-256 is checked), ClickHouse 26.11.5.8 and DuckDB 2.0.1.
 
 ## 3. Each engine's tables
 
 - **Lakeserve** reads the `lakeserve_suites_*` tables directly.
 - **ClickHouse** gets `IcebergS3` tables over the same files, and MergeTree copies loaded from them on its cluster,
   made and checked by [`scripts/ch-load.py`](scripts/ch-load.py), which [`scripts/ch-run.sh`](scripts/ch-run.sh) runs.
+- **DuckDB** reads the same `lakeserve_suites_*` tables through Glue with its `iceberg` extension (`ATTACH` of the
+  account's Glue catalog), with Iceberg metadata reused for 60 s.
 - **Databricks** and **Snowflake** load their own copies from a Parquet export of the source tables
   ([`scripts/data/export-parquet.py`](scripts/data/export-parquet.py)):
   [`scripts/dbx.py load`](scripts/dbx.py) writes managed Delta tables, and [`scripts/sf-prep.py`](scripts/sf-prep.py)
@@ -66,7 +69,7 @@ Lakeserve is release 0.1.10 (its download's SHA-256 is checked) and ClickHouse 2
 
 ## 5. Runs
 
-From a checkout of this repository on the client:
+From a checkout of this repository on the client (for DuckDB, on the DuckDB machine):
 
 ```bash
 scripts/run.sh ls-single tpcds 100             # Lakeserve, single node
@@ -76,12 +79,13 @@ scripts/ch-run.sh cluster-ice tpcds:100        # ClickHouse on Iceberg, 4 nodes
 scripts/ch-run.sh cluster-mt tpcds:100         # ClickHouse ReplicatedMergeTree, 4 nodes
 scripts/run-dbx.sh tpcds 100                   # Databricks SQL Serverless, Medium
 scripts/run-sf.sh tpcds 100                    # Snowflake, Large
+scripts/run.sh duck-single tpcds 100           # DuckDB on Iceberg, single node (on the DuckDB machine)
 ```
 
 Each run is one benchmark at one scale factor (`tpch`, `tpcds` or `clickbench`, with SF 1 for ClickBench):
 
 - **cold**: every process stopped, its caches and the OS page cache emptied, and started again (Databricks: the
-  warehouse stopped and started; Snowflake: suspended and resumed), then one pass;
+  warehouse stopped and started; Snowflake: suspended and resumed; DuckDB: a new process), then one pass;
 - **warm**: 3 more passes in the same processes (2 at SF=1000), of which the site shows the median per statement;
 - a statement taking longer than 300 s counts as timed out and isn't run again warm.
 

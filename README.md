@@ -7,7 +7,7 @@
 <h1 align="center">Lakeserve benchmarks</h1>
 
 <p align="center">
-  Lakeserve against ClickHouse, Databricks and Snowflake on TPC-H, TPC-DS and ClickBench.
+  Lakeserve against ClickHouse, DuckDB, Databricks and Snowflake on TPC-H, TPC-DS and ClickBench.
 </p>
 
 <p align="center">
