@@ -3,7 +3,8 @@ timed statement.
 
   python harness/tpcds_bench.py ENGINE --suite tpch --sf 100 --phase cold --passes 1 --out runs/tpch-sf100-ls-single.jsonl
 
-Engines: lakeserve (Spark Connect), clickhouse (HTTP), databricks (SQL connector), snowflake (Python connector).
+Engines: lakeserve (Spark Connect), clickhouse (HTTP), databricks (SQL connector), snowflake (Python connector), duckdb
+(in this process, reading the Iceberg tables through Glue; --protocol runs its cold and warm passes in one process).
 Statements: queries/tpcds/<engine>/<set>/ for TPC-DS, and queries/generated/{tpch-sf<SF>,clickbench}/<engine>/<set>/
 written by harness/suites.py. Each statement's wall time is taken in this client, in the same region as the engine
 (Databricks' server-side time is read from its query history afterwards, scripts/dbx.py). Every result is digested
@@ -64,6 +65,73 @@ def to_rows(result):
 def digest(rows):
     lines = sorted("|".join(norm(v) for v in r) for r in rows)
     return hashlib.sha1("\n".join(lines).encode()).hexdigest()[:16], lines
+
+
+class DuckDB:
+    """DUCKDB_STORAGE picks where the tables are:
+      parquet  the oracle: views over the dsdgen Parquet copied to /mnt/nvme/pq/sfSF (as published)
+      iceberg  the Glue Iceberg tables Lakeserve reads, through the iceberg extension (read only, S3 every first read)
+      native   DuckDB's own database file on local NVMe (DUCKDB_DB, default /mnt/nvme/db/tpcds_sfSF.duckdb), loaded
+               from the same dsdgen Parquet as ClickHouse's MergeTree tables, opened read only
+    DuckDB has no result cache. Its in-memory external file cache (S3 bytes) and buffer pool are what warm means."""
+
+    def __init__(self, a, con=None):
+        import duckdb
+
+        self.storage = os.environ.get("DUCKDB_STORAGE", "parquet")
+        self.timeout = a.timeout
+        if con is not None:
+            self.con = con.cursor()
+        else:
+            config = {"memory_limit": os.environ.get("DUCKDB_MEMORY_LIMIT", "100GB"), "temp_directory": "/mnt/nvme/duck-tmp",
+                      "threads": int(os.environ.get("DUCKDB_THREADS", os.cpu_count()))}
+            if self.storage == "native":
+                path = os.environ.get("DUCKDB_DB", f"/mnt/nvme/db/tpcds_sf{a.sf}.duckdb")
+                self.con = duckdb.connect(path, read_only=True, config=config)
+            else:
+                self.con = duckdb.connect(config=config)
+            if self.storage == "iceberg":
+                for ext in ("httpfs", "aws", "iceberg"):
+                    self.con.execute(f"INSTALL {ext}; LOAD {ext}")
+                self.con.execute(f"CREATE SECRET glue_s3 (TYPE s3, PROVIDER credential_chain, REGION '{os.environ.get('REGION', 'us-west-2')}')")
+                stale = os.environ.get("DUCKDB_ICEBERG_STALENESS")
+                self.con.execute(f"ATTACH '{os.environ['AWS_ACCOUNT_ID']}' AS glue "
+                                 f"(TYPE iceberg, ENDPOINT_TYPE glue{f', MAX_TABLE_STALENESS {stale!r}' if stale else ''})")
+                self.storage += f" max_table_staleness={stale or 'default'}"
+                db = os.environ.get("DUCKDB_GLUE_DB", f"lakeserve_tpcds_bench_sf{a.sf}")
+                for t in SUITE_TABLES[a.suite]:
+                    self.con.execute(f"CREATE VIEW memory.main.{t} AS SELECT * FROM glue.{db}.{t}")
+            elif self.storage == "parquet":
+                for t in TABLES:
+                    self.con.execute(f"CREATE VIEW {t} AS SELECT * FROM read_parquet('/mnt/nvme/pq/sf{a.sf}/{t}/*.parquet')")
+            if os.environ.get("DUCKDB_NULL_ORDER"):
+                self.con.execute(f"SET default_null_order = '{os.environ['DUCKDB_NULL_ORDER']}'")
+            if os.environ.get("DUCKDB_SPILL") == "1":
+                self.con.execute("SET external_file_cache_spill = true")
+        self.root = con if con is not None else self.con
+        ver = self.con.execute("select version(), source_id from pragma_version()").fetchone()
+        exts = self.con.execute("select extension_name, extension_version from duckdb_extensions() where loaded "
+                                "and extension_name in ('iceberg', 'httpfs', 'aws', 'avro') order by 1").fetchall()
+        settings = dict(self.con.execute("select name, value from duckdb_settings() where name in "
+                                         "('threads', 'memory_limit', 'temp_directory', 'enable_external_file_cache', 'external_file_cache_spill', "
+                                         "'max_temp_directory_size')").fetchall())
+        self.version = f"{ver[0]} ({ver[1]}) {self.storage} " + " ".join(f"{n}={v}" for n, v in exts) + \
+            " " + " ".join(f"{k}={v}" for k, v in sorted(settings.items()))
+
+    def sql(self, q):
+        import threading
+
+        timer = threading.Timer(self.timeout, self.con.interrupt)
+        timer.start()
+        t0 = time.perf_counter()
+        try:
+            return self.con.execute(q).to_arrow_table()
+        except Exception as e:  # noqa: BLE001
+            if time.perf_counter() - t0 >= self.timeout - 1:
+                raise RuntimeError(f"TIMEOUT after {self.timeout} s: {e}") from e
+            raise
+        finally:
+            timer.cancel()
 
 
 class Lakeserve:
@@ -175,7 +243,7 @@ class Snowflake:
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("engine", choices=["lakeserve", "clickhouse", "databricks", "snowflake"])
+    p.add_argument("engine", choices=["lakeserve", "clickhouse", "databricks", "snowflake", "duckdb"])
     p.add_argument("--sf", type=int, required=True)
     p.add_argument("--suite", choices=sorted(SUITE_TABLES), default="tpcds")
     p.add_argument("--queries-root", help="directory of <set>/qNN.sql, by default queries/<engine> (tpcds) or "
@@ -189,11 +257,13 @@ def main():
     p.add_argument("--out", required=True)
     p.add_argument("--keep", default=str(HERE / "answers"))
     p.add_argument("--ping", action="store_true")
+    p.add_argument("--protocol", help="phases run one after another in this process, for an embedded engine whose caches "
+                   "die with it: 'cold=qual*1;warm=qual*3' (overrides --phase/--seeds/--passes)")
     p.add_argument("--name", help="label for the kept results, by default the engine")
     if "--ping" in sys.argv:
         sys.argv += ["--phase", "ping", "--out", "/dev/null"]
     a = p.parse_args()
-    eng = {"lakeserve": Lakeserve, "clickhouse": ClickHouse, "databricks": Databricks,
+    eng = {"duckdb": DuckDB, "lakeserve": Lakeserve, "clickhouse": ClickHouse, "databricks": Databricks,
            "snowflake": Snowflake}[a.engine](a)
     if a.ping:
         eng.sql("SELECT 1")
@@ -208,7 +278,15 @@ def main():
     want = set(a.queries.split(",")) if a.queries else None
     out = open(a.out, "a")
     a.progress = open(a.out + ".progress", "a")
-    run_phase(a, eng, qroot, want, out)
+    steps = [(a.phase, a.seeds, a.passes)]
+    if a.protocol:
+        steps = []
+        for part in a.protocol.split(";"):
+            phase, rest = part.split("=")
+            seeds, passes = rest.split("*")
+            steps.append((phase, seeds, int(passes)))
+    for a.phase, a.seeds, a.passes in steps:
+        run_phase(a, eng, qroot, want, out)
 
 
 def net_rx():

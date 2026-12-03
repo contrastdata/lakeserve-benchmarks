@@ -15,6 +15,7 @@
   --accent-soft: #f3b48e;     /* ember glow */
   --bar-ls: #dc7a4c;
   --c-lakeserve: #dc7a4c;
+  --c-duckdb: #e3c42c;
   --c-clickhouse: #c3c8d0;
   --c-databricks: #b81f1a;          /* Databricks red, darkened to stay apart from Lakeserve ember */
   --c-snowflake: #29b5e8;           /* Snowflake brand blue */
@@ -42,6 +43,7 @@
   --accent-soft: #e7885d;
   --bar-ls: #b04a22;
   --c-lakeserve: #b04a22;
+  --c-duckdb: #d1b000;
   --c-clickhouse: #7f8591;
   --c-databricks: #ff4a3a;          /* near Databricks brand #ff3621, apart from Lakeserve rust */
   --c-snowflake: #29b5e8;
@@ -171,6 +173,7 @@ svg .axis { stroke: var(--line-strong); stroke-width: 1; }
 svg .hit { fill: transparent; }
 svg .hit:hover + .mark { filter: brightness(1.25); }
 .dot-lakeserve { fill: var(--c-lakeserve); }
+.dot-duckdb { fill: var(--c-duckdb); }
 .dot-clickhouse { fill: var(--c-clickhouse); }
 .dot-databricks { fill: var(--c-databricks); }
 .dot-snowflake { fill: var(--c-snowflake); }

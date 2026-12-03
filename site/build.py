@@ -11,7 +11,8 @@ Three suites (TPC-H, TPC-DS, ClickBench) at scale factors 1 to 1000, two hardwar
   single   one machine with 64 vCPU (m8gd.16xlarge) per engine, every engine reading Iceberg in S3 (ClickHouse on its own
            local MergeTree is not shown here: it skips the S3 work that dominates small queries); Snowflake and
            Databricks at the warehouse size estimated to have about the same compute
-  multi    about 64 vCPU over several machines: Lakeserve 1 m8gd.xlarge + 4 m8gd.4xlarge, ClickHouse 4 m8gd.4xlarge
+  multi    about 64 vCPU over several machines: Lakeserve 1 m8gd.xlarge + 4 m8gd.4xlarge, ClickHouse 4 m8gd.4xlarge;
+           DuckDB runs on one machine only and is not in this class
   cold     every process restarted with its caches and the OS page cache emptied; one pass
   warm     then 3 more passes (2 at SF=1000); the median per statement
 
@@ -53,6 +54,7 @@ PHASES = {"cold": "Cold", "warm": "Warm"}
 FAMILIES = {
     "lakeserve": {"label": "Lakeserve", "slot": 1},
     "clickhouse": {"label": "ClickHouse", "slot": 2},
+    "duckdb": {"label": "DuckDB", "slot": 3},
     "databricks": {"label": "Databricks", "slot": 4},
     "snowflake": {"label": "Snowflake", "slot": 4},
 }
@@ -66,6 +68,8 @@ TARGETS = {
                   "storage": "Standalone database (lakeserve start); Iceberg in S3 (Glue), block cache on local NVMe"},
     "ch-ice-single": {"label": "ClickHouse on Iceberg", "family": "clickhouse", "class": "single", **M16,
                       "version": "26.11.5.8", "storage": "Iceberg in S3, NVMe cache, metadata reused 60 s"},
+    "duck-single": {"label": "DuckDB on Iceberg", "family": "duckdb", "class": "single", **M16, "version": "2.0.1",
+                    "storage": "Iceberg in S3 (Glue), in-memory cache, metadata reused 60 s"},
     "ls-4w": {"label": "Lakeserve", "family": "lakeserve", "class": "multi", **LS4, "version": "0.1.10",
               "storage": "Iceberg in S3 (Glue), block cache on local NVMe"},
     # Shown from SF=100 only: below that, MergeTree on local disk skips the object-storage round trips that dominate

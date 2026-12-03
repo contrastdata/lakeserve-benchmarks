@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Benchmarks | Lakeserve</title>
-<meta name="description" content="Lakeserve benchmark results: TPC-H, TPC-DS and ClickBench from scale factor 1 to 1000, cold and warm, on single-node and multi-node hardware, against ClickHouse, Databricks and Snowflake.">
+<meta name="description" content="Lakeserve benchmark results: TPC-H, TPC-DS and ClickBench from scale factor 1 to 1000, cold and warm, on single-node and multi-node hardware, against ClickHouse, DuckDB, Databricks and Snowflake.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
@@ -32,12 +32,13 @@
   <p class="meta" id="meta"></p>
 </main>
 <footer class="disclaimer">
-  <p><strong>Disclaimer.</strong> These results were produced by the Lakeserve team, not an independent party. They are not audited TPC-H or TPC-DS results and are not comparable to published TPC results; TPC-H and TPC-DS are trademarks of the Transaction Processing Performance Council. ClickBench is ClickHouse's benchmark. Each engine was measured on the versions, hardware, data layout and settings shown, on the date shown; results in other environments will differ. Snowflake and Databricks don't publish their hardware, so their sizes are matched to about 64 vCPU from public sizing. ClickHouse, Databricks and Snowflake are trademarks of their owners, and no endorsement is implied.</p>
+  <p><strong>Disclaimer.</strong> These results were produced by the Lakeserve team, not an independent party. They are not audited TPC-H or TPC-DS results and are not comparable to published TPC results; TPC-H and TPC-DS are trademarks of the Transaction Processing Performance Council. ClickBench is ClickHouse's benchmark. Each engine was measured on the versions, hardware, data layout and settings shown, on the date shown; results in other environments will differ. Snowflake and Databricks don't publish their hardware, so their sizes are matched to about 64 vCPU from public sizing. ClickHouse, DuckDB, Databricks and Snowflake are trademarks of their owners, and no endorsement is implied.</p>
 </footer>
 <div class="tooltip" id="tooltip" role="status" hidden></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
     <pattern id="dith-lakeserve" width="3" height="3" patternUnits="userSpaceOnUse"><rect width="2" height="2" class="dot-lakeserve"/></pattern>
+    <pattern id="dith-duckdb" width="3" height="3" patternUnits="userSpaceOnUse"><rect width="2" height="2" class="dot-duckdb"/></pattern>
     <pattern id="dith-clickhouse" width="3" height="3" patternUnits="userSpaceOnUse"><rect width="2" height="2" class="dot-clickhouse"/></pattern>
     <pattern id="dith-databricks" width="3" height="3" patternUnits="userSpaceOnUse"><rect width="2" height="2" class="dot-databricks"/></pattern>
     <pattern id="dith-snowflake" width="3" height="3" patternUnits="userSpaceOnUse"><rect width="2" height="2" class="dot-snowflake"/></pattern>

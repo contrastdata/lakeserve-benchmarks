@@ -10,7 +10,8 @@ engine's session names the database).
 
 ClickBench: its 43 queries as each system's own ClickBench entry has them, fetched from a pinned commit (ClickBench is
 CC BY-NC-SA 4.0, so they aren't kept here): `spark` for Lakeserve, `clickhouse` for ClickHouse on MergeTree and on
-Iceberg (ClickBench's clickhouse-iceberg entry differs only in the table name), `databricks`, `snowflake`. Statements
+Iceberg (ClickBench's clickhouse-iceberg entry differs only in the table name), `databricks`, `snowflake`,
+`duckdb-iceberg` for DuckDB. Statements
 are numbered q00 to q42 as ClickBench numbers them.
 
 TPC-DS statements are kept in queries/tpcds/<engine>/qual (dsqgen's qualification parameters, queries/tpcds/dsqgen).
@@ -21,9 +22,10 @@ import urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "queries" / "generated"
-ENGINES = ["lakeserve", "clickhouse", "databricks", "snowflake"]
+ENGINES = ["lakeserve", "clickhouse", "databricks", "snowflake", "duckdb"]
 CLICKBENCH_COMMIT = "44da44eb6d8b19a369ef9cf16ef2c12fadd9ca43"
-CLICKBENCH_SYSTEM = {"lakeserve": "spark", "clickhouse": "clickhouse", "databricks": "databricks", "snowflake": "snowflake"}
+CLICKBENCH_SYSTEM = {"lakeserve": "spark", "clickhouse": "clickhouse", "databricks": "databricks", "snowflake": "snowflake",
+                     "duckdb": "duckdb-iceberg"}
 
 
 def snowflake_dialect(sql):

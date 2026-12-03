@@ -1,6 +1,7 @@
 #!/bin/bash
-# run.sh TARGET SUITE SF: the cold and warm protocol for one Lakeserve or ClickHouse target, one suite, one scale
-# factor, from a checkout of this repository on the client machine (setup.sh client), with scripts/config.env filled in.
+# run.sh TARGET SUITE SF: the cold and warm protocol for one Lakeserve, ClickHouse or DuckDB target, one suite, one
+# scale factor, from a checkout of this repository on the client machine (setup.sh client; for duck-single, on the
+# DuckDB machine itself, setup.sh duckdb), with scripts/config.env filled in.
 #   cold:  stop every node of the target, empty its caches and the OS page cache, start it again; one pass
 #   warm:  then 3 more passes (2 at SF=1000) in the same processes; the median per statement is reported
 #   A statement taking longer than TIMEOUT (300 s) is stopped and counts as timed out; one that timed out cold is not
@@ -11,6 +12,8 @@
 #   ch-ice-single  ClickHouse on Iceberg, 1 m8gd.16xlarge (CH1)
 #   ch-mt-4n    ClickHouse ReplicatedMergeTree, 4 m8gd.4xlarge (CHC), parallel replicas
 #   ch-ice-4n   ClickHouse on Iceberg, 4 m8gd.4xlarge (CHC), each statement's largest table through icebergS3Cluster
+#   duck-single DuckDB on Iceberg, 1 m8gd.16xlarge: this machine. Cold is a new DuckDB process after the OS page cache
+#               is dropped; the warm passes follow in the same process (--protocol)
 # Reads the tables written by scripts/data/rewrite_suites.py (Lakeserve) and scripts/ch-load.py (ClickHouse).
 # Writes runs/SUITE-sfSF-TARGET.jsonl; harness/normalize.py turns it into results/statements/.
 set -euo pipefail
@@ -64,6 +67,16 @@ ch-ice-single|ch-mt-4n|ch-ice-4n)
   fi
   sleep 5
   ENGINE=clickhouse;;
+duck-single)
+  sudo sh -c "$(drop)"
+  # The Iceberg tables through Glue, 64 threads, 200 GiB; DUCKDB_SPILL lets its S3 file cache spill to local NVMe, as
+  # the other engines' caches live on NVMe.
+  export DUCKDB_STORAGE=iceberg DUCKDB_GLUE_DB=$LSDB DUCKDB_ICEBERG_STALENESS="60 seconds" DUCKDB_THREADS=64 \
+    DUCKDB_MEMORY_LIMIT=200GiB DUCKDB_SPILL=1
+  log "start $TARGET $SUITE sf$SF"
+  py duckdb --config $TARGET --phase cold --protocol "cold=qual*1;warm=qual*$WARM"
+  log "done $TARGET $SUITE sf$SF"
+  exit 0;;
 *) echo "unknown target $TARGET" >&2; exit 64;;
 esac
 log "start $TARGET $SUITE sf$SF"

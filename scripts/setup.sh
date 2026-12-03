@@ -13,6 +13,7 @@
 #                                     CLUSTER_HOSTS (the nodes' private IPs) makes one shard of those replicas named
 #                                     `bench`, and KEEPER_HOSTS (3 of them) runs ClickHouse Keeper there for
 #                                     ReplicatedMergeTree
+#   duckdb                            DuckDB DUCKDB_VERSION (2.0.1) for Python, on the machine it benchmarks
 #   client                            Python with the clients tpcds_bench.py uses
 # Every Lakeserve machine reads the Iceberg tables through the AWS Glue catalog of AWS_ACCOUNT_ID, with the machine's
 # instance role (S3 and Glue read access).
@@ -22,6 +23,7 @@ ROLE=$1
 LS_VERSION=${LS_VERSION:-0.1.10}
 LS_SHA256=${LS_SHA256:-85fc323b3f764b5804f9304caa652123f5a5e79cc4289dbcbd8a0615a9969e94}
 CH_VERSION=${CH_VERSION:-26.11.5.8}
+DUCKDB_VERSION=${DUCKDB_VERSION:-2.0.1}
 REGION=${REGION:-us-west-2}
 export DEBIAN_FRONTEND=noninteractive
 
@@ -134,6 +136,12 @@ X
   fi
   systemctl enable clickhouse-server && systemctl restart clickhouse-server
   for _ in $(seq 1 60); do clickhouse-client -q 'SELECT version()' && break; sleep 2; done
+  ;;
+duckdb)
+  apt-get install -y -q python3-venv git
+  python3 -m venv /opt/venv
+  /opt/venv/bin/pip -q install "duckdb==$DUCKDB_VERSION" pyarrow
+  mkdir -p /mnt/nvme/duck-tmp && chown -R ubuntu:ubuntu /mnt/nvme
   ;;
 client)
   apt-get install -y -q python3-venv git
