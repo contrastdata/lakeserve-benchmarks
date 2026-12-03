@@ -1,40 +1,49 @@
-# Lakeserve benchmarks
+<p align="center">
+  <a href="https://contrastdb.com/lakeserve?utm_source=lakeserve-benchmarks&utm_medium=readme">
+    <img src="docs/assets/lakeserve-banner.svg" alt="Contrast Lakeserve" width="100%">
+  </a>
+</p>
 
-Lakeserve against ClickHouse, Databricks and Snowflake on TPC-H, TPC-DS and ClickBench, from scale factor 1 to 1000,
-cold and warm, on one machine and on a cluster of about the same size.
+<h1 align="center">Lakeserve benchmarks</h1>
 
-**Results: [contrastdb.com/bench](https://contrastdb.com/bench)** · [Methodology](https://contrastdb.com/bench/methodology.html) · [How to reproduce](REPRODUCE.md)
+<p align="center">
+  Lakeserve against ClickHouse, Databricks and Snowflake on TPC-H, TPC-DS and ClickBench.
+</p>
 
-Warm, total time to run each suite once (shorter is faster):
+<p align="center">
+  <a href="https://contrastdb.com/bench"><strong>Results</strong></a> ·
+  <a href="https://contrastdb.com/bench/methodology.html">Methodology</a> ·
+  <a href="REPRODUCE.md">Reproduce</a> ·
+  <a href="https://github.com/contrastdata/lakeserve">Lakeserve</a>
+</p>
 
-<!-- results:start -->
-| Benchmark | Hardware | Lakeserve | ClickHouse | ClickHouse on Iceberg | Databricks | Snowflake |
-|---|---|--:|--:|--:|--:|--:|
-| TPC-H SF=100 | Single node | **6.3 s** | – | 24.8 s | 39.6 s | 26.6 s |
-| TPC-H SF=100 | Multi-node | **7.6 s** | 30.8 s | 794 s | 36.7 s | 25.1 s |
-| TPC-DS SF=100 | Single node | **26.8 s** | – | 190 s | 145 s | 114 s |
-| TPC-DS SF=100 | Multi-node | **34.6 s** | 504 s | 608 s | 143 s | 114 s |
-| ClickBench | Single node | **3.8 s** | – | 5.6 s | 29.7 s | 19.3 s |
-| ClickBench | Multi-node | **5.4 s** | 8.8 s | 30.9 s | 29.7 s | 19.3 s |
-<!-- results:end -->
+## What's measured
 
-Every scale factor, the cold protocol, the geometric mean and every statement's time are on the site, which is built
-from [`results/statements/`](results/statements/) by [`site/build.py`](site/build.py):
+- **Benchmarks:** TPC-H and TPC-DS at scale factor 1, 10, 100 and 1000, and ClickBench.
+- **Hardware:** one 64-vCPU machine per engine, and a cluster of about the same size.
+- **Data:** Iceberg tables in S3. ClickHouse also runs on its own MergeTree storage; Snowflake and Databricks query
+  their own managed tables.
+- **Protocol:** cold, with every cache emptied, then warm. Result caches are off everywhere.
+
+Every figure on the site is computed from the per-statement times in [`results/statements/`](results/statements/).
+
+## Build the site
 
 ```bash
-python3 site/build.py --print tpcds 1000 multi warm   # one comparison, from results/
-python3 site/build.py --serve                        # the site, locally
+python3 site/build.py --serve                        # build the site and serve it locally
+python3 site/build.py --print tpcds 1000 multi warm  # print one comparison
 ```
-
-Not audited TPC-H or TPC-DS results, and not comparable to published ones. The [methodology](https://contrastdb.com/bench/methodology.html)
-lists the hardware, the settings, and every statement an engine failed or timed out on.
 
 ## Repository
 
 ```text
-results/statements/   every timed statement of every run, one CSV per benchmark, scale factor and engine setup
-site/                 the site and the build that computes every figure
-harness/              the runner (tpcds_bench.py), the statement generators, the results format
-queries/              the TPC-DS statements each engine ran and the TPC-H texts (harness/suites.py writes the rest)
-scripts/              machine setup, data generation and loading, and the run scripts (REPRODUCE.md)
+results/statements/  every timed statement, one CSV per benchmark, scale factor and engine setup
+site/                the site and the build that computes every figure
+harness/             the runner, the statement generators and the results format
+queries/             the statements each engine ran
+scripts/             machine setup, data loading and the run scripts (see REPRODUCE.md)
 ```
+
+---
+
+Not audited TPC-H or TPC-DS results, and not comparable to published ones. TPC-H and TPC-DS are trademarks of the Transaction Processing Performance Council. The [methodology](https://contrastdb.com/bench/methodology.html) lists the hardware, the settings, and every statement an engine failed or timed out on.
