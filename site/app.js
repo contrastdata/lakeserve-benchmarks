@@ -191,7 +191,7 @@ function charts(host, cls, ids) {
   for (const q of common) grid.append(miniChart(q, ids, v));
   host.append(grid);
   host.append(el("div", { class: "foot-links" }, "Source:",
-    ids.map((t) => el("a", { href: ghUrl(sc.targets[t].file), title: Object.entries(sc.targets[t].where).map(([k, x]) => `${k}=${x}`).join(", "), text: `${label(t)} ↗` })),
+    ids.map((t) => el("a", { href: sc.targets[t].url || ghUrl(sc.targets[t].file), title: Object.entries(sc.targets[t].where).map(([k, x]) => `${k}=${x}`).join(", "), text: `${label(t)} ↗` })),
     el("button", { type: "button", onclick: () => downloadCsv(`${state.suite}-sf${state.sf}-${T(ids[0]).class}-${phase}.csv`, ["statement", ...ids.map(label)], common.map((q) => [q, ...ids.map((t) => v(t)[q])])) }, "Download CSV")));
 }
 
@@ -247,6 +247,146 @@ function downloadCsv(name, header, rows) {
   document.body.append(a); a.click(); a.remove();
 }
 
+// ---------- Lakeserve from the nightly runs ----------
+
+// Lakeserve's numbers follow the Nightly workflow (nightly/README.md): per suite, scale and topology, the latest run, by
+// commit, of main or of a release whose topology finished. The other engines' numbers stay those of data.json, and
+// every comparison is recomputed from them as build.py computes it. Without the nightly runs, data.json's stand.
+const LS_TARGET = { single: "ls-single", multi: "ls-4w" };
+
+const qnum = (q) => parseInt(q.replace(/\D/g, "") || "0", 10);
+const qcmp = (a, b) => qnum(a) - qnum(b) || (a < b ? -1 : a > b ? 1 : 0);
+const geomean = (xs) => (xs.length ? Math.exp(xs.reduce((s, v) => s + Math.log(Math.max(v, 0.01)), 0) / xs.length) : null);
+
+async function getJson(url, opts = {}) {
+  const r = await fetch(url, { ...opts, signal: AbortSignal.timeout(6000) });
+  if (!r.ok) throw new Error(`${url}: ${r.status}`);
+  return r.json();
+}
+
+// A nightly cell (orchestrate.py cell_of) in build.py's collect() shape: values and errors per protocol.
+function nightlyTarget(cell, run, base) {
+  const values = { cold: {}, warm: {} }, errors = { cold: {}, warm: {} }, digests = {};
+  for (const [q, st] of Object.entries(cell.statements)) {
+    for (const p of ["cold", "warm"]) {
+      if (st[p] != null) values[p][q] = st[p];
+      else if (st.error) errors[p][q] = st.error;
+    }
+    if (st.digests) digests[q] = st.digests;
+  }
+  for (const p of ["cold", "warm"]) if (!Object.keys(values[p]).length) delete values[p];
+  const info = { run: run.run, sha: run.sha, ref: run.ref, date: run.date, commit_date: run.commit_date };
+  return { url: `${base}runs/${run.run}.json`, where: { run: run.run }, values, errors, digests, run: info };
+}
+
+// build.py build_suite(): per hardware class, the statements every engine answers and each engine's totals over them.
+function summarize(sc) {
+  sc.common = {}; sc.summary = {};
+  for (const cls of Object.keys(DATA.classes)) {
+    const members = Object.keys(sc.targets).filter((t) => T(t).class === cls || T(t).class === "both");
+    const answered = members.flatMap((t) => Object.values(sc.targets[t].values).map((v) => new Set(Object.keys(v))));
+    const common = answered.length ? [...answered[0]].filter((q) => answered.every((s) => s.has(q))).sort(qcmp) : [];
+    sc.common[cls] = common;
+    sc.summary[cls] = {};
+    for (const t of members) {
+      sc.summary[cls][t] = {};
+      for (const [p, vals] of Object.entries(sc.targets[t].values)) {
+        const xs = common.filter((q) => q in vals).map((q) => vals[q]);
+        if (xs.length === common.length) sc.summary[cls][t][p] = { geo: geomean(xs), sum: xs.reduce((a, b) => a + b, 0) };
+      }
+    }
+  }
+}
+
+// The statements a suite and scale has: every statement any engine of data.json timed or failed there.
+function expectedStatements(suite, sf) {
+  const sc = DATA.suites[suite] && DATA.suites[suite].scales[sf];
+  const out = new Set();
+  for (const c of Object.values((sc && sc.targets) || {})) {
+    for (const v of Object.values(c.values || {})) Object.keys(v).forEach((q) => out.add(q));
+    for (const v of Object.values(c.errors || {})) Object.keys(v).forEach((q) => out.add(q));
+  }
+  return out;
+}
+
+// A cell is shown only whole: every statement has its cold time and warm median, or an error. A job that stopped part
+// way still uploads what it ran, and its topology still ends "done", so a part of a suite would otherwise narrow every
+// engine's comparison to the statements it reached.
+function complete(cell, expected) {
+  const st = cell.statements || {};
+  if (!expected.size) return Object.keys(st).length > 0;
+  for (const q of expected) {
+    const s = st[q];
+    if (!s || !(s.error || (s.cold != null && s.warm != null))) return false;
+  }
+  return true;
+}
+
+async function loadNightly() {
+  let base = DATA.meta.nightly;
+  if (!base) return;
+  if (!base.endsWith("/")) base += "/";
+  const index = await getJson(`${base}index.json`, { cache: "no-cache" });
+  const releases = new Set((index.releases || []).map((r) => r.tag));
+  // index.json lists the runs oldest commit first (a commit measured twice: oldest run first); newest first here. A
+  // branch measured by hand is charted on Over time, but isn't Lakeserve's to show here.
+  const runs = (index.runs || []).filter((r) => r.ref === "main" || releases.has(r.ref)).reverse();
+  const files = new Map();
+  const runFile = (id) => {
+    if (!files.has(id)) files.set(id, getJson(`${base}runs/${id}.json`).catch(() => null));
+    return files.get(id);
+  };
+  // Per suite, scale and topology, the newest run with the whole cell: SF 1, 10 and 100 run every night, and SF 1000
+  // only in the weekly runs, so a cell shows the latest nightly or the latest weekly run.
+  const keys = [...new Set(runs.flatMap((r) => Object.keys(r.cells || {})))];
+  const picks = await Promise.all(keys.map(async (key) => {
+    const [topo, suite, sf] = key.split("/");
+    if (!LS_TARGET[topo] || !DATA.suites[suite]) return null;
+    const expected = expectedStatements(suite, sf);
+    for (const run of runs) {
+      const sum = run.cells && run.cells[key];
+      // Every statement has a cold time or an error: the index alone rules out most partial cells.
+      if (!sum || (expected.size && ((sum.cold && sum.cold.n) || 0) + (sum.errors || 0) < expected.size)) continue;
+      const file = await runFile(run.run);
+      const cell = file && file.cells && file.cells[key];
+      if (cell && complete(cell, expected)) return { key, run, cell };
+    }
+    return null;
+  }));
+  const touched = new Set();
+  for (const p of picks) {
+    if (!p) continue;
+    const [topo, suite, sf] = p.key.split("/");
+    const scales = DATA.suites[suite].scales;
+    scales[sf] = scales[sf] || { common: {}, targets: {}, summary: {}, dnf: {} };
+    scales[sf].targets[LS_TARGET[topo]] = nightlyTarget(p.cell, p.run, base);
+    if (scales[sf].dnf) delete scales[sf].dnf[LS_TARGET[topo]];
+    touched.add(scales[sf]);
+  }
+  touched.forEach(summarize);
+  for (const s of Object.values(DATA.suites)) {
+    s.scales = Object.fromEntries(Object.entries(s.scales).sort(([a], [b]) => Number(a) - Number(b)));
+  }
+}
+
+// The Lakeserve build a class shows at the current suite and scale: its nightly or weekly run, or data.json's version.
+function lsBuild(cls) {
+  const t = LS_TARGET[cls], c = current().targets[t];
+  if (c && c.run) {
+    const cadence = state.suite !== "clickbench" && Number(state.sf) >= 1000 ? "weekly" : "nightly";
+    return { name: c.run.ref === "main" ? "main" : c.run.ref.replace(/^v/, ""), sha: c.run.sha,
+             date: (c.run.date || "").slice(0, 10), cadence, nightly: true };
+  }
+  return { name: T(t).version, sha: T(t).commit, date: null, nightly: false };
+}
+
+function buildNote(b) {
+  const m = DATA.meta;
+  return [`Lakeserve ${b.name}`,
+    b.sha ? el("a", { href: `${m.lakeserve_repo}/commit/${b.sha}`, rel: "noopener", text: b.sha.slice(0, 9) }) : null,
+    b.date ? el("a", { href: "nightly.html", text: `${b.cadence} ${b.date}` }) : null];
+}
+
 // ---------- page ----------
 
 function seg(title, options, selected, pick) {
@@ -263,12 +403,15 @@ function render() {
     Object.keys(scales).length > 1 ? seg("Scale", scales, state.sf, (k) => (state.sf = k)) : null,
     seg("Protocol", DATA.phases, state.phase, (k) => (state.phase = k)),
     seg("Measure", METRICS, state.metric, (k) => (state.metric = k))));
-  const ls = DATA.targets["ls-single"], m = DATA.meta;
+  const m = DATA.meta, single = lsBuild("single"), multi = lsBuild("multi");
+  const same = single.name === multi.name && single.sha === multi.sha && single.date === multi.date;
+  const builds = same ? buildNote(single)
+    : [...buildNote(single), " (single node) · ", ...buildNote(multi), " (multi-node)"];
   document.getElementById("suite-note").replaceChildren(
     `${suite.label}: ${suite.statements}${Object.keys(scales).length > 1 ? `, scale factor ${state.sf}` : ""}. `,
-    el("span", { class: "build" }, `Lakeserve ${ls.version}`,
-      ls.commit ? el("a", { href: `${m.lakeserve_repo}/commit/${ls.commit}`, rel: "noopener", text: ls.commit.slice(0, 9) }) : null,
-      " · results ", el("a", { href: `${m.repo}/tree/${m.commit}/results`, rel: "noopener", text: m.commit_short }),
+    el("span", { class: "build" }, ...builds,
+      single.nightly || multi.nightly ? " · other engines' results " : " · results ",
+      el("a", { href: `${m.repo}/tree/${m.commit}/results`, rel: "noopener", text: m.commit_short }),
       " · ", el("a", { href: "nightly.html", text: "main over time →" })));
   document.getElementById("groups").replaceChildren(classCard("single"), classCard("multi"));
 }
@@ -289,8 +432,10 @@ function benchPage() {
   readUrl();
   render();
   const m = DATA.meta;
+  const nightly = Object.values(DATA.suites).some((s) => Object.values(s.scales).some((sc) => Object.values(LS_TARGET).some((t) => sc.targets[t] && sc.targets[t].run)));
   document.getElementById("meta").replaceChildren("Computed from ", el("a", { href: `${m.repo}/tree/${m.commit}/results`, text: `results/ at ${m.commit_short}` }),
-    ` · ${m.commit_date} · `, el("a", { href: "methodology.html", text: "Methodology" }));
+    ` · ${m.commit_date} · `, nightly ? el("a", { href: "nightly.html", text: "Lakeserve from its latest nightly run" }) : null,
+    nightly ? " · " : null, el("a", { href: "methodology.html", text: "Methodology" }));
 }
 
 function methodologyPage() {
@@ -312,6 +457,10 @@ async function main() {
   const page = document.body.dataset.page;
   if (page === "methodology") methodologyPage();
   else if (page === "nightly") nightlyPage();
-  else benchPage();
+  else {
+    // The comparison waits for the nightly runs (a few seconds at most) rather than redrawing Lakeserve's bars.
+    try { await loadNightly(); } catch (e) { console.warn("nightly runs not loaded; Lakeserve from data.json", e); }
+    benchPage();
+  }
 }
 main();
