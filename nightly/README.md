@@ -12,6 +12,11 @@ nightly run and SF 1000 the latest weekly one, with its commit and date beside t
 way (it still uploads what it ran) falls back to the run before; a run of another branch, measured by hand, is charted
 on Over time but never shown there.
 
+On Over time, one statement's chart (`?q=q64`) also draws the other engines' published times for that statement, on
+the same hardware class, scale and protocol, as dashed level lines: they aren't measured nightly, so each is one value.
+An engine over 3 times Lakeserve's slowest run there is named in the legend rather than drawn, so Lakeserve's line keeps
+its scale.
+
 ## What runs
 
 | Plan | When | Jobs (each on one node and on a cluster) |

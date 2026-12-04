@@ -43,8 +43,9 @@ function nSeg(title, options, selected, pick, cell = false) {
 }
 
 // A line over time: points {t, v, lo, hi, err, sel, title, rows, click}, sorted by t. lo and hi draw a whisker (the
-// fastest and slowest warm run); a point with err is drawn as a failure at the top. Releases are dashed lines.
-function lineChart(points, label) {
+// fastest and slowest warm run); a point with err is drawn as a failure at the top. Releases are dashed lines. refs
+// {label, family, v, title, rows, off} are other engines' times, level across the chart; one marked off isn't drawn.
+function lineChart(points, label, refs = []) {
   const W = 1140, H = 300, left = 58, right = 18, top = 28, bottom = 34;
   const root = svg("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%", role: "img", "aria-label": label });
   // One slot a run, in commit order, as bench.vortex.dev places commits: points, dates and releases line up.
@@ -53,7 +54,8 @@ function lineChart(points, label) {
   const xi = (i) => left + slot * (i + 0.5);
   points.forEach((p, i) => { p.x = xi(i); });
   const vals = points.filter((p) => !p.err).flatMap((p) => [p.v, p.hi].filter((v) => v != null));
-  const ymax = (vals.length ? Math.max(...vals) : 1) * 1.18;
+  const drawn = refs.filter((r) => !r.off && r.v != null);
+  const ymax = Math.max(vals.length ? Math.max(...vals) : 0, ...drawn.map((r) => r.v), 0) * 1.18 || 1;
   const step = niceStep(ymax / 5);
   const ytop = Math.ceil(ymax / step) * step;
   const y = (v) => top + (1 - v / ytop) * (H - top - bottom);
@@ -83,6 +85,20 @@ function lineChart(points, label) {
     hover(hit, (e) => showTip(e, r.tag, [{ label: "released", value: day(r.date) }, { label: "release commit", value: r.sha ? short(r.sha) : "before the public history" },
       { label: "first run with it", value: `${first.name} · ${day(new Date(first.t).toISOString())}` }]));
     hit.addEventListener("click", () => window.open(releaseUrl(r.tag), "_blank", "noopener"));
+    root.append(g);
+  }
+  // The other engines, under Lakeserve's line: a dashed level line each, named at its right end; labels that would
+  // overlap are pushed down, in the order of the lines.
+  let below = -Infinity;
+  for (const r of drawn.slice().sort((a, b) => b.v - a.v)) {
+    const ry = y(r.v), ly = Math.max(ry - 5, below + 12);
+    below = ly;
+    const g = svg("g", { class: "ref", style: `--c:var(--c-${r.family})` });
+    g.append(svg("line", { x1: left, x2: W - right, y1: ry, y2: ry }));
+    g.append(svg("text", { x: W - right - 4, y: ly, "text-anchor": "end", text: `${r.label} ${fmtS(r.v)}` }));
+    const hit = svg("rect", { class: "hit", x: left, y: ry - 5, width: W - right - left, height: 10 });
+    g.append(hit);
+    hover(hit, (e) => showTip(e, r.title, r.rows));
     root.append(g);
   }
   const ok = points.filter((p) => !p.err);
@@ -120,6 +136,24 @@ function nChart(points) {
   }), `Lakeserve ${NSUITES[NSTATE.suite]} over time`);
 }
 
+// The other engines at statement q of the current cell: their published times (data.json, the results/ the comparison
+// shows), on the same hardware class, scale and protocol. They aren't measured every night, so each is one level line.
+function rivals(q) {
+  const sf = NSTATE.suite === "clickbench" ? "1" : NSTATE.sf;
+  const sc = DATA && DATA.suites[NSTATE.suite] && DATA.suites[NSTATE.suite].scales[sf];
+  if (!sc) return [];
+  const out = [];
+  for (const [t, c] of Object.entries(sc.targets)) {
+    const s = DATA.targets[t];
+    if (!s || s.family === "lakeserve" || (s.class !== NSTATE.topo && s.class !== "both")) continue;
+    const v = c.values[NSTATE.phase] && c.values[NSTATE.phase][q];
+    const err = c.errors && c.errors[NSTATE.phase] && c.errors[NSTATE.phase][q];
+    if (v == null && !err) continue;
+    out.push({ label: s.label, family: s.family, hw: s.vcpu == null ? s.nodes : `${s.nodes} · ${s.vcpu} vCPU`, v: v == null ? null : v, err: err || null });
+  }
+  return out.sort((a, b) => (a.v == null ? Infinity : a.v) - (b.v == null ? Infinity : b.v));
+}
+
 // One statement of the current cell over every run, from history/TOPOLOGY/SUITE/SF.json.
 const nHistories = new Map();
 function historyOf(key) {
@@ -147,6 +181,22 @@ async function nQuery(host) {
   const close = el("button", { type: "button", class: "ghost more", onclick: () => { NSTATE.query = null; nQuery(host); }, text: "Close ✕" });
   const name = NSTATE.suite === "clickbench" ? "ClickBench" : `${NSUITES[NSTATE.suite]} SF=${NSTATE.sf}`;
   const ok = pts.filter((p) => !p.err), last = ok[ok.length - 1];
+  // An engine over 3 times Lakeserve's slowest run would flatten Lakeserve's line: it's named in the legend instead.
+  const lsMax = Math.max(0, ...ok.map((p) => p.v));
+  const refs = rivals(q).map((r) => ({
+    ...r, off: r.v != null && lsMax > 0 && r.v > lsMax * 3,
+    title: `${q} · ${r.label}`,
+    rows: [{ label: r.hw, value: "" },
+      { label: warm ? "warm, median" : "cold", value: r.err ? `failed: ${r.err.slice(0, 60)}` : fmtS(r.v), color: `var(--c-${r.family})` },
+      ...(last && r.v != null ? [{ label: `Lakeserve at ${rname(last.run)}`, value: `${fmtS(last.v)} · ${r.v >= last.v ? `${fmtX(r.v / Math.max(last.v, 0.001))} faster` : `${fmtX(last.v / Math.max(r.v, 0.001))} slower`}`, color: "var(--c-lakeserve)" }] : []),
+      { label: "measured", value: `as published, results ${DATA.meta.commit_short}` }],
+  }));
+  const fastest = refs.find((r) => r.v != null);
+  const legend = refs.length ? el("div", { class: "legend nq-legend" },
+    el("span", {}, el("i", { class: "line", style: "background:var(--c-lakeserve)" }), "Lakeserve, each night's build"),
+    refs.map((r) => el("span", { title: r.err || "" }, el("i", { class: "dash", style: `color:var(--c-${r.family})` }),
+      `${r.label} ${r.err ? "failed" : fmtS(r.v)}${r.off ? " (above the chart)" : ""}`)),
+    el("span", { class: "quiet", text: `other engines as published (results ${DATA.meta.commit_short}), not measured nightly` })) : null;
   const chart = pts.length ? lineChart(pts.map((p, i) => {
     const prev = ok[ok.indexOf(p) - 1];
     return {
@@ -159,13 +209,15 @@ async function nQuery(host) {
         { label: "vs the run before", value: prev ? pct(p.v, prev.v) : "–" }],
       click: () => { NSTATE.run = p.run.run; nRender(); },
     };
-  }), `${q} over time`) : el("p", { class: "card-note", text: `No run has ${q} in this cell.` });
+  }), `${q} over time`, refs) : el("p", { class: "card-note", text: `No run has ${q} in this cell.` });
   host.replaceChildren(
     el("div", { class: "card-head" }, el("h2", { class: "mono", text: `${q} over time` }),
       el("span", { class: "tag", text: `${name} · ${NTOPO[NSTATE.topo]}` }),
-      el("span", { class: "headline" }, last ? el("span", {}, "Latest ", el("b", { text: fmtS(last.v) }), ` at ${rname(last.run)}`) : null)),
+      el("span", { class: "headline" }, last ? el("span", {}, "Latest ", el("b", { text: fmtS(last.v) }), ` at ${rname(last.run)}`,
+        fastest ? ` · ${fastest.label} ${fmtS(fastest.v)}` : "") : null)),
     el("div", { class: "controls nq-controls" }, "Statement", sel, close),
     el("div", { class: "nchart" }, chart),
+    legend,
     el("div", { class: "card-foot" }, el("span", { text: warm
       ? "Warm · the median of the warm runs, with the fastest and slowest of them · each point is one night's build of main · click a point for that run's statements"
       : "Cold · the first run after every server restarted with its caches emptied · each point is one night's build of main" })));
