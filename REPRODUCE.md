@@ -89,6 +89,9 @@ Each run is one benchmark at one scale factor (`tpch`, `tpcds` or `clickbench`, 
 - **warm**: 3 more passes in the same processes (2 at SF=1000), of which the site shows the median per statement;
 - a statement taking longer than 300 s counts as timed out and isn't run again warm.
 
+`COLD_PASSES=N scripts/run.sh ...` (Lakeserve and ClickHouse targets) repeats the cold step N times before the warm
+passes; the published results have one, the nightly runs 4 (`nightly/README.md`).
+
 Each run writes `runs/<suite>-sf<SF>-<target>.jsonl`, and `python3 harness/normalize.py RUN.jsonl OUT.csv` writes its
 results file, `results/statements/2026-12-02-<suite>-sf<SF>-<target>.csv`. `python3 site/build.py` builds the site
 from those files.

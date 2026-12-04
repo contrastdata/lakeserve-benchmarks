@@ -5,6 +5,18 @@
 const NSTATE = { topo: "single", suite: "tpcds", sf: "100", phase: "warm", metric: "sum", run: null, query: null, all: false };
 const NTOPO = { single: "Single node", multi: "Multi-node" };
 const NSUITES = { tpch: "TPC-H", tpcds: "TPC-DS", clickbench: "ClickBench" };
+// The protocols a run has per statement (orchestrate.py cell_of), and where a history entry keeps each: its value, and
+// the fastest and slowest of the runs it is the median of. cold_median is the median of the cold passes after the
+// first, each on servers started afresh with their caches emptied; the first pass, which reads objects S3 hasn't served
+// for a day, varies from night to night by more than most changes do, so it is shown apart, as "Cold, first run".
+const NPHASES = {
+  warm: { name: "Warm", label: "warm, median", at: [1, 2, 3], runs: "warm runs",
+          foot: "Warm · the median of the warm runs, with the fastest and slowest of them" },
+  cold_median: { name: "Cold", label: "cold, median", at: [4, 5, 6], runs: "cold runs after the first",
+                 foot: "Cold · the median of the cold runs after the first, each after every server restarted with its caches emptied, with the fastest and slowest of them" },
+  cold: { name: "Cold, first run", label: "cold, first run", at: [0, null, null], runs: null,
+          foot: "Cold, first run · the first run after every server restarted with its caches emptied, the protocol of the published comparison" },
+};
 let NIGHTLY = null, NBASE = "";
 const nDetails = new Map();
 
@@ -70,11 +82,16 @@ function lineChart(points, label, refs = []) {
     root.append(svg("text", { x: p.x, y: H - 12, "text-anchor": "middle", text: new Date(p.t).toISOString().slice(5, 10) }));
   });
   // A release at the first run whose commit is the release's or later: the first build that has it.
+  // Where several releases come before the same run (the first run of a series that starts after them), the latest.
+  const marks = new Map();
   for (const r of (NIGHTLY.releases || [])) {
     const rt = new Date(r.commit_date || r.date).getTime();
     if (!rt) continue;
     const i = points.findIndex((p) => (r.sha && p.sha === r.sha) || p.ref === r.tag || p.t >= rt);
     if (i < 0 || (i === 0 && points[0].t - rt > 31 * 864e5)) continue;
+    if (!marks.has(i) || rt >= marks.get(i).rt) marks.set(i, { r, rt });
+  }
+  for (const [i, { r }] of marks) {
     const at = points[i].x;
     const g = svg("g", { class: "release" });
     g.append(svg("line", { x1: at, x2: at, y1: top - 10, y2: H - bottom }));
@@ -146,6 +163,7 @@ function rivals(q) {
   for (const [t, c] of Object.entries(sc.targets)) {
     const s = DATA.targets[t];
     if (!s || s.family === "lakeserve" || (s.class !== NSTATE.topo && s.class !== "both")) continue;
+    // They ran the published protocol, one cold pass: there is no median of cold passes to compare with.
     const v = c.values[NSTATE.phase] && c.values[NSTATE.phase][q];
     const err = c.errors && c.errors[NSTATE.phase] && c.errors[NSTATE.phase][q];
     if (v == null && !err) continue;
@@ -169,11 +187,11 @@ async function nQuery(host) {
   const key = nKey(), h = await historyOf(key);
   if (!h) { host.replaceChildren(el("p", { class: "card-note", text: "This cell's statement history isn't published yet." })); return; }
   const qs = [...new Set(h.runs.flatMap((r) => Object.keys(r.q)))].sort((a, b) => parseInt(a.slice(1)) - parseInt(b.slice(1)) || a.localeCompare(b));
-  const warm = NSTATE.phase === "warm";
+  const ph = NPHASES[NSTATE.phase], [vi, li, hi] = ph.at;
   const pts = h.runs.filter((r) => r.q[q] != null).map((r) => {
     const e = r.q[q];
     const err = !Array.isArray(e);
-    return { run: r, err, v: err ? null : e[warm ? 1 : 0], lo: !err && warm ? e[2] : null, hi: !err && warm ? e[3] : null, msg: err ? e.error : "" };
+    return { run: r, err, v: err ? null : e[vi], lo: !err && li != null ? e[li] : null, hi: !err && hi != null ? e[hi] : null, msg: err ? e.error : "" };
   }).filter((p) => p.err || p.v != null);
   const subjects = Object.fromEntries(NIGHTLY.runs.map((r) => [r.run, r.subject]));
   const sel = el("select", { onchange: (e) => { NSTATE.query = e.target.value; nQuery(host); } },
@@ -187,7 +205,7 @@ async function nQuery(host) {
     ...r, off: r.v != null && lsMax > 0 && r.v > lsMax * 3,
     title: `${q} · ${r.label}`,
     rows: [{ label: r.hw, value: "" },
-      { label: warm ? "warm, median" : "cold", value: r.err ? `failed: ${r.err.slice(0, 60)}` : fmtS(r.v), color: `var(--c-${r.family})` },
+      { label: ph.label, value: r.err ? `failed: ${r.err.slice(0, 60)}` : fmtS(r.v), color: `var(--c-${r.family})` },
       ...(last && r.v != null ? [{ label: `Lakeserve at ${rname(last.run)}`, value: `${fmtS(last.v)} · ${r.v >= last.v ? `${fmtX(r.v / Math.max(last.v, 0.001))} faster` : `${fmtX(last.v / Math.max(r.v, 0.001))} slower`}`, color: "var(--c-lakeserve)" }] : []),
       { label: "measured", value: `as published, results ${DATA.meta.commit_short}` }],
   }));
@@ -204,8 +222,8 @@ async function nQuery(host) {
       title: `${q} · ${rname(p.run)} · ${day(p.run.commit_date || p.run.date)}`,
       rows: p.err ? [{ label: "failed", value: "" }, { label: p.msg.slice(0, 80), value: "" }] : [
         { label: subjects[p.run.run] ? subjects[p.run.run].slice(0, 60) : "", value: "" },
-        { label: warm ? "warm, median" : "cold", value: fmtS(p.v), color: "var(--c-lakeserve)" },
-        ...(warm && p.lo != null ? [{ label: "warm runs, fastest to slowest", value: `${fmtS(p.lo)} – ${fmtS(p.hi)}` }] : []),
+        { label: ph.label, value: fmtS(p.v), color: "var(--c-lakeserve)" },
+        ...(ph.runs && p.lo != null ? [{ label: `${ph.runs}, fastest to slowest`, value: `${fmtS(p.lo)} – ${fmtS(p.hi)}` }] : []),
         { label: "vs the run before", value: prev ? pct(p.v, prev.v) : "–" }],
       click: () => { NSTATE.run = p.run.run; nRender(); },
     };
@@ -217,10 +235,8 @@ async function nQuery(host) {
         fastest ? ` · ${fastest.label} ${fmtS(fastest.v)}` : "") : null)),
     el("div", { class: "controls nq-controls" }, "Statement", sel, close),
     el("div", { class: "nchart" }, chart),
-    legend,
-    el("div", { class: "card-foot" }, el("span", { text: warm
-      ? "Warm · the median of the warm runs, with the fastest and slowest of them · each point is one night's build of main · click a point for that run's statements"
-      : "Cold · the first run after every server restarted with its caches emptied · each point is one night's build of main" })));
+    legend || "",
+    el("div", { class: "card-foot" }, el("span", { text: `${ph.foot} · each point is one night's build of main · click a point for that run's statements` })));
 }
 
 function niceStep(raw) {
@@ -283,7 +299,7 @@ async function nDetail(host, runId) {
   const h = await historyOf(nKey());
   const trend = (q) => {
     if (!h) return [];
-    const k = NSTATE.phase === "warm" ? 1 : 0;
+    const k = NPHASES[NSTATE.phase].at[0];
     return h.runs.filter((r) => Array.isArray(r.q[q]) && r.q[q][k] != null).slice(-30).map((r) => ({ v: r.q[q][k] }));
   };
   const open = (q) => {
@@ -307,7 +323,7 @@ async function nDetail(host, runId) {
         el("td", { class: "d " + (r.r == null ? "" : r.r > 1.1 ? "worse" : r.r < 0.9 ? "better" : ""), text: r.r == null ? "–" : pct(r.a, r.b) }),
         el("td", { class: "sp" }, spark(trend(r.q))),
         el("td", { class: "c", title: r.err || "", text: r.err ? r.err.slice(0, 80) : r.changed ? "answer changed" : "" })))))),
-    el("div", { class: "card-foot" }, el("span", { text: `${rows.length} statements, ${NSTATE.all ? "all" : "the 25 that changed most"} shown, by how much they changed (${NSTATE.phase === "warm" ? "the median of the warm runs" : "the cold run"}) · click one for its history · raw results: runs/${runId}.json` }), toggle));
+    el("div", { class: "card-foot" }, el("span", { text: `${rows.length} statements, ${NSTATE.all ? "all" : "the 25 that changed most"} shown, by how much they changed (${NPHASES[NSTATE.phase].label}) · click one for its history · raw results: runs/${runId}.json` }), toggle));
 }
 
 function nRender() {
@@ -321,20 +337,22 @@ function nRender() {
     nSeg("Hardware", NTOPO, NSTATE.topo, (k) => (NSTATE.topo = k), true),
     nSeg("Benchmark", NSUITES, NSTATE.suite, (k) => (NSTATE.suite = k), true),
     sfs && Object.keys(sfs).length > 1 ? nSeg("Scale", sfs, NSTATE.sf, (k) => (NSTATE.sf = k), true) : null,
-    nSeg("Protocol", { warm: "Warm", cold: "Cold" }, NSTATE.phase, (k) => (NSTATE.phase = k)),
+    nSeg("Protocol", Object.fromEntries(Object.entries(NPHASES).map(([k, v]) => [k, v.name])), NSTATE.phase, (k) => (NSTATE.phase = k)),
     nSeg("Measure", { sum: "Total time", geo: "Geometric mean" }, NSTATE.metric, (k) => (NSTATE.metric = k))));
   const pts = series(nKey());
   const chartCard = document.getElementById("nightly-chart");
   const name = NSTATE.suite === "clickbench" ? "ClickBench" : `${NSUITES[NSTATE.suite]} SF=${NSTATE.sf}`;
   if (!pts.length) {
-    chartCard.replaceChildren(el("p", { class: "card-note", text: `No nightly run has measured ${name} on this hardware yet.` }));
+    chartCard.replaceChildren(el("p", { class: "card-note", text: NSTATE.phase === "cold_median"
+      ? `No nightly run of ${name} on this hardware has repeated its cold pass yet: "Cold, first run" has the runs before.`
+      : `No nightly run has measured ${name} on this hardware yet.` }));
   } else {
     const last = pts[pts.length - 1];
     chartCard.replaceChildren(
       el("div", { class: "card-head" }, el("h2", { text: name }), el("span", { class: "tag", text: NIGHTLY.topologies[NSTATE.topo] || NTOPO[NSTATE.topo] }),
         el("span", { class: "headline" }, "Latest ", el("b", { text: fmtS(last.v) }), ` at ${rname(last.run)}`)),
       el("div", { class: "nchart" }, nChart(pts)),
-      el("div", { class: "card-foot" }, el("span", { text: `${NSTATE.phase === "warm" ? "Warm" : "Cold"} · ${NSTATE.metric === "sum" ? "total time to run every statement once" : "geometric mean of the per-statement times"} · each point is one night's build of main, by its commit · dashed lines mark the first run with each release · click a point for its statements · shorter is faster` })));
+      el("div", { class: "card-foot" }, el("span", { text: `${NPHASES[NSTATE.phase].name} · ${NSTATE.metric === "sum" ? "total time to run every statement once" : "geometric mean of the per-statement times"} · each point is one night's build of main, by its commit · dashed lines mark the first run with each release · click a point for its statements · shorter is faster` })));
   }
   document.getElementById("nightly-table").replaceChildren(el("div", { class: "board one" }, nTable()));
   nQuery(document.getElementById("nightly-query"));
@@ -354,7 +372,7 @@ function nReadUrl(p) {
   if (p.get("bench") in NSUITES) NSTATE.suite = p.get("bench");
   if (p.get("sf")) NSTATE.sf = p.get("sf");
   if (p.get("hw") in NTOPO) NSTATE.topo = p.get("hw");
-  if (["warm", "cold"].includes(p.get("protocol"))) NSTATE.phase = p.get("protocol");
+  if (p.get("protocol") in NPHASES) NSTATE.phase = p.get("protocol");
   if (p.get("measure") === "geo") NSTATE.metric = "geo";
   NSTATE.query = p.get("q") || p.get("nq") || null;
   NSTATE.run = p.get("run") || null;

@@ -251,6 +251,8 @@ def main():
     p.add_argument("--seeds", default="qual")
     p.add_argument("--queries")
     p.add_argument("--passes", type=int, default=1)
+    p.add_argument("--first-pass", type=int, default=0, help="the number of the first pass in the records, for a phase "
+                   "run again in new processes (run.sh's COLD_PASSES)")
     p.add_argument("--phase", required=True)
     p.add_argument("--config", default="")
     p.add_argument("--timeout", type=int, default=900)
@@ -300,7 +302,7 @@ def net_rx():
 
 
 def run_phase(a, eng, qroot, want, out):
-    for ps in range(a.passes):
+    for ps in range(a.first_pass, a.first_pass + a.passes):
         for seed in a.seeds.split(","):
             for f in sorted((qroot / seed).glob("q*.sql")):
                 qid = f.stem

@@ -86,6 +86,7 @@ def prepare(a):
         "RUN": a.run, "PLAN": a.plan, "JOBS": jobs, "LS_SHA": a.sha, "LS_REF": a.ref or a.sha,
         "BENCH_SHA": bench_sha, "BENCH_REPO": os.environ.get("GITHUB_REPOSITORY", "contrastdata/lakeserve-benchmarks"),
         "LS_REPO": CONFIG["lakeserve_repo"], "RUST_TOOLCHAIN": CONFIG["rust_toolchain"], "TIMEOUT": str(CONFIG["timeout_s"]),
+        "COLD_PASSES": str(CONFIG.get("cold_passes", 1)),
         "REGION": REGION, "BUCKET": data,
     }
     # host.sh sources this file: quoted, so JOBS (several jobs, space-separated) stays one value.
@@ -273,7 +274,12 @@ def scrub(text):
 
 
 def cell_of(path, timeout_s):
-    """Per statement: the cold time, the warm times and their median, the answer's digest, or the error."""
+    """Per statement: the cold time, the warm times and their median, the answer's digest, or the error.
+
+    With several cold passes (config.json's cold_passes, each on servers started afresh with their caches emptied),
+    cold is still the first, the one the published protocol has, cold_runs is every pass, and cold_median is the median
+    of the passes after the first: the first reads objects that S3 hasn't served for a day, which is slower by an amount
+    that varies from night to night, so the over-time page charts cold_median."""
     cold, warm, errors, digests = {}, {}, {}, {}
     for line in path.read_text().splitlines():
         if not line.strip():
@@ -289,7 +295,7 @@ def cell_of(path, timeout_s):
             errors.setdefault(phase, {})[q] = scrub(str(err))[:300]
             continue
         if phase == "cold":
-            cold[q] = float(r["s"])
+            cold.setdefault(q, {})[int(r.get("pass", 0))] = float(r["s"])
         elif phase == "warm":
             warm.setdefault(q, []).append(float(r["s"]))
         if r.get("digest"):
@@ -297,8 +303,13 @@ def cell_of(path, timeout_s):
     statements = {}
     for q in sorted(set(cold) | set(warm) | set(errors.get("cold", {})) | set(errors.get("warm", {})), key=qkey):
         s = {}
-        if q in cold:
-            s["cold"] = round(cold[q], 4)
+        if q in cold and 0 in cold[q]:
+            s["cold"] = round(cold[q][0], 4)
+        if q in cold and len(cold[q]) > 1:
+            runs = [cold[q][i] for i in sorted(cold[q])]
+            s["cold_runs"] = [round(x, 4) for x in runs]
+            if 0 in cold[q]:
+                s["cold_median"] = round(statistics.median(runs[1:]), 4)
         if q in warm and q not in errors.get("warm", {}):
             s["warm"] = round(statistics.median(warm[q]), 4)
             s["warm_runs"] = [round(x, 4) for x in warm[q]]
@@ -313,13 +324,16 @@ def cell_of(path, timeout_s):
         xs = [s[phase] for s in statements.values() if phase in s]
         return {"sum": round(sum(xs), 4), "geo": round(geomean(xs), 5) if xs else None, "n": len(xs)}
 
-    return {"statements": statements, "cold": totals("cold"), "warm": totals("warm"),
-            "errors": sorted((q for q, s in statements.items() if "error" in s), key=qkey)}
+    out = {"statements": statements, "cold": totals("cold"), "warm": totals("warm")}
+    if any("cold_median" in st for st in statements.values()):
+        out["cold_median"] = totals("cold_median")
+    return {**out, "errors": sorted((q for q, s in statements.items() if "error" in s), key=qkey)}
 
 
 def history_entry(run, cell):
-    """A run's statements in a cell's history: per statement [cold, warm median, fastest warm, slowest warm], a value
-    null where the run has none, or the error."""
+    """A run's statements in a cell's history: per statement [cold, warm median, fastest warm, slowest warm], then, for a
+    run with several cold passes, [cold_median, fastest, slowest of the passes after the first]; a value null where the
+    run has none, or the error."""
     out = {}
     for q, st in cell["statements"].items():
         if "error" in st:
@@ -327,6 +341,9 @@ def history_entry(run, cell):
         else:
             w = st.get("warm_runs") or []
             out[q] = [st.get("cold"), st.get("warm"), min(w) if w else None, max(w) if w else None]
+            later = (st.get("cold_runs") or [])[1:]
+            if "cold_median" in st and later:
+                out[q] += [st["cold_median"], min(later), max(later)]
     return {"run": run["run"], "sha": run["sha"], "ref": run["ref"], "commit_date": run["commit_date"], "date": run["date"],
             "plan": run["plan"], "q": out}
 
@@ -394,7 +411,8 @@ def publish(a):
     existing = aws("s3", "cp", f"{public}/index.json", "-", region=pr, check=False)
     index = json.loads(existing.stdout) if existing.returncode == 0 and existing.stdout.strip() else {"runs": []}
     summary = {k: v for k, v in run.items() if k not in ("cells", "bench_sha")}
-    summary["cells"] = {key: {"cold": c["cold"], "warm": c["warm"], "errors": len(c["errors"])} for key, c in cells.items()}
+    summary["cells"] = {key: {**{p: c[p] for p in ("cold", "warm", "cold_median") if p in c}, "errors": len(c["errors"])}
+                        for key, c in cells.items()}
     index["runs"] = [r for r in index["runs"] if r["run"] != a.run] + [summary]
     index["runs"].sort(key=lambda r: (r.get("commit_date") or r["date"], r["date"]))
     index.update({

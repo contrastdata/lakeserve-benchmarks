@@ -25,10 +25,18 @@ its scale.
 | `weekly` | the scheduled run on Mondays (UTC) | the same, and TPC-H and TPC-DS at SF 1000 |
 | `smoke` | by hand | TPC-H SF 1 on smaller hosts, published apart, under `bench/nightly-smoke/` |
 
-Each job is `scripts/run.sh`, the protocol of the published results: every server restarted with its caches and
-the OS page cache emptied, one cold pass, then 3 warm passes (2 at SF 1000) in the same processes; the median warm
-time per statement; a statement over 300 s counts as timed out. The tables are the Iceberg tables of the published
-results (`scripts/data/rewrite_suites.py`), in S3 through the Glue catalog.
+Each job is `scripts/run.sh`, the protocol of the published results with more cold passes: every server restarted
+with its caches and the OS page cache emptied, one cold pass, and that 4 times (`cold_passes` in `config.json`), then 3
+warm passes (2 at SF 1000) in the same processes; the median warm time per statement; a statement over 300 s counts as
+timed out, and isn't run again. The tables are the Iceberg tables of the published results
+(`scripts/data/rewrite_suites.py`), in S3 through the Glue catalog.
+
+Cold is read from S3, which serves an object it hasn't served for a day more slowly, by an amount that varies from
+night to night: the first cold pass of the same build moves by a few tenths of a second per statement from one night
+to the next. So a run keeps every cold pass and its cold time over time (**Cold** on the site) is the median of the
+passes after the first, which all read objects S3 served minutes before; the first pass alone (**Cold, first run**)
+is the published protocol, which the comparison with the other engines shows. Runs before 2026-12-05 have one cold
+pass, and only the first.
 
 The two topologies run one after the other, so they never read the same tables from S3 at the same time, each on
 hosts started for the run (on demand, `us-west-2`, beside the data) and terminated after it:
@@ -54,9 +62,11 @@ The single-node server first builds Lakeserve at the night's commit, as the rele
    fails part way publishes what it finished.
 3. `publish`: under `bench/nightly/` of the public bucket, which `https://lakeserve.contrastdb.com/bench/nightly/`
    serves:
-   - `runs/RUN.json`: the run's every statement (cold time, warm times and their median, errors, answer digests);
+   - `runs/RUN.json`: the run's every statement (cold time, every cold pass and the median of those after the first,
+     warm times and their median, errors, answer digests);
    - `history/TOPOLOGY/SUITE/SF.json`: every run's statements of one cell (cold, warm median, fastest and slowest
-     warm run), which the site charts one statement over time from;
+     warm run, then the median of the cold passes after the first and the fastest and slowest of them), which the
+     site charts one statement over time from;
    - `index.json`: every run's totals per cell, its commit, and the releases of Lakeserve with their commits.
 4. `terminate`: whatever happened, every host of the run, and the run's password, mesh secret and SSH key.
 
