@@ -44,15 +44,11 @@ function nSeg(title, options, selected, pick, cell = false) {
 function lineChart(points, label) {
   const W = 1140, H = 300, left = 58, right = 18, top = 28, bottom = 34;
   const root = svg("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%", role: "img", "aria-label": label });
-  const xs = points.map((p) => p.t);
-  const releases = (NIGHTLY.releases || []).filter((r) => r.commit_date || r.date);
-  let x0 = Math.min(...xs), x1 = Math.max(...xs);
-  // Releases up to a month before the first run are drawn, so the chart starts at the release the runs follow.
-  const relTimes = releases.map((r) => new Date(r.commit_date || r.date).getTime()).filter((t) => t >= x0 - 31 * 864e5 && t <= x1 + 864e5);
-  x0 = Math.min(x0, ...relTimes); x1 = Math.max(x1, ...relTimes);
-  if (x1 - x0 < 864e5) { x0 -= 864e5 / 2; x1 += 864e5 / 2; }
-  const pad = (x1 - x0) * 0.04;
-  const x = (t) => left + ((t - (x0 - pad)) / (x1 - x0 + 2 * pad)) * (W - left - right);
+  // One slot a run, in commit order, as bench.vortex.dev places commits: points, dates and releases line up.
+  const n = points.length;
+  const slot = (W - left - right) / Math.max(n, 1);
+  const xi = (i) => left + slot * (i + 0.5);
+  points.forEach((p, i) => { p.x = xi(i); });
   const vals = points.filter((p) => !p.err).flatMap((p) => [p.v, p.hi].filter((v) => v != null));
   const ymax = (vals.length ? Math.max(...vals) : 1) * 1.18;
   const step = niceStep(ymax / 5);
@@ -62,30 +58,34 @@ function lineChart(points, label) {
     root.append(svg("line", { class: v ? "grid" : "axis", x1: left, x2: W - right, y1: y(v), y2: y(v) }));
     root.append(svg("text", { x: left - 8, y: y(v) + 4, "text-anchor": "end", text: v ? fmtS(v) : "0" }));
   }
-  // Dates along the bottom: as many as fit.
-  const days = Math.max(1, Math.round((x1 - x0) / 864e5));
-  const every = Math.max(1, Math.ceil(days / 10));
-  for (let t = Math.ceil(x0 / 864e5) * 864e5, i = 0; t <= x1; t += 864e5, i++) {
-    if (i % every) continue;
-    root.append(svg("text", { x: x(t), y: H - 12, "text-anchor": "middle", text: new Date(t).toISOString().slice(5, 10) }));
-  }
-  // The releases: a dashed line at the release's commit, its tag on top.
-  for (const r of releases) {
-    const t = new Date(r.commit_date || r.date).getTime();
-    if (t < x0 || t > x1) continue;
+  // Each run's date under its point, as many as fit.
+  const every = Math.max(1, Math.ceil(n / 12));
+  points.forEach((p, i) => {
+    if ((n - 1 - i) % every) return;  // keep the latest run's date
+    root.append(svg("text", { x: p.x, y: H - 12, "text-anchor": "middle", text: new Date(p.t).toISOString().slice(5, 10) }));
+  });
+  // A release at the first run whose commit is the release's or later: the first build that has it.
+  for (const r of (NIGHTLY.releases || [])) {
+    const rt = new Date(r.commit_date || r.date).getTime();
+    if (!rt) continue;
+    const i = points.findIndex((p) => (r.sha && p.sha === r.sha) || p.t >= rt);
+    if (i < 0 || (i === 0 && points[0].t - rt > 31 * 864e5)) continue;
+    const at = points[i].x;
     const g = svg("g", { class: "release" });
-    g.append(svg("line", { x1: x(t), x2: x(t), y1: top - 10, y2: H - bottom }));
-    g.append(svg("text", { x: x(t) + 4, y: top - 14, text: r.tag }));
-    const hit = svg("rect", { class: "hit", x: x(t) - 5, y: top - 24, width: 10 + r.tag.length * 7, height: H - bottom - top + 24 });
+    g.append(svg("line", { x1: at, x2: at, y1: top - 10, y2: H - bottom }));
+    g.append(svg("text", { x: at + 4, y: top - 14, text: r.tag }));
+    const hit = svg("rect", { class: "hit", x: at - 5, y: top - 24, width: 10 + r.tag.length * 7, height: 14 });
     g.append(hit);
-    hover(hit, (e) => showTip(e, r.tag, [{ label: "released", value: day(r.date) }, { label: "commit", value: short(r.sha) }]));
+    const first = points[i];
+    hover(hit, (e) => showTip(e, r.tag, [{ label: "released", value: day(r.date) }, { label: "release commit", value: short(r.sha) },
+      { label: "first run with it", value: `${short(first.sha)} · ${day(new Date(first.t).toISOString())}` }]));
     hit.addEventListener("click", () => window.open(releaseUrl(r.tag), "_blank", "noopener"));
     root.append(g);
   }
   const ok = points.filter((p) => !p.err);
-  root.append(svg("path", { class: "trend", d: ok.map((p, i) => `${i ? "L" : "M"}${x(p.t).toFixed(1)},${y(p.v).toFixed(1)}`).join("") }));
+  root.append(svg("path", { class: "trend", d: ok.map((p, i) => `${i ? "L" : "M"}${p.x.toFixed(1)},${y(p.v).toFixed(1)}`).join("") }));
   for (const p of points) {
-    const cx = x(p.t), cy = p.err ? top + 4 : y(p.v);
+    const cx = p.x, cy = p.err ? top + 4 : y(p.v);
     if (!p.err && p.lo != null && p.hi != null && p.hi > p.lo) {
       root.append(svg("line", { class: "whisker", x1: cx, x2: cx, y1: y(p.lo), y2: y(p.hi) }));
       for (const v of [p.lo, p.hi]) root.append(svg("line", { class: "whisker", x1: cx - 3, x2: cx + 3, y1: y(v), y2: y(v) }));
@@ -104,7 +104,7 @@ function nChart(points) {
   return lineChart(points.map((p, i) => {
     const prev = points[i - 1], errs = p.cell.errors || 0;
     return {
-      t: when(p.run), v: p.v, sel: p.run.run === NSTATE.run, warn: errs > 0,
+      t: when(p.run), sha: p.run.sha, v: p.v, sel: p.run.run === NSTATE.run, warn: errs > 0,
       title: `${short(p.run.sha)} · ${day(p.run.commit_date || p.run.date)}`,
       rows: [
         { label: p.run.subject ? p.run.subject.slice(0, 60) : "", value: "" },
@@ -146,7 +146,7 @@ async function nQuery(host) {
   const chart = pts.length ? lineChart(pts.map((p, i) => {
     const prev = ok[ok.indexOf(p) - 1];
     return {
-      t: when(p.run), v: p.v, lo: p.lo, hi: p.hi, err: p.err, sel: p.run.run === NSTATE.run,
+      t: when(p.run), sha: p.run.sha, v: p.v, lo: p.lo, hi: p.hi, err: p.err, sel: p.run.run === NSTATE.run,
       title: `${q} · ${short(p.run.sha)} · ${day(p.run.commit_date || p.run.date)}`,
       rows: p.err ? [{ label: "failed", value: "" }, { label: p.msg.slice(0, 80), value: "" }] : [
         { label: subjects[p.run.run] ? subjects[p.run.run].slice(0, 60) : "", value: "" },
@@ -277,7 +277,7 @@ function nRender() {
       el("div", { class: "card-head" }, el("h2", { text: name }), el("span", { class: "tag", text: NIGHTLY.topologies[NSTATE.topo] || NTOPO[NSTATE.topo] }),
         el("span", { class: "headline" }, "Latest ", el("b", { text: fmtS(last.v) }), ` at ${short(last.run.sha)}`)),
       el("div", { class: "nchart" }, nChart(pts)),
-      el("div", { class: "card-foot" }, el("span", { text: `${NSTATE.phase === "warm" ? "Warm" : "Cold"} · ${NSTATE.metric === "sum" ? "total time to run every statement once" : "geometric mean of the per-statement times"} · each point is one night's build of main, by its commit · dashed lines are releases · click a point for its statements · shorter is faster` })));
+      el("div", { class: "card-foot" }, el("span", { text: `${NSTATE.phase === "warm" ? "Warm" : "Cold"} · ${NSTATE.metric === "sum" ? "total time to run every statement once" : "geometric mean of the per-statement times"} · each point is one night's build of main, by its commit · dashed lines mark the first run with each release · click a point for its statements · shorter is faster` })));
   }
   document.getElementById("nightly-table").replaceChildren(el("div", { class: "board one" }, nTable()));
   nQuery(document.getElementById("nightly-query"));
