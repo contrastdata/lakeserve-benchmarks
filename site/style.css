@@ -260,3 +260,7 @@ svg path.pt.err { stroke: var(--c-databricks); stroke-width: 2; fill: none; }
 .card-head h2.mono { font-family: var(--font-mono); font-size: 18px; }
 .nq-controls { padding: 4px 24px 0; }
 #nightly-query[hidden] { display: none; }
+.lede .build { color: var(--ink-quiet); font-family: var(--font-mono); font-size: 12.5px; white-space: nowrap; margin-left: 10px; }
+.lede .build a { color: var(--ink-muted); margin-left: 6px; }
+.nightly.page { margin-top: 0; padding-top: 0; border-top: 0; }
+.intro .lede { max-width: none; }

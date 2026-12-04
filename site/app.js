@@ -263,7 +263,13 @@ function render() {
     Object.keys(scales).length > 1 ? seg("Scale", scales, state.sf, (k) => (state.sf = k)) : null,
     seg("Protocol", DATA.phases, state.phase, (k) => (state.phase = k)),
     seg("Measure", METRICS, state.metric, (k) => (state.metric = k))));
-  document.getElementById("suite-note").textContent = `${suite.label}: ${suite.statements}${Object.keys(scales).length > 1 ? `, scale factor ${state.sf}` : ""}.`;
+  const ls = DATA.targets["ls-single"], m = DATA.meta;
+  document.getElementById("suite-note").replaceChildren(
+    `${suite.label}: ${suite.statements}${Object.keys(scales).length > 1 ? `, scale factor ${state.sf}` : ""}. `,
+    el("span", { class: "build" }, `Lakeserve ${ls.version}`,
+      ls.commit ? el("a", { href: `${m.lakeserve_repo}/commit/${ls.commit}`, rel: "noopener", text: ls.commit.slice(0, 9) }) : null,
+      " · results ", el("a", { href: `${m.repo}/tree/${m.commit}/results`, rel: "noopener", text: m.commit_short }),
+      " · ", el("a", { href: "nightly.html", text: "main over time →" })));
   document.getElementById("groups").replaceChildren(classCard("single"), classCard("multi"));
 }
 function sync() {
@@ -303,10 +309,9 @@ function methodologyPage() {
 async function main() {
   DATA = await (await fetch("data.json")).json();
   setupChrome();
-  if (document.body.dataset.page === "methodology") methodologyPage();
-  else {
-    benchPage();
-    if (typeof nightlyPage === "function") nightlyPage();
-  }
+  const page = document.body.dataset.page;
+  if (page === "methodology") methodologyPage();
+  else if (page === "nightly") nightlyPage();
+  else benchPage();
 }
 main();

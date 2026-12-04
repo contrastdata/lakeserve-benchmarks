@@ -126,6 +126,7 @@ function historyOf(key) {
 }
 async function nQuery(host) {
   const q = NSTATE.query;
+  if (NIGHTLY) nSync();
   if (!q) { host.hidden = true; host.replaceChildren(); return; }
   host.hidden = false;
   const key = nKey(), h = await historyOf(key);
@@ -257,6 +258,7 @@ async function nDetail(host, runId) {
 function nRender() {
   const sec = document.getElementById("nightly");
   if (!sec || !NIGHTLY) return;
+  nSync();
   const sfs = NSTATE.suite === "clickbench" ? null : Object.fromEntries(["1", "10", "100", "1000"]
     .filter((sf) => NIGHTLY.runs.some((r) => r.cells[`${NSTATE.topo}/${NSTATE.suite}/${sf}`])).map((sf) => [sf, `SF=${sf}`]));
   if (sfs && !(NSTATE.sf in sfs)) NSTATE.sf = "100" in sfs ? "100" : Object.keys(sfs)[0];
@@ -286,27 +288,48 @@ function nRender() {
   else det.replaceChildren();
   const last = NIGHTLY.runs[NIGHTLY.runs.length - 1];
   document.getElementById("nightly-note").replaceChildren(
-    `Lakeserve's main, built and measured every night on the hardware above (SF=1000 on Mondays), against the same Iceberg tables. Last run ${day(last.date)}, at `,
+    `Lakeserve's main, built and measured every night on the hardware and Iceberg tables of the `, el("a", { href: "./", text: "published results" }),
+    `: ClickBench, TPC-H and TPC-DS at SF=1 to 100, and SF=1000 on Mondays. Last run ${day(last.date)}, at `,
     el("a", { href: commitUrl(last.sha), target: "_blank", rel: "noopener", text: short(last.sha) }), ". ",
     el("a", { href: `${NIGHTLY.bench_repo}/tree/main/nightly`, target: "_blank", rel: "noopener", text: "How it runs ↗" }));
 }
 
+// The page's state in its URL, so a view can be linked: /bench/nightly?bench=tpcds&sf=100&hw=multi&q=q67
+function nReadUrl(p) {
+  if (p.get("bench") in NSUITES) NSTATE.suite = p.get("bench");
+  if (p.get("sf")) NSTATE.sf = p.get("sf");
+  if (p.get("hw") in NTOPO) NSTATE.topo = p.get("hw");
+  if (["warm", "cold"].includes(p.get("protocol"))) NSTATE.phase = p.get("protocol");
+  if (p.get("measure") === "geo") NSTATE.metric = "geo";
+  NSTATE.query = p.get("q") || p.get("nq") || null;
+  NSTATE.run = p.get("run") || null;
+}
+function nSync() {
+  const p = new URLSearchParams(location.search);
+  const set = (k, v, dflt) => (v && v !== dflt ? p.set(k, v) : p.delete(k));
+  set("bench", NSTATE.suite); set("sf", NSTATE.suite === "clickbench" ? null : NSTATE.sf); set("hw", NSTATE.topo, "single");
+  set("protocol", NSTATE.phase, "warm"); set("measure", NSTATE.metric, "sum"); set("q", NSTATE.query); p.delete("nq");
+  history.replaceState(null, "", location.pathname + (p.toString() ? "?" + p : "") + location.hash);
+}
+
 async function nightlyPage() {
-  const sec = document.getElementById("nightly");
   const p = new URLSearchParams(location.search);
   NBASE = p.get("nightly") || (DATA.meta && DATA.meta.nightly) || "";
-  if (!sec || !NBASE) return;
+  const note = document.getElementById("nightly-note");
+  const empty = (text) => { note.textContent = text; document.getElementById("nightly-chart").hidden = true;
+    document.getElementById("nightly-table").hidden = true; document.getElementById("nightly-detail").hidden = true; };
+  if (!NBASE) return empty("No nightly runs are published for this site.");
   if (!NBASE.endsWith("/")) NBASE += "/";
   try {
     const r = await fetch(`${NBASE}index.json`, { cache: "no-cache" });
-    if (!r.ok) return;
+    if (!r.ok) return empty("The first nightly run hasn't been published yet.");
     NIGHTLY = await r.json();
-  } catch (e) { return; }
-  if (!NIGHTLY.runs || !NIGHTLY.runs.length) return;
+  } catch (e) { return empty("The nightly runs couldn't be loaded."); }
+  if (!NIGHTLY.runs || !NIGHTLY.runs.length) return empty("The first nightly run hasn't been published yet.");
   NIGHTLY.runs.sort((a, b) => when(a) - when(b) || a.date.localeCompare(b.date));
-  if (state && state.suite in NSUITES) NSTATE.suite = state.suite;
-  if (state && state.sf) NSTATE.sf = state.sf;
-  if (p.get("nq")) NSTATE.query = p.get("nq");  // a statement's history, as /bench?bench=tpcds&sf=100&nq=q67#nightly
-  sec.hidden = false;
+  nReadUrl(p);
   nRender();
+  const m = DATA.meta;
+  document.getElementById("meta").replaceChildren("Runs published by the ", el("a", { href: `${NIGHTLY.bench_repo}/tree/main/nightly`, text: "Nightly workflow" }),
+    ` · index updated ${day(NIGHTLY.updated)} · `, el("a", { href: "methodology.html", text: "Methodology" }));
 }
