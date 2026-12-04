@@ -46,7 +46,7 @@ The single-node server first builds Lakeserve at the night's commit, as the rele
    - `history/TOPOLOGY/SUITE/SF.json`: every run's statements of one cell (cold, warm median, fastest and slowest
      warm run), which the site charts one statement over time from;
    - `index.json`: every run's totals per cell, its commit, and the releases of Lakeserve with their commits.
-4. `terminate`: whatever happened, every host of the run.
+4. `terminate`: whatever happened, every host of the run, and the run's password, mesh secret and SSH key.
 
 Every host shuts itself down when its part ends and at the latest after `watchdog_minutes`.
 
@@ -68,7 +68,7 @@ GitHub's immutable subject (`gh api repos/OWNER/REPO/actions/oidc/customization/
 
 | Template | For |
 |---|---|
-| `role-trust.json`, `role-policy.json` | `lakeserve-bench-nightly-github`, the role the workflow assumes (GitHub OIDC, branches of this repository): starts and terminates instances tagged `Application=lakeserve-bench-nightly` of the three types, passes the host role, reads and writes `nightly/` in the data bucket and `bench/nightly*/` in the public bucket |
+| `role-trust.json`, `role-policy.json` | `lakeserve-bench-nightly-github`, the role the workflow assumes (GitHub OIDC, this repository's `main` only, so a pushed branch cannot): starts and terminates instances tagged `Application=lakeserve-bench-nightly` of the three types, passes the host role, reads and writes `nightly/` in the data bucket (deleting only a run's secrets) and `bench/nightly*/` in the public bucket |
 | `host-trust.json`, `host-policy.json` | `lakeserve-bench-nightly-host` (and its instance profile): reads the tables and the Glue catalog, writes `nightly/runs/` |
 | `cloudfront-cors.md` | the `/bench/*` behaviour of the `lakeserve.contrastdb.com` distribution |
 

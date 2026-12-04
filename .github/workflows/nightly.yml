@@ -72,30 +72,48 @@ jobs:
           PLAN: ${{ inputs.plan || 'auto' }}
         run: |
           sha=$(gh api "repos/contrastdata/lakeserve/commits/$REF" --jq .sha)
+          # Every later step takes these from the environment, never from the expression syntax inside a script.
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::$REF is no commit of Lakeserve"; exit 1; }
+          case "$PLAN" in auto|daily|weekly|smoke) ;; *) echo "::error::unknown plan $PLAN"; exit 1;; esac
           plan=$PLAN
           if [ "$plan" = auto ]; then
             if [ "$(date -u +%u)" = 1 ]; then plan=weekly; else plan=daily; fi
           fi
           run="$(date -u +%Y%m%d)-${sha:0:9}-$plan-${GITHUB_RUN_ID}"
           echo "Lakeserve $REF at ${sha:0:9}, plan $plan, run $run" | tee -a "$GITHUB_STEP_SUMMARY"
-          { echo "sha=$sha"; echo "plan=$plan"; echo "run=$run"; echo "ref=$REF"; } >> "$GITHUB_OUTPUT"
+          { echo "sha=$sha"; echo "plan=$plan"; echo "run=$run"; } >> "$GITHUB_OUTPUT"
 
       - name: Prepare the run
-        run: python3 nightly/orchestrate.py prepare --run "${{ steps.what.outputs.run }}" --sha "${{ steps.what.outputs.sha }}" --ref "${{ steps.what.outputs.ref }}" --plan "${{ steps.what.outputs.plan }}"
+        env:
+          RUN: ${{ steps.what.outputs.run }}
+          SHA: ${{ steps.what.outputs.sha }}
+          REF: ${{ inputs.ref || 'main' }}
+          PLAN: ${{ steps.what.outputs.plan }}
+        run: python3 nightly/orchestrate.py prepare --run "$RUN" --sha "$SHA" --ref "$REF" --plan "$PLAN"
 
       - name: Single node (builds Lakeserve)
         id: single
-        run: python3 nightly/orchestrate.py phase --run "${{ steps.what.outputs.run }}" --topology single --plan "${{ steps.what.outputs.plan }}"
+        env:
+          RUN: ${{ steps.what.outputs.run }}
+          PLAN: ${{ steps.what.outputs.plan }}
+        run: python3 nightly/orchestrate.py phase --run "$RUN" --topology single --plan "$PLAN"
 
       - name: Multi-node
         id: multi
         if: ${{ !cancelled() && steps.single.outcome != 'skipped' }}
-        run: python3 nightly/orchestrate.py phase --run "${{ steps.what.outputs.run }}" --topology multi --plan "${{ steps.what.outputs.plan }}"
+        env:
+          RUN: ${{ steps.what.outputs.run }}
+          PLAN: ${{ steps.what.outputs.plan }}
+        run: python3 nightly/orchestrate.py phase --run "$RUN" --topology multi --plan "$PLAN"
 
       - name: Publish
         if: ${{ !cancelled() && (inputs.publish == null || inputs.publish) && (steps.single.outcome == 'success' || steps.multi.outcome == 'success') }}
-        run: python3 nightly/orchestrate.py publish --run "${{ steps.what.outputs.run }}"
+        env:
+          RUN: ${{ steps.what.outputs.run }}
+        run: python3 nightly/orchestrate.py publish --run "$RUN"
 
-      - name: Terminate every host of the run
+      - name: Terminate every host of the run, and delete its secrets
         if: ${{ always() && steps.what.outputs.run }}
-        run: python3 nightly/orchestrate.py terminate --run "${{ steps.what.outputs.run }}"
+        env:
+          RUN: ${{ steps.what.outputs.run }}
+        run: python3 nightly/orchestrate.py terminate --run "$RUN"

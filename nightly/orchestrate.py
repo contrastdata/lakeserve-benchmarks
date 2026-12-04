@@ -8,7 +8,7 @@
       Starts the topology's hosts on demand, tells them each other's addresses (hosts.json), waits for the client's DONE
       or any host's FAILED, fetches the output into work/RUN/TOPOLOGY, and terminates the hosts whatever happened.
   orchestrate.py terminate --run RUN
-      Terminates every host of the run that is still up.
+      Terminates every host of the run that is still up, and deletes the run's secrets and SSH key.
   orchestrate.py publish --run RUN
       Turns the run's output into runs/RUN.json and adds the run to index.json under the plan's public prefix of the
       public bucket (https://lakeserve.contrastdb.com/bench/nightly/), which the site reads.
@@ -221,6 +221,9 @@ def terminate(a):
         print(f"::add-mask::{i}", flush=True)
     terminate_ids(ids)
     print(f"terminated {len(ids)} host(s)")
+    # The servers' password and mesh secret and the client's SSH key served only these hosts: they go with them.
+    for name in ("secrets.env", "client_key", "client_key.pub"):
+        aws("s3", "rm", "--only-show-errors", f"{run_s3(a)}/input/{name}", check=False)
 
 
 # ---------- publish ----------

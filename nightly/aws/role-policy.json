@@ -72,6 +72,16 @@
       "Resource": "arn:aws:s3:::${DATA_BUCKET}/nightly/*"
     },
     {
+      "Sid": "DeleteARunsSecrets",
+      "Effect": "Allow",
+      "Action": "s3:DeleteObject",
+      "Resource": [
+        "arn:aws:s3:::${DATA_BUCKET}/nightly/runs/*/input/secrets.env",
+        "arn:aws:s3:::${DATA_BUCKET}/nightly/runs/*/input/client_key",
+        "arn:aws:s3:::${DATA_BUCKET}/nightly/runs/*/input/client_key.pub"
+      ]
+    },
+    {
       "Sid": "PublicList",
       "Effect": "Allow",
       "Action": "s3:ListBucket",
