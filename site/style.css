@@ -19,6 +19,7 @@
   --c-clickhouse: #c3c8d0;
   --c-databricks: #b81f1a;          /* Databricks red, darkened to stay apart from Lakeserve ember */
   --c-snowflake: #29b5e8;           /* Snowflake brand blue */
+  --c-best: #8fd19e;                /* the theoretical best: no engine's colour */
   --bar-other: color-mix(in oklch, #f7f3eb 58%, #0e0c0a);
   --series-1: #dc7a4c;
   --series-2: #6b8fe0;
@@ -47,6 +48,7 @@
   --c-clickhouse: #7f8591;
   --c-databricks: #ff4a3a;          /* near Databricks brand #ff3621, apart from Lakeserve rust */
   --c-snowflake: #29b5e8;
+  --c-best: #2e7d46;
   --bar-other: color-mix(in oklch, #0e0c0a 42%, #ffffff);
   --series-1: #b5532a;
   --series-2: #2f6db5;
@@ -139,6 +141,9 @@ main { max-width: 1200px; margin: 0 auto; padding: 0 32px 96px; }
 .lb tr.ls td.nm { color: var(--ink); font-weight: 500; }
 .lb tr.ls td.x { color: var(--accent); }
 .lb tr.na td { color: var(--ink-quiet); }
+.lb tr.best td.nm { color: var(--ink); font-style: italic; }
+.lb tr.best td.x { color: var(--c-best); }
+.toolbar.extras { margin-top: 8px; }
 .dbar { height: 9px; border-radius: 1px; background-image: radial-gradient(var(--c) 0.95px, transparent 1.15px); background-size: 3px 3px; }
 
 .card-foot { display: flex; align-items: center; gap: 14px; padding: 8px 24px 14px; color: var(--ink-quiet); font-size: 12px; }
@@ -177,6 +182,7 @@ svg .hit:hover + .mark { filter: brightness(1.25); }
 .dot-clickhouse { fill: var(--c-clickhouse); }
 .dot-databricks { fill: var(--c-databricks); }
 .dot-snowflake { fill: var(--c-snowflake); }
+.dot-best { fill: var(--c-best); }
 
 .disclaimer { max-width: 1200px; margin: 0 auto; padding: 20px 32px 48px; border-top: 1px solid var(--line); }
 .disclaimer p { color: var(--ink-quiet); font-size: 12px; line-height: 1.6; max-width: 860px; margin: 0; }

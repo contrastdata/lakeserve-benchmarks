@@ -3,7 +3,7 @@
 // separate comparisons of like hardware: single node and multi-node.
 
 const SVGNS = "http://www.w3.org/2000/svg";
-const state = { suite: "tpch", sf: "100", phase: "warm", metric: "sum" };
+const state = { suite: "tpch", sf: "100", phase: "warm", metric: "sum", best: false };
 const METRICS = { sum: "Total time", geo: "Geometric mean" };
 const METRIC_NOTE = { sum: "total time to run every statement once", geo: "geometric mean of the per-statement times" };
 const open = new Map();
@@ -43,7 +43,8 @@ function fmtS(s) {
 }
 const fmtX = (r) => (r >= 100 ? Math.round(r) : r >= 10 ? r.toFixed(1) : r.toFixed(2)) + "×";
 const ghUrl = (rel) => `${DATA.meta.repo}/blob/${DATA.meta.commit}/${rel}`;
-const hwText = (t) => T(t).vcpu == null ? `${T(t).nodes} · size not published` : `${T(t).nodes} · ${T(t).vcpu} vCPU · ${T(t).mem_gib} GiB`;
+const isBest = (t) => !!T(t).synthetic;
+const hwText = (t) => isBest(t) ? bestNote(t) : T(t).vcpu == null ? `${T(t).nodes} · size not published` : `${T(t).nodes} · ${T(t).vcpu} vCPU · ${T(t).mem_gib} GiB`;
 
 const tip = document.getElementById("tooltip");
 function showTip(evt, title, rows) {
@@ -108,7 +109,7 @@ function failText(t) {
 function leaderboard(title, ids, value, fmt, dnf = {}) {
   const have = ids.filter((t) => value(t) != null).sort((a, b) => value(a) - value(b));
   const best = have.length ? value(have[0]) : null, max = Math.max(...have.map(value));
-  const rows = have.map((t) => el("tr", { class: isLs(t) ? "ls" : null },
+  const rows = have.map((t) => el("tr", { class: isBest(t) ? "best" : isLs(t) ? "ls" : null },
     el("td", { class: "nm" }, label(t), el("span", { class: "hwm", text: hwText(t) + failText(t) })),
     el("td", { class: "bar" }, el("div", { class: "dbar", style: `width:${Math.max(1.5, (value(t) / max) * 100)}%;--c:${color(t)}` })),
     el("td", { class: "v", text: fmt(value(t)) }),
@@ -124,7 +125,7 @@ function leaderboard(title, ids, value, fmt, dnf = {}) {
 
 function headline(ids, value) {
   const ls = ids.find((t) => isLs(t) && value(t) != null);
-  const rival = ids.filter((t) => !isLs(t) && value(t) != null).sort((a, b) => value(a) - value(b))[0];
+  const rival = ids.filter((t) => !isLs(t) && !isBest(t) && value(t) != null).sort((a, b) => value(a) - value(b))[0];
   if (!ls || !rival) return null;
   const r = value(rival) / value(ls);
   return r >= 1
@@ -135,7 +136,8 @@ function headline(ids, value) {
 function classCard(cls) {
   const sc = current(), common = sc.common[cls], summ = sc.summary[cls];
   const id = `${state.suite}-sf${state.sf}-${cls}`;
-  const ids = Object.keys(DATA.targets).filter((t) => T(t).class === cls || T(t).class === "both");
+  const ids = Object.keys(DATA.targets).filter((t) => (T(t).class === cls || T(t).class === "both") && !isBest(t));
+  if (state.best) ids.push(bestTarget(cls));
   const val = (m) => (t) => summ[t] && summ[t][state.phase] && summ[t][state.phase][m];
   const isOpen = open.get(cls) || false;
   const expanded = el("div", { class: "expanded", hidden: !isOpen });
@@ -162,6 +164,7 @@ function classCard(cls) {
     if (f.timedOut.length) parts.push(`timed out on ${f.timedOut.join(", ")} (over 300 s)`);
     notes.push(el("p", { class: "card-note", text: `† ${label(t)} (${hwText(t).split(" · ")[0]}) ${parts.join("; ")}: left out of every total above.` }));
   }
+  if (state.best) notes.push(el("p", { class: "card-note", text: `${label(BEST(cls))}: per statement, the fastest time of any engine on this hardware that reads open tables in object storage (the Iceberg tables, or Databricks' Delta copy of them; not ClickHouse's MergeTree on local disk), over the same ${common.length} statements. No engine ran it: it is what one engine would take if it matched the fastest on every statement, and the 1× while it is shown.` }));
   const c = el("section", { class: "card", id }, head, board,
     el("div", { class: "card-foot" }, el("span", { text: `${DATA.phases[state.phase]} · ${METRIC_NOTE[state.metric]}, over the ${common.length} statements every engine answers · shorter is faster` }), more),
     ...notes, expanded);
@@ -188,10 +191,11 @@ function charts(host, cls, ids) {
     draw();
   }
   const grid = el("div", { class: "grid-charts" });
-  for (const q of common) grid.append(miniChart(q, ids, v));
+  const engines = ids.filter((t) => !isBest(t));
+  for (const q of common) grid.append(miniChart(q, engines, v));
   host.append(grid);
   host.append(el("div", { class: "foot-links" }, "Source:",
-    ids.map((t) => el("a", { href: sc.targets[t].url || ghUrl(sc.targets[t].file), title: Object.entries(sc.targets[t].where).map(([k, x]) => `${k}=${x}`).join(", "), text: `${label(t)} ↗` })),
+    engines.map((t) => el("a", { href: sc.targets[t].url || ghUrl(sc.targets[t].file), title: Object.entries(sc.targets[t].where).map(([k, x]) => `${k}=${x}`).join(", "), text: `${label(t)} ↗` })),
     el("button", { type: "button", onclick: () => downloadCsv(`${state.suite}-sf${state.sf}-${T(ids[0]).class}-${phase}.csv`, ["statement", ...ids.map(label)], common.map((q) => [q, ...ids.map((t) => v(t)[q])])) }, "Download CSV")));
 }
 
@@ -212,15 +216,20 @@ function ratioChart(qs, va, vb, ta, tb) {
     root.append(svg("text", { x: left - 6, y: y(2 ** e) + 4, "text-anchor": "end", text: (2 ** Math.abs(e)) + "×" }));
   }
   const wins = items.filter((i) => i.r >= 1).length;
-  root.append(svg("text", { x: W - right, y: top - 6, "text-anchor": "end", text: `▲ ${la} faster · ${wins} of ${items.length}` }));
-  root.append(svg("text", { x: W - right, y: H - 6, "text-anchor": "end", text: `▼ ${lb} faster · ${items.length - wins}` }));
+  // Against the theoretical best, nothing is faster: a statement at 1× is one where the engine is the fastest.
+  const vsBest = isBest(tb);
+  root.append(svg("text", { x: W - right, y: top - 6, "text-anchor": "end", text: vsBest ? `${la} the fastest · ${wins} of ${items.length}` : `▲ ${la} faster · ${wins} of ${items.length}` }));
+  root.append(svg("text", { x: W - right, y: H - 6, "text-anchor": "end", text: vsBest ? `▼ another engine faster · ${items.length - wins}` : `▼ ${lb} faster · ${items.length - wins}` }));
   items.forEach((it, i) => {
     const cx = left + i * band + band / 2, yy = y(it.r), isUp = it.r >= 1;
     const hit = svg("rect", { class: "hit", x: left + i * band, y: top, width: band, height: H - top - bottom });
     root.append(hit, svg("rect", { class: "mark", x: cx - bw / 2, y: isUp ? yy : y0, width: bw, height: Math.max(1, Math.abs(yy - y0)), fill: isUp ? dither(ta) : dither(tb) }));
+    const fastest = isBest(tb) ? current().targets[tb].from[state.phase][it.q] : null;
     hover(hit, (e) => showTip(e, it.q, [
       { label: la, value: fmtS(it.a), color: color(ta) }, { label: lb, value: fmtS(it.b), color: color(tb) },
-      { label: isUp ? `${la} faster` : `${lb} faster`, value: fmtX(isUp ? it.r : 1 / it.r) }]));
+      ...(fastest ? [{ label: "fastest", value: label(fastest), color: color(fastest) }] : []),
+      fastest ? { label: fastest === ta ? `${la} is the best` : `${la} from the best`, value: fastest === ta ? "1.00×" : fmtX(1 / it.r) }
+              : { label: isUp ? `${la} faster` : `${lb} faster`, value: fmtX(isUp ? it.r : 1 / it.r) }]));
   });
   return root;
 }
@@ -245,6 +254,44 @@ function downloadCsv(name, header, rows) {
   const esc = (x) => (/[",\n]/.test(String(x ?? "")) ? `"${String(x).replace(/"/g, '""')}"` : String(x ?? ""));
   const a = el("a", { href: URL.createObjectURL(new Blob([[header, ...rows].map((r) => r.map(esc).join(",")).join("\n") + "\n"], { type: "text/csv" })), download: name });
   document.body.append(a); a.click(); a.remove();
+}
+
+// ---------- the theoretical best ----------
+
+// A north star per hardware class, off by default (the switch under the cards): not an engine, but per statement the
+// fastest time of any engine of the class that reads open tables in object storage ("lake" in build.py: every engine
+// but ClickHouse's MergeTree on local disk), over the statements every engine answers. While shown it is the 1×, so
+// each engine reads as how far it is from the best that any of them did on each statement.
+const BEST = (cls) => `best-${cls}`;
+function bestTarget(cls) {
+  const id = BEST(cls), sc = current(), common = sc.common[cls];
+  DATA.targets[id] = { label: "Theoretical best", family: "best", class: cls, synthetic: true, nodes: "", vcpu: null };
+  const members = Object.keys(sc.targets).filter((t) => T(t).lake && !isBest(t) && (T(t).class === cls || T(t).class === "both") && shown(t));
+  const values = {}, from = {};
+  for (const p of Object.keys(DATA.phases)) {
+    const best = {}, who = {};
+    for (const q of common) {
+      for (const t of members) {
+        const x = sc.targets[t].values[p] && sc.targets[t].values[p][q];
+        if (x != null && (best[q] == null || x < best[q])) { best[q] = x; who[q] = t; }
+      }
+    }
+    if (common.length && common.every((q) => q in best)) { values[p] = best; from[p] = who; }
+  }
+  sc.targets[id] = { values, errors: {}, from, where: {}, members };
+  sc.summary[cls][id] = Object.fromEntries(Object.entries(values).map(([p, v]) => {
+    const xs = common.map((q) => v[q]);
+    return [p, { geo: geomean(xs), sum: xs.reduce((a, b) => a + b, 0) }];
+  }));
+  return id;
+}
+// Under the best's name: how many statements each engine was the fastest on, most first.
+function bestNote(t) {
+  const c = current().targets[t], who = c && c.from[state.phase];
+  if (!who) return "the fastest engine per statement";
+  const n = {};
+  for (const e of Object.values(who)) n[e] = (n[e] || 0) + 1;
+  return "fastest per statement: " + Object.entries(n).sort((a, b) => b[1] - a[1]).map(([e, k]) => `${label(e)} ${k}`).join(" · ");
 }
 
 // ---------- Lakeserve from the nightly runs ----------
@@ -414,10 +461,14 @@ function render() {
       el("a", { href: `${m.repo}/tree/${m.commit}/results`, rel: "noopener", text: m.commit_short }),
       " · ", el("a", { href: "nightly.html", text: "main over time →" })));
   document.getElementById("groups").replaceChildren(classCard("single"), classCard("multi"));
+  const extras = document.getElementById("extras");
+  if (extras) extras.replaceChildren(el("div", { class: "frow" },
+    seg("North star", { off: "Off", on: "Theoretical best" }, state.best ? "on" : "off", (k) => (state.best = k === "on"))));
 }
 function sync() {
   const p = new URLSearchParams({ bench: state.suite, sf: state.sf, protocol: state.phase });
   if (state.metric !== "sum") p.set("measure", state.metric);
+  if (state.best) p.set("best", "1");
   history.replaceState(null, "", location.pathname + "?" + p + location.hash);
 }
 function readUrl() {
@@ -426,6 +477,7 @@ function readUrl() {
   if (p.get("sf")) state.sf = p.get("sf");
   if (p.get("protocol") in DATA.phases) state.phase = p.get("protocol");
   if (p.get("measure") in METRICS) state.metric = p.get("measure");
+  state.best = p.get("best") === "1";
 }
 
 function benchPage() {
@@ -442,7 +494,7 @@ function methodologyPage() {
   const m = DATA.meta;
   document.getElementById("engines").replaceChildren(
     el("thead", {}, el("tr", {}, ["Class", "Engine", "Version", "Machines", "Data"].map((h) => el("th", { text: h })))),
-    el("tbody", {}, Object.entries(DATA.targets).map(([t, s]) => el("tr", {}, el("td", { text: s.class === "both" ? "Both" : DATA.classes[s.class].label }), el("td", { text: s.label }),
+    el("tbody", {}, Object.entries(DATA.targets).filter(([, s]) => !s.synthetic).map(([t, s]) => el("tr", {}, el("td", { text: s.class === "both" ? "Both" : DATA.classes[s.class].label }), el("td", { text: s.label }),
       el("td", { text: s.version }), el("td", { text: hwText(t) }), el("td", { text: s.storage })))));
   document.getElementById("repro").textContent =
     `git clone ${m.repo}\ncd lakeserve-benchmarks\npython3 site/build.py --print tpch 100 single warm\npython3 site/build.py --serve`;

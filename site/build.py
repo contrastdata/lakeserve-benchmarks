@@ -66,29 +66,31 @@ M16 = {"vcpu": 64, "mem_gib": 256, "nodes": "1 × m8gd.16xlarge"}
 CLUSTER4 = {"vcpu": 64, "mem_gib": 256, "nodes": "4 × m8gd.4xlarge"}
 LS4 = {"vcpu": 68, "mem_gib": 272, "nodes": "1 m8gd.xlarge + 4 × m8gd.4xlarge"}
 
-# One target is one engine set up one way on one class of hardware. A Lakeserve target's commit, where the build has one
+# One target is one engine set up one way on one class of hardware. "lake": it reads an open table format in object
+# storage (the Iceberg tables, or Databricks' Delta copy of them), so the site's theoretical best (app.js) counts it;
+# ClickHouse's MergeTree on local disk doesn't. A Lakeserve target's commit, where the build has one
 # in the public history of contrastdata/lakeserve, is linked beside the results: 0.1.10 predates that history.
 TARGETS = {
-    "ls-single": {"label": "Lakeserve", "family": "lakeserve", "class": "single", **M16, "version": "0.1.10", "commit": None,
+    "ls-single": {"label": "Lakeserve", "family": "lakeserve", "class": "single", "lake": True, **M16, "version": "0.1.10", "commit": None,
                   "storage": "Standalone database (lakeserve start); Iceberg in S3 (Glue), block cache on local NVMe"},
-    "ch-ice-single": {"label": "ClickHouse on Iceberg", "family": "clickhouse", "class": "single", **M16,
+    "ch-ice-single": {"label": "ClickHouse on Iceberg", "family": "clickhouse", "class": "single", "lake": True, **M16,
                       "version": "26.11.5.8", "storage": "Iceberg in S3, NVMe cache, metadata reused 60 s"},
-    "duck-single": {"label": "DuckDB on Iceberg", "family": "duckdb", "class": "single", **M16,
+    "duck-single": {"label": "DuckDB on Iceberg", "family": "duckdb", "class": "single", "lake": True, **M16,
                     "version": "2.0.1", "storage": "Iceberg in S3 (Glue), 64 threads, 200 GiB memory limit; "
                                                    "metadata reused for 60 s, file cache spills to NVMe"},
-    "ls-4w": {"label": "Lakeserve", "family": "lakeserve", "class": "multi", **LS4, "version": "0.1.10", "commit": None,
+    "ls-4w": {"label": "Lakeserve", "family": "lakeserve", "class": "multi", "lake": True, **LS4, "version": "0.1.10", "commit": None,
               "storage": "Iceberg in S3 (Glue), block cache on local NVMe"},
     # Shown from SF=100 only: below that, MergeTree on local disk skips the object-storage round trips that dominate
     # every other engine's time, so the comparison says little.
-    "ch-mt-4n": {"label": "ClickHouse", "family": "clickhouse", "class": "multi", **CLUSTER4, "version": "26.11.5.8",
+    "ch-mt-4n": {"label": "ClickHouse", "family": "clickhouse", "class": "multi", "lake": False, **CLUSTER4, "version": "26.11.5.8",
                  "min_sf": 100,
                  "storage": "ReplicatedMergeTree on local NVMe (ClickHouse Keeper), parallel replicas; SF=100 and up"},
-    "ch-ice-4n": {"label": "ClickHouse on Iceberg", "family": "clickhouse", "class": "multi", **CLUSTER4,
+    "ch-ice-4n": {"label": "ClickHouse on Iceberg", "family": "clickhouse", "class": "multi", "lake": True, **CLUSTER4,
                   "version": "26.11.5.8", "storage": "Iceberg in S3 through icebergS3Cluster (each statement's largest table spread over the 4 nodes), NVMe cache per node"},
-    "sf-large": {"label": "Snowflake", "family": "snowflake", "class": "both", "vcpu": None, "mem_gib": None,
+    "sf-large": {"label": "Snowflake", "family": "snowflake", "class": "both", "lake": True, "vcpu": None, "mem_gib": None,
                  "nodes": "Large warehouse", "version": "Snowflake (Standard edition)",
                  "storage": "Snowflake-managed Iceberg, sorted and clustered as the others (us-west-2)"},
-    "dbx-medium": {"label": "Databricks", "family": "databricks", "class": "both", "vcpu": None, "mem_gib": None,
+    "dbx-medium": {"label": "Databricks", "family": "databricks", "class": "both", "lake": True, "vcpu": None, "mem_gib": None,
                    "nodes": "SQL Serverless Medium", "version": "SQL Serverless (Photon)",
                    "storage": "Its own managed Delta copy (us-east-2); server-side times from query history"},
 
