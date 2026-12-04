@@ -1,0 +1,47 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "List",
+      "Effect": "Allow",
+      "Action": "s3:ListBucket",
+      "Resource": "arn:aws:s3:::${DATA_BUCKET}",
+      "Condition": {"StringLike": {"s3:prefix": ["iceberg/*", "nightly/runs/*"]}}
+    },
+    {
+      "Sid": "Locate",
+      "Effect": "Allow",
+      "Action": "s3:GetBucketLocation",
+      "Resource": "arn:aws:s3:::${DATA_BUCKET}"
+    },
+    {
+      "Sid": "ReadTheTables",
+      "Effect": "Allow",
+      "Action": "s3:GetObject",
+      "Resource": "arn:aws:s3:::${DATA_BUCKET}/iceberg/*"
+    },
+    {
+      "Sid": "TheRun",
+      "Effect": "Allow",
+      "Action": ["s3:GetObject", "s3:PutObject"],
+      "Resource": "arn:aws:s3:::${DATA_BUCKET}/nightly/runs/*"
+    },
+    {
+      "Sid": "ReadTheCatalog",
+      "Effect": "Allow",
+      "Action": ["glue:GetCatalog", "glue:GetCatalogs", "glue:GetDatabase", "glue:GetDatabases", "glue:GetTable",
+                 "glue:GetTables", "glue:GetPartition", "glue:GetPartitions", "glue:BatchGetPartition"],
+      "Resource": [
+        "arn:aws:glue:${REGION}:${ACCOUNT_ID}:catalog",
+        "arn:aws:glue:${REGION}:${ACCOUNT_ID}:database/lakeserve_suites_*",
+        "arn:aws:glue:${REGION}:${ACCOUNT_ID}:table/lakeserve_suites_*/*"
+      ]
+    },
+    {
+      "Sid": "Account",
+      "Effect": "Allow",
+      "Action": "sts:GetCallerIdentity",
+      "Resource": "*"
+    }
+  ]
+}

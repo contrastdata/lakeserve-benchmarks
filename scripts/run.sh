@@ -39,7 +39,7 @@ case $TARGET in
 ls-single|ls-4w)
   [ $TARGET = ls-single ] && nodes="$LS1" || nodes="$LSC $LSW"
   coord=${nodes%% *}
-  export LAKESERVE_URL=http://$coord:15080 LAKESERVE_DB=$LSDB LAKESERVE_BUILD=v${LS_VERSION:-0.1.10} LAKESERVE_PASSWORD=$LS_PASSWORD
+  export LAKESERVE_URL=http://$coord:15080 LAKESERVE_DB=$LSDB LAKESERVE_BUILD=${LS_BUILD:-v${LS_VERSION:-0.1.10}} LAKESERVE_PASSWORD=$LS_PASSWORD
   for h in $nodes; do $S ubuntu@$h "sudo systemctl stop lakeserve; sudo rm -rf /mnt/nvme/cache/*; sudo sh -c '$(drop)'" & done; wait
   $S ubuntu@$coord 'sudo systemctl start lakeserve'; sleep 3
   for h in ${nodes#* }; do [ "$h" = "$coord" ] || $S ubuntu@$h 'sudo systemctl start lakeserve' & done; wait

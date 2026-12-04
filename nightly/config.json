@@ -1,0 +1,24 @@
+{
+  "region": "us-west-2",
+  "capacity_wait_minutes": 30,
+  "watchdog_minutes": 300,
+  "lakeserve_repo": "contrastdata/lakeserve",
+  "releases_before_public_history": [{"tag": "v0.1.10", "date": "2026-12-02T22:18:44Z"}],
+  "rust_toolchain": "1.99.0",
+  "timeout_s": 300,
+  "hosts": {
+    "single": {"standalone": "m8gd.16xlarge", "client": "m8gd.xlarge"},
+    "multi": {"coordinator": "m8gd.xlarge", "worker": "m8gd.4xlarge", "workers": 4, "client": "m8gd.xlarge"}
+  },
+  "smoke_hosts": {
+    "single": {"standalone": "m8gd.4xlarge", "client": "m8gd.xlarge"},
+    "multi": {"coordinator": "m8gd.xlarge", "worker": "m8gd.xlarge", "workers": 2, "client": "m8gd.xlarge"}
+  },
+  "plans": {
+    "daily": [["tpch", 1], ["tpcds", 1], ["tpch", 10], ["tpcds", 10], ["clickbench", 1], ["tpch", 100], ["tpcds", 100]],
+    "weekly": [["tpch", 1], ["tpcds", 1], ["tpch", 10], ["tpcds", 10], ["clickbench", 1], ["tpch", 100], ["tpcds", 100],
+               ["tpch", 1000], ["tpcds", 1000]],
+    "smoke": [["tpch", 1]]
+  },
+  "public_prefix": {"daily": "bench/nightly", "weekly": "bench/nightly", "smoke": "bench/nightly-smoke"}
+}

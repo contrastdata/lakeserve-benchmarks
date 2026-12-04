@@ -223,3 +223,44 @@ svg .hit:hover + .mark { filter: brightness(1.25); }
 .intro .lede { margin: 0 0 24px; font-size: 14.5px; }
 .board.one { grid-template-columns: 1fr; }
 .board.one .lb td.nm { width: 30%; }
+
+/* Lakeserve over time (nightly.js) */
+.nightly { margin-top: 64px; padding-top: 8px; border-top: 1px solid var(--line); }
+.nightly[hidden] { display: none; }
+.nchart { padding: 6px 24px 4px; }
+svg .trend { fill: none; stroke: var(--c-lakeserve); stroke-width: 1.6; }
+svg .pt { fill: var(--c-lakeserve); stroke: var(--panel); stroke-width: 1.5; }
+svg .pt.sel { stroke: var(--ink); stroke-width: 2; }
+svg .pt.err { fill: var(--c-databricks); }
+svg .release line { stroke: var(--ink-quiet); stroke-dasharray: 3 4; stroke-width: 1; }
+svg .release text { fill: var(--ink-muted); font-size: 11px; }
+svg .release .hit { cursor: pointer; }
+svg .hit { cursor: pointer; }
+.spark { display: inline-block; vertical-align: middle; }
+.lb.nt th, .lb.nd th { text-align: left; font-weight: 500; font-size: 11.5px; color: var(--ink-quiet); padding: 6px 12px 6px 0; border-bottom: 1px solid var(--line); }
+.lb.nt td, .lb.nd td { padding: 6px 12px 6px 0; border-bottom: 1px solid var(--line); }
+.lb.nt td.nm, .lb.nd td.nm { width: auto; color: var(--ink); font-family: var(--font-mono); font-size: 12.5px; }
+.lb.nt td.v, .lb.nd td.v { text-align: right; }
+.lb.nt td.d, .lb.nd td.d { font-family: var(--font-mono); font-size: 12px; color: var(--ink-muted); text-align: right; }
+.lb td.d.better { color: #3fae7f; }
+.lb td.d.worse, .lb td.c.worse { color: var(--c-databricks); }
+.lb.nt td.c, .lb.nd td.c { font-family: var(--font-mono); font-size: 11.5px; color: var(--ink-quiet); }
+.lb.nt td.c a, .card-head .tag a { color: var(--ink-muted); text-decoration: none; }
+.lb.nt tr.row { cursor: pointer; }
+.lb.nt tr.row:hover td { background: color-mix(in oklch, var(--panel-2) 50%, transparent); }
+.lb.nt tr.sel td.nm { color: var(--accent); }
+#nightly-table .board { padding: 10px 24px 14px; }
+.nd-body { padding: 4px 24px 8px; }
+.nd-head h2 { font-family: var(--font-mono) !important; font-size: 18px !important; }
+svg .whisker { stroke: var(--c-lakeserve); stroke-width: 1; opacity: 0.55; }
+svg path.pt.err { stroke: var(--c-databricks); stroke-width: 2; fill: none; }
+.lb.nd tr.row { cursor: pointer; }
+.lb.nd tr.row:hover td { background: color-mix(in oklch, var(--panel-2) 50%, transparent); }
+.lb.nd tr.sel td.nm { color: var(--accent); }
+.card-head h2.mono { font-family: var(--font-mono); font-size: 18px; }
+.nq-controls { padding: 4px 24px 0; }
+#nightly-query[hidden] { display: none; }
+.lede .build { color: var(--ink-quiet); font-family: var(--font-mono); font-size: 12.5px; white-space: nowrap; margin-left: 10px; }
+.lede .build a { color: var(--ink-muted); margin-left: 6px; }
+.nightly.page { margin-top: 0; padding-top: 0; border-top: 0; }
+.intro .lede { max-width: none; }
