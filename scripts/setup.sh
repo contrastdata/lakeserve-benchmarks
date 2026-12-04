@@ -15,6 +15,9 @@
 #                                     ReplicatedMergeTree
 #   duckdb                            DuckDB DUCKDB_VERSION (2.0.1) for Python, on the machine it benchmarks
 #   client                            Python with the clients tpcds_bench.py uses
+#   nvme                              only the instance-store disks at /mnt/nvme, which every role mounts first
+# LS_TARBALL, the path of a Lakeserve archive (lakeserve-linux-aarch64.tar.gz) on this machine, installs that build
+# instead of release LS_VERSION: the nightly run (nightly/) measures Lakeserve's main this way.
 # Every Lakeserve machine reads the Iceberg tables through the AWS Glue catalog of AWS_ACCOUNT_ID, with the machine's
 # instance role (S3 and Glue read access).
 set -euo pipefail
@@ -42,8 +45,12 @@ lakeserve-standalone|lakeserve-coordinator|lakeserve-worker)
   id lakeserve >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin lakeserve
   mkdir -p /mnt/nvme/cache /mnt/nvme/ls /etc/lakeserve
   tmp=$(mktemp -d)
-  curl -fsSL "https://lakeserve.contrastdb.com/$LS_VERSION/lakeserve-linux-aarch64.tar.gz" -o "$tmp/ls.tgz"
-  echo "$LS_SHA256  $tmp/ls.tgz" | sha256sum --check --strict -
+  if [ -n "${LS_TARBALL:-}" ]; then
+    cp "$LS_TARBALL" "$tmp/ls.tgz"
+  else
+    curl -fsSL "https://lakeserve.contrastdb.com/$LS_VERSION/lakeserve-linux-aarch64.tar.gz" -o "$tmp/ls.tgz"
+    echo "$LS_SHA256  $tmp/ls.tgz" | sha256sum --check --strict -
+  fi
   tar -xzf "$tmp/ls.tgz" -C "$tmp" && install -m 755 "$(find "$tmp" -name lakeserve -type f | head -1)" /usr/local/bin/lakeserve
   rm -rf "$tmp"
   umask 077
@@ -149,5 +156,6 @@ client)
   /opt/venv/bin/pip -q install httpx "pyspark[connect]==4.0.1" pyarrow pandas databricks-sql-connector databricks-sdk \
     "snowflake-connector-python[pandas]" boto3 pyiceberg duckdb   # duckdb: the Parquet copier of export-parquet.py
   ;;
+nvme) ;;
 *) echo "unknown role $ROLE" >&2; exit 64 ;;
 esac

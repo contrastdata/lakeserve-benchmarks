@@ -31,6 +31,7 @@ import json
 import math
 import os
 import pathlib
+import re
 import shutil
 import statistics
 import subprocess
@@ -40,6 +41,8 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 SITE = ROOT / "site"
 DIST = SITE / "dist"
 REPO_URL = "https://github.com/contrastdata/lakeserve-benchmarks"
+# Where the Nightly workflow publishes its runs (nightly/README.md): the page reads index.json and runs/ from there.
+NIGHTLY_URL = "https://lakeserve.contrastdb.com/bench/nightly/"
 
 SUITES = {
     "tpch": {"label": "TPC-H", "scales": ["1", "10", "100", "1000"], "statements": "22 queries"},
@@ -200,20 +203,20 @@ def git(*args):
         return ""
 
 
-def build(base=None):
+def build(base=None, nightly=NIGHTLY_URL):
     suites = {s: build_suite(s) for s in SUITES}
     files = sorted({c["file"] for s in suites.values() for sc in s["scales"].values() for c in sc["targets"].values()})
     commit = git("log", "-1", "--format=%H", "--", "results")
     data = {
         "meta": {"commit": commit, "commit_short": commit[:7], "commit_date": git("log", "-1", "--format=%cs", "--", "results"),
-                 "repo": REPO_URL},
+                 "repo": REPO_URL, "nightly": nightly},
         "suites": suites, "classes": CLASSES, "phases": PHASES, "families": FAMILIES, "targets": TARGETS,
         "files": {rel: {"sha256": sha256(ROOT / rel), "bytes": (ROOT / rel).stat().st_size} for rel in files},
     }
     DIST.mkdir(parents=True, exist_ok=True)
     for child in DIST.iterdir():
         shutil.rmtree(child) if child.is_dir() else child.unlink()
-    for name in ("index.html", "methodology.html", "app.js", "style.css", "build.py"):
+    for name in ("index.html", "methodology.html", "app.js", "nightly.js", "style.css", "build.py"):
         shutil.copy(SITE / name, DIST / name)
     if base:
         # Relative links resolve under BASE however the page's own URL is spelled (/bench or /bench/).
@@ -221,7 +224,9 @@ def build(base=None):
             page = DIST / name
             html = page.read_text().replace("<head>", f'<head>\n<base href="{base}">', 1)
             # The index page by its own path, without the redirect a trailing slash may cost.
-            page.write_text(html.replace('href="./"', f'href="{base.rstrip("/") or "/"}"'))
+            html = html.replace('href="./"', f'href="{base.rstrip("/") or "/"}"')
+            # In-page links too, which the base would otherwise send to BASE, another URL than the page's.
+            page.write_text(re.sub(r'href="#(?=\w)', f'href="{base.rstrip("/") or "/"}#', html))
     for rel in files:
         (DIST / rel).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(ROOT / rel, DIST / rel)
@@ -246,11 +251,12 @@ def main():
     ap.add_argument("--print", nargs=4, metavar=("SUITE", "SF", "CLASS", "PHASE"))
     ap.add_argument("--serve", nargs="?", const=8321, type=int, metavar="PORT")
     ap.add_argument("--base", help="the path the site is served under, such as /bench/")
+    ap.add_argument("--nightly", default=NIGHTLY_URL, help="where the page reads the nightly runs (index.json, runs/)")
     args = ap.parse_args()
     if args.print:
         print_table(*args.print)
         return
-    ok = build(args.base)
+    ok = build(args.base, args.nightly)
     if args.serve:
         handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(DIST))
         print(f"serving http://localhost:{args.serve}/")

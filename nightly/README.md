@@ -1,0 +1,81 @@
+# The nightly run
+
+Every night the `Nightly` workflow (`.github/workflows/nightly.yml`) builds Lakeserve's `main`, measures it on the
+hardware of the published results, and publishes the results that the site's **Lakeserve over time** section charts
+(contrastdb.com/bench, `#nightly`): every suite by commit, with the releases marked. Only Lakeserve runs; the other
+engines' results are the published ones, rerun by hand when their versions change.
+
+## What runs
+
+| Plan | When | Jobs (each on one node and on a cluster) |
+|---|---|---|
+| `daily` | every night at 09:17 UTC | ClickBench; TPC-H and TPC-DS at SF 1, 10 and 100 |
+| `weekly` | the scheduled run on Mondays (UTC) | the same, and TPC-H and TPC-DS at SF 1000 |
+| `smoke` | by hand | TPC-H SF 1 on smaller hosts, published apart, under `bench/nightly-smoke/` |
+
+Each job is `scripts/run.sh`, the protocol of the published results: every server restarted with its caches and
+the OS page cache emptied, one cold pass, then 3 warm passes (2 at SF 1000) in the same processes; the median warm
+time per statement; a statement over 300 s counts as timed out. The tables are the Iceberg tables of the published
+results (`scripts/data/rewrite_suites.py`), in S3 through the Glue catalog.
+
+The two topologies run one after the other, so they never read the same tables from S3 at the same time, each on
+hosts started for the run (on demand, `us-west-2`, beside the data) and terminated after it:
+
+| Topology | Servers | Client |
+|---|---|---|
+| `single` | 1 × m8gd.16xlarge, standalone (`lakeserve start`) | 1 × m8gd.xlarge |
+| `multi` | 1 × m8gd.xlarge coordinator, 4 × m8gd.4xlarge workers | 1 × m8gd.xlarge |
+
+The single-node server first builds Lakeserve at the night's commit, as the release workflow builds it
+(`cargo build --profile fast-release -p lakeserve`, Rust from `config.json`), and keeps the build under the run's
+`bin/` for the cluster. The build's files and memory are cleared before the run starts.
+
+## Order
+
+`orchestrate.py` runs on the workflow's runner; `host.sh` on every host (its user data starts it).
+
+1. `prepare`: what to measure (the commit `main` is at, or the `ref` input) and how (the plan), a password and mesh
+   secret for the run's servers, and an SSH key for its client, under `s3://DATA/nightly/runs/RUN/input`.
+2. `phase single`, then `phase multi`: starts the hosts, writes their addresses to `TOPOLOGY/hosts.json`, waits for
+   the client's `DONE` (or any host's `FAILED-<role>-<host>`), fetches `TOPOLOGY/output`, and terminates the hosts.
+   The client uploads each job's raw results (`SUITE-sfSF-TARGET.jsonl`) and log as the job finishes, so a phase that
+   fails part way publishes what it finished.
+3. `publish`: `runs/RUN.json` (every statement: cold time, warm times and their median, errors, answer digests) and
+   `index.json` (every run's totals per cell, the commit, the releases of Lakeserve with their commits) under
+   `bench/nightly/` of the public bucket, which `https://lakeserve.contrastdb.com/bench/nightly/` serves.
+4. `terminate`: whatever happened, every host of the run.
+
+Every host shuts itself down when its part ends and at the latest after `watchdog_minutes`.
+
+The hosts' logs and raw results stay in the run's prefix of the data bucket, which is private: they name private
+addresses, and this repository's workflow logs are public. The published files hold no addresses, host names or
+account numbers (`orchestrate.py` scrubs error messages).
+
+## Running it by hand
+
+Actions → Nightly → Run workflow: `ref` measures another commit, tag or branch of Lakeserve (a release, to place it
+on the chart), `plan` chooses the jobs, and `publish` off keeps the results out of the site. `smoke` tries a change
+to the run itself on small hosts in about 40 minutes.
+
+## AWS
+
+The templates in `aws/` are the policies in place; fill them in with `envsubst`. The repository's OIDC tokens use
+GitHub's immutable subject (`gh api repos/OWNER/REPO/actions/oidc/customization/sub` shows its prefix), so
+`SUBJECT_REPOSITORY` is `contrastdata@<owner id>/lakeserve-benchmarks@<repository id>` beside `REPOSITORY`:
+
+| Template | For |
+|---|---|
+| `role-trust.json`, `role-policy.json` | `lakeserve-bench-nightly-github`, the role the workflow assumes (GitHub OIDC, branches of this repository): starts and terminates instances tagged `Application=lakeserve-bench-nightly` of the three types, passes the host role, reads and writes `nightly/` in the data bucket and `bench/nightly*/` in the public bucket |
+| `host-trust.json`, `host-policy.json` | `lakeserve-bench-nightly-host` (and its instance profile): reads the tables and the Glue catalog, writes `nightly/runs/` |
+| `cloudfront-cors.md` | the `/bench/*` behaviour of the `lakeserve.contrastdb.com` distribution |
+
+The security group `lakeserve-bench-nightly` allows traffic only between its own members (SSH from the client,
+Spark Connect, the cluster's mesh). The repository's secrets `NIGHTLY_ROLE` (the role's ARN) and `NIGHTLY_AWS` name
+the rest:
+
+```json
+{"data_bucket": "...", "public_bucket": "...", "public_region": "us-east-1", "security_group": "sg-...",
+ "subnet": "subnet-...", "instance_profile": "lakeserve-bench-nightly-host"}
+```
+
+A run needs up to 72 vCPUs of on-demand capacity at a time (the single-node phase: 64 + 4; the cluster: 4 + 64 + 4).

@@ -1,0 +1,101 @@
+# Measures Lakeserve's main every night on the hardware of the published results, and publishes the results the
+# site's "Lakeserve over time" section charts: nightly/README.md has what runs, where, and the AWS setup.
+# The hosts' logs and raw results stay in the run's prefix of the (private) data bucket, not in this public log.
+#
+#   daily:   ClickBench, TPC-H and TPC-DS at SF 1, 10 and 100, on one node and on a cluster
+#   weekly:  the same and SF 1000; the scheduled run on Mondays (UTC)
+#   smoke:   TPC-H SF 1 on smaller hosts, published apart (bench/nightly-smoke), to try a change to the run itself
+name: Nightly
+
+on:
+  schedule:
+    - cron: '17 9 * * *'
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Lakeserve commit, tag or branch to measure
+        default: main
+      plan:
+        description: auto is weekly on Mondays (UTC), daily otherwise
+        type: choice
+        options: [auto, daily, weekly, smoke]
+        default: auto
+      publish:
+        description: Publish the results
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: nightly
+  cancel-in-progress: false
+
+jobs:
+  run:
+    if: github.repository == 'contrastdata/lakeserve-benchmarks'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    env:
+      NIGHTLY_AWS: ${{ secrets.NIGHTLY_AWS }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Keep the account's values out of the log
+        run: |
+          python3 - <<'EOF'
+          import json, os, re
+          values = list(json.loads(os.environ['NIGHTLY_AWS']).values()) + [os.environ.get('ROLE', '')]
+          values += re.findall(r'\d{12}', ' '.join(map(str, values)))
+          for v in values:
+              if isinstance(v, str) and v:
+                  print(f'::add-mask::{v}')
+          EOF
+        env:
+          ROLE: ${{ secrets.NIGHTLY_ROLE }}
+
+      - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          role-to-assume: ${{ secrets.NIGHTLY_ROLE }}
+          aws-region: us-west-2
+          role-duration-seconds: 21600
+
+      - name: What to measure
+        id: what
+        env:
+          REF: ${{ inputs.ref || 'main' }}
+          PLAN: ${{ inputs.plan || 'auto' }}
+        run: |
+          sha=$(gh api "repos/contrastdata/lakeserve/commits/$REF" --jq .sha)
+          plan=$PLAN
+          if [ "$plan" = auto ]; then
+            if [ "$(date -u +%u)" = 1 ]; then plan=weekly; else plan=daily; fi
+          fi
+          run="$(date -u +%Y%m%d)-${sha:0:9}-$plan-${GITHUB_RUN_ID}"
+          echo "Lakeserve $REF at ${sha:0:9}, plan $plan, run $run" | tee -a "$GITHUB_STEP_SUMMARY"
+          { echo "sha=$sha"; echo "plan=$plan"; echo "run=$run"; echo "ref=$REF"; } >> "$GITHUB_OUTPUT"
+
+      - name: Prepare the run
+        run: python3 nightly/orchestrate.py prepare --run "${{ steps.what.outputs.run }}" --sha "${{ steps.what.outputs.sha }}" --ref "${{ steps.what.outputs.ref }}" --plan "${{ steps.what.outputs.plan }}"
+
+      - name: Single node (builds Lakeserve)
+        id: single
+        run: python3 nightly/orchestrate.py phase --run "${{ steps.what.outputs.run }}" --topology single --plan "${{ steps.what.outputs.plan }}"
+
+      - name: Multi-node
+        id: multi
+        if: ${{ !cancelled() && steps.single.outcome != 'skipped' }}
+        run: python3 nightly/orchestrate.py phase --run "${{ steps.what.outputs.run }}" --topology multi --plan "${{ steps.what.outputs.plan }}"
+
+      - name: Publish
+        if: ${{ !cancelled() && (inputs.publish == null || inputs.publish) && (steps.single.outcome == 'success' || steps.multi.outcome == 'success') }}
+        run: python3 nightly/orchestrate.py publish --run "${{ steps.what.outputs.run }}"
+
+      - name: Terminate every host of the run
+        if: ${{ always() && steps.what.outputs.run }}
+        run: python3 nightly/orchestrate.py terminate --run "${{ steps.what.outputs.run }}"

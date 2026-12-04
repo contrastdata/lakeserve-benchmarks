@@ -303,6 +303,10 @@ function methodologyPage() {
 async function main() {
   DATA = await (await fetch("data.json")).json();
   setupChrome();
-  if (document.body.dataset.page === "methodology") methodologyPage(); else benchPage();
+  if (document.body.dataset.page === "methodology") methodologyPage();
+  else {
+    benchPage();
+    if (typeof nightlyPage === "function") nightlyPage();
+  }
 }
 main();
