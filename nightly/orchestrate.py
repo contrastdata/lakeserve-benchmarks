@@ -125,7 +125,10 @@ def launch(a, topology):
     cfg = env_aws()
     image = aws("ssm", "get-parameter", "--name", UBUNTU_AMI, "--query", "Parameter.Value", "--output", "text").stdout.strip()
     started = []
-    for i, (role, itype) in enumerate(hosts_of(a, topology)):
+    patience = time.monotonic() + CONFIG["capacity_wait_minutes"] * 60
+    wanted = list(enumerate(hosts_of(a, topology)))
+    while wanted:
+        i, (role, itype) = wanted[0]
         name = f"{TAG}-{topology}-{role}" + (f"-{i}" if role == "worker" else "")
         r = aws("ec2", "run-instances", "--image-id", image, "--instance-type", itype,
                 "--subnet-id", cfg["subnet"], "--security-group-ids", cfg["security_group"],
@@ -137,6 +140,11 @@ def launch(a, topology):
                 f"ResourceType=instance,Tags=[{{Key=Application,Value={TAG}}},{{Key=Name,Value={name}}},"
                 f"{{Key=Run,Value={a.run}}},{{Key=Topology,Value={topology}}},{{Key=Role,Value={role}}}]",
                 "--query", "Instances[0].[InstanceId,PrivateIpAddress]", "--output", "text", check=False)
+        if r.returncode and CAPACITY.search(r.stderr) and time.monotonic() < patience:
+            # The account's vCPU limit is shared with other work, and a zone runs out of a type at times: wait.
+            print(f"no capacity for the {role} ({itype}) yet; trying again in a minute", flush=True)
+            time.sleep(60)
+            continue
         if r.returncode:
             terminate_ids([h["id"] for h in started])
             raise SystemExit(f"could not start the {role} ({itype}): {r.stderr.strip().splitlines()[-1][:300]}")
@@ -144,6 +152,7 @@ def launch(a, topology):
         print(f"::add-mask::{iid}", flush=True)
         started.append({"id": iid, "ip": ip, "role": role, "type": itype})
         print(f"started the {role} ({itype})", flush=True)
+        wanted.pop(0)
     hosts = {"standalone": [h["ip"] for h in started if h["role"] == "standalone"],
              "coordinator": [h["ip"] for h in started if h["role"] == "coordinator"],
              "workers": [h["ip"] for h in started if h["role"] == "worker"],
@@ -164,9 +173,18 @@ def states(ids):
     return dict(line.split() for line in r.stdout.splitlines() if line.strip())
 
 
-def terminate_ids(ids):
+def terminate_ids(ids, wait=False):
     if ids:
         aws("ec2", "terminate-instances", "--instance-ids", *ids, check=False)
+    # A host shutting down still counts against the vCPU limit: the next phase waits until this one's are gone.
+    deadline = time.monotonic() + 600
+    while wait and ids and time.monotonic() < deadline:
+        if all(s == "terminated" for s in states(ids).values()):
+            break
+        time.sleep(10)
+
+
+CAPACITY = re.compile(r"VcpuLimitExceeded|InsufficientInstanceCapacity")
 
 
 def phase(a):
@@ -210,7 +228,7 @@ def phase(a):
     finally:
         local.mkdir(parents=True, exist_ok=True)
         aws("s3", "cp", "--only-show-errors", "--recursive", output, str(local), check=False)
-        terminate_ids(ids)
+        terminate_ids(ids, wait=True)
     (local / "outcome.txt").write_text(outcome + "\n")
     # The hosts' logs name private addresses: they stay in the run's output in the data bucket, out of this log.
     print(f"{topology}: {outcome}; logs under nightly/runs/{a.run}/{topology}/output/ in the data bucket", flush=True)

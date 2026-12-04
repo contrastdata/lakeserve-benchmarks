@@ -1,5 +1,6 @@
 {
   "region": "us-west-2",
+  "capacity_wait_minutes": 30,
   "watchdog_minutes": 300,
   "lakeserve_repo": "contrastdata/lakeserve",
   "releases_before_public_history": [{"tag": "v0.1.10", "date": "2026-12-02T22:18:44Z"}],
