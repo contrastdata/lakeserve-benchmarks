@@ -16,9 +16,10 @@ Three suites (TPC-H, TPC-DS, ClickBench) at scale factors 1 to 1000, two hardwar
   cold     every process restarted with its caches and the OS page cache emptied; one pass
   warm     then 3 more passes (2 at SF=1000); the median per statement
 
-Every number on the site is computed here from the CSVs under results/statements. A comparison covers the
+Every number in data.json is computed here from the CSVs under results/statements. A comparison covers the
 statements every engine of its hardware class answers at that suite and scale; a statement over TIMEOUT_S counts as
-timed out.
+timed out. In the browser, app.js replaces Lakeserve's numbers with those of its latest nightly run of each suite, scale
+and topology (published at --nightly) and recomputes every comparison the same way; --print shows data.json's.
 """
 
 import argparse

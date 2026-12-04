@@ -5,6 +5,10 @@ hardware of the published results, and publishes the results that the site's **L
 (contrastdb.com/bench, `#nightly`): every suite by commit, with the releases marked. Only Lakeserve runs; the other
 engines' results are the published ones, rerun by hand when their versions change.
 
+The comparison on the site's front page shows Lakeserve from these runs too: for each suite, scale and topology, the
+latest run (by commit) of `main` or of a release whose topology finished, with its commit and date beside the
+comparison. A run of another branch, measured by hand, is charted but never shown there.
+
 ## What runs
 
 | Plan | When | Jobs (each on one node and on a cluster) |
