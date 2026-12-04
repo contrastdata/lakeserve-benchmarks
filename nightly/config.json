@@ -6,6 +6,7 @@
   "releases_before_public_history": [{"tag": "v0.1.10", "date": "2026-12-02T22:18:44Z"}],
   "rust_toolchain": "1.99.0",
   "timeout_s": 300,
+  "cold_passes": 4,
   "hosts": {
     "single": {"standalone": "m8gd.16xlarge", "client": "m8gd.xlarge"},
     "multi": {"coordinator": "m8gd.xlarge", "worker": "m8gd.4xlarge", "workers": 4, "client": "m8gd.xlarge"}

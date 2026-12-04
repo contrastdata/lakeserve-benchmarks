@@ -2,8 +2,10 @@
 # run.sh TARGET SUITE SF: the cold and warm protocol for one Lakeserve, ClickHouse or DuckDB target, one suite, one
 # scale factor, from a checkout of this repository on the client machine (setup.sh client; for duck-single, on the
 # DuckDB machine itself, setup.sh duckdb), with scripts/config.env filled in.
-#   cold:  stop every node of the target, empty its caches and the OS page cache, start it again; one pass
-#   warm:  then 3 more passes (2 at SF=1000) in the same processes; the median per statement is reported
+#   cold:  stop every node of the target, empty its caches and the OS page cache, start it again; one pass.
+#          COLD_PASSES=N (default 1; the nightly runs use 4) does this N times, Lakeserve and ClickHouse only
+#   warm:  then 3 more passes (2 at SF=1000) in the same processes, after the last cold pass; the median per statement
+#          is reported
 #   A statement taking longer than TIMEOUT (300 s) is stopped and counts as timed out; one that timed out cold is not
 #   run again warm (harness/timeouts.py records it as timed out in every warm pass).
 # Targets (hosts in scripts/config.env):
@@ -23,6 +25,7 @@ set -a; . scripts/config.env; set +a
 mkdir -p runs
 S="ssh -i ${SSH_KEY:-$HOME/.ssh/id_ed25519} -o StrictHostKeyChecking=accept-new -o ConnectTimeout=10 -o BatchMode=yes"
 WARM=$([ "$SF" = 1000 ] && echo 2 || echo 3)
+COLD_PASSES=${COLD_PASSES:-1}
 TIMEOUT=${TIMEOUT:-300}
 OUT=runs/$SUITE-sf$SF-$TARGET.jsonl
 log() { echo "[$(date -u +%FT%TZ)] $*"; }
@@ -40,11 +43,13 @@ ls-single|ls-4w)
   [ $TARGET = ls-single ] && nodes="$LS1" || nodes="$LSC $LSW"
   coord=${nodes%% *}
   export LAKESERVE_URL=http://$coord:15080 LAKESERVE_DB=$LSDB LAKESERVE_BUILD=${LS_BUILD:-v${LS_VERSION:-0.1.10}} LAKESERVE_PASSWORD=$LS_PASSWORD
-  for h in $nodes; do $S ubuntu@$h "sudo systemctl stop lakeserve; sudo rm -rf /mnt/nvme/cache/*; sudo sh -c '$(drop)'" & done; wait
-  $S ubuntu@$coord 'sudo systemctl start lakeserve'; sleep 3
-  for h in ${nodes#* }; do [ "$h" = "$coord" ] || $S ubuntu@$h 'sudo systemctl start lakeserve' & done; wait
-  for _ in $(seq 1 60); do py lakeserve --ping >/dev/null 2>&1 && break; sleep 5; done
-  sleep 20
+  restart() {
+    for h in $nodes; do $S ubuntu@$h "sudo systemctl stop lakeserve; sudo rm -rf /mnt/nvme/cache/*; sudo sh -c '$(drop)'" & done; wait
+    $S ubuntu@$coord 'sudo systemctl start lakeserve'; sleep 3
+    for h in ${nodes#* }; do [ "$h" = "$coord" ] || $S ubuntu@$h 'sudo systemctl start lakeserve' & done; wait
+    for _ in $(seq 1 60); do py lakeserve --ping >/dev/null 2>&1 && break; sleep 5; done
+    sleep 20
+  }
   ENGINE=lakeserve;;
 ch-ice-single|ch-mt-4n|ch-ice-4n)
   [ $TARGET = ch-ice-single ] && nodes="$CH1" || nodes="$CHC"
@@ -58,14 +63,16 @@ ch-ice-single|ch-mt-4n|ch-ice-4n)
   fi
   # As ClickHouse documents for a cluster over a data lake (harness/ch_cluster_queries.py writes these statements).
   [ $TARGET = ch-ice-4n ] && QROOT=$PWD/queries/generated/clickhouse-cluster/$SUITE-sf$SF
-  for h in $nodes; do $S ubuntu@$h "sudo systemctl stop clickhouse-server; sudo rm -rf /mnt/nvme/clickhouse-cache/*; sudo sh -c '$(drop)'; sudo systemctl start clickhouse-server" & done; wait
-  for h in $nodes; do until curl -fsS "http://$h:8123/ping" >/dev/null 2>&1; do sleep 2; done; done
-  # CH_STOP_MERGES=1: no background merges during the run, which a freshly loaded SF=1000 table would otherwise spend
-  # most of an hour on; the tables are queried as loaded (used for ch-mt-4n TPC-DS SF=1000).
-  if [ -n "${CH_STOP_MERGES:-}" ]; then
-    for h in $nodes; do curl -fsS "http://$h:8123/" --data-binary "SYSTEM STOP MERGES" >/dev/null; done
-  fi
-  sleep 5
+  restart() {
+    for h in $nodes; do $S ubuntu@$h "sudo systemctl stop clickhouse-server; sudo rm -rf /mnt/nvme/clickhouse-cache/*; sudo sh -c '$(drop)'; sudo systemctl start clickhouse-server" & done; wait
+    for h in $nodes; do until curl -fsS "http://$h:8123/ping" >/dev/null 2>&1; do sleep 2; done; done
+    # CH_STOP_MERGES=1: no background merges during the run, which a freshly loaded SF=1000 table would otherwise
+    # spend most of an hour on; the tables are queried as loaded (used for ch-mt-4n TPC-DS SF=1000).
+    if [ -n "${CH_STOP_MERGES:-}" ]; then
+      for h in $nodes; do curl -fsS "http://$h:8123/" --data-binary "SYSTEM STOP MERGES" >/dev/null; done
+    fi
+    sleep 5
+  }
   ENGINE=clickhouse;;
 duck-single)
   sudo sh -c "$(drop)"
@@ -79,14 +86,22 @@ duck-single)
   exit 0;;
 *) echo "unknown target $TARGET" >&2; exit 64;;
 esac
-log "start $TARGET $SUITE sf$SF"
-py $ENGINE --config $TARGET --phase cold --seeds qual --passes 1
 case $SUITE in
   tpcds) QDIR=queries/tpcds/$ENGINE;;
   tpch) QDIR=queries/generated/tpch-sf$SF/$ENGINE;;
   clickbench) QDIR=queries/generated/clickbench/$ENGINE;;
 esac
 all=$(ls ${QROOT:-$QDIR}/qual | sed 's/\.sql$//' | paste -sd,)
+log "start $TARGET $SUITE sf$SF"
+restart
+py $ENGINE --config $TARGET --phase cold --seeds qual --passes 1
+# Each further cold pass on servers started afresh, their caches and the OS page cache emptied again; a statement that
+# timed out in the first isn't rerun.
+for i in $(seq 1 $((COLD_PASSES - 1))); do
+  log "cold pass $((i + 1)) of $COLD_PASSES"
+  restart
+  py $ENGINE --config $TARGET --phase cold --seeds qual --passes 1 --first-pass $i --queries "$(python3 harness/timeouts.py $OUT warm-list "$all")"
+done
 py $ENGINE --config $TARGET --phase warm --seeds qual --passes $WARM --queries "$(python3 harness/timeouts.py $OUT warm-list "$all")"
 python3 harness/timeouts.py $OUT record-skipped $WARM
 # Keep ClickHouse's query_log: a stop can kill the server before it flushes.
