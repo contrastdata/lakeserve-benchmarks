@@ -31,6 +31,7 @@ import os
 import re
 import pathlib
 import secrets
+import shlex
 import statistics
 import subprocess
 import sys
@@ -87,7 +88,8 @@ def prepare(a):
         "LS_REPO": CONFIG["lakeserve_repo"], "RUST_TOOLCHAIN": CONFIG["rust_toolchain"], "TIMEOUT": str(CONFIG["timeout_s"]),
         "REGION": REGION, "BUCKET": data,
     }
-    (out / "meta.env").write_text("".join(f"{k}={v}\n" for k, v in meta.items()))
+    # host.sh sources this file: quoted, so JOBS (several jobs, space-separated) stays one value.
+    (out / "meta.env").write_text("".join(f"{k}={shlex.quote(str(v))}\n" for k, v in meta.items()))
     (out / "secrets.env").write_text(f"LS_PASSWORD={secrets.token_hex(24)}\nMESH_SECRET={secrets.token_hex(32)}\n")
     key = out / "client_key"
     key.unlink(missing_ok=True)
