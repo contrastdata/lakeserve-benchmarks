@@ -26,7 +26,7 @@
 - **Protocol:** cold, with every cache emptied, then warm. Result caches are off everywhere.
 
 The other engines' figures on the site are computed from the per-statement times in
-[`results/statements/`](results/statements/). Lakeserve's are those of its latest nightly run of each suite and scale
+[`results/statements/`](results/statements/). Lakeserve's are those of its latest nightly run (SF 1000: weekly) of each suite and scale
 ([nightly/README.md](nightly/README.md)), which the page reads from where the Nightly workflow publishes them.
 
 ## Build the site

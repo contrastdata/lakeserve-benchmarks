@@ -298,32 +298,68 @@ function summarize(sc) {
   }
 }
 
+// The statements a suite and scale has: every statement any engine of data.json timed or failed there.
+function expectedStatements(suite, sf) {
+  const sc = DATA.suites[suite] && DATA.suites[suite].scales[sf];
+  const out = new Set();
+  for (const c of Object.values((sc && sc.targets) || {})) {
+    for (const v of Object.values(c.values || {})) Object.keys(v).forEach((q) => out.add(q));
+    for (const v of Object.values(c.errors || {})) Object.keys(v).forEach((q) => out.add(q));
+  }
+  return out;
+}
+
+// A cell is shown only whole: every statement has its cold time and warm median, or an error. A job that stopped part
+// way still uploads what it ran, and its topology still ends "done", so a part of a suite would otherwise narrow every
+// engine's comparison to the statements it reached.
+function complete(cell, expected) {
+  const st = cell.statements || {};
+  if (!expected.size) return Object.keys(st).length > 0;
+  for (const q of expected) {
+    const s = st[q];
+    if (!s || !(s.error || (s.cold != null && s.warm != null))) return false;
+  }
+  return true;
+}
+
 async function loadNightly() {
   let base = DATA.meta.nightly;
   if (!base) return;
   if (!base.endsWith("/")) base += "/";
   const index = await getJson(`${base}index.json`, { cache: "no-cache" });
   const releases = new Set((index.releases || []).map((r) => r.tag));
-  // index.json lists the runs oldest commit first, so a later run of a cell replaces an earlier one.
-  const picks = {};
-  for (const run of index.runs || []) {
-    if (run.ref !== "main" && !releases.has(run.ref)) continue;  // a branch measured by hand is not Lakeserve's
-    for (const [key, cell] of Object.entries(run.cells || {})) {
-      const topo = key.split("/")[0];
-      if (!LS_TARGET[topo] || !String((run.phases[topo] || {}).outcome || "").startsWith("done")) continue;
-      if ((cell.cold && cell.cold.n) || (cell.warm && cell.warm.n)) picks[key] = run;
-    }
-  }
-  const ids = [...new Set(Object.values(picks).map((r) => r.run))];
-  const details = Object.fromEntries(await Promise.all(ids.map(async (id) => [id, await getJson(`${base}runs/${id}.json`).catch(() => null)])));
-  const touched = new Set();
-  for (const [key, run] of Object.entries(picks)) {
+  // index.json lists the runs oldest commit first (a commit measured twice: oldest run first); newest first here. A
+  // branch measured by hand is charted on Over time, but isn't Lakeserve's to show here.
+  const runs = (index.runs || []).filter((r) => r.ref === "main" || releases.has(r.ref)).reverse();
+  const files = new Map();
+  const runFile = (id) => {
+    if (!files.has(id)) files.set(id, getJson(`${base}runs/${id}.json`).catch(() => null));
+    return files.get(id);
+  };
+  // Per suite, scale and topology, the newest run with the whole cell: SF 1, 10 and 100 run every night, and SF 1000
+  // only in the weekly runs, so a cell shows the latest nightly or the latest weekly run.
+  const keys = [...new Set(runs.flatMap((r) => Object.keys(r.cells || {})))];
+  const picks = await Promise.all(keys.map(async (key) => {
     const [topo, suite, sf] = key.split("/");
-    const cell = details[run.run] && details[run.run].cells[key];
-    if (!cell || !DATA.suites[suite]) continue;
+    if (!LS_TARGET[topo] || !DATA.suites[suite]) return null;
+    const expected = expectedStatements(suite, sf);
+    for (const run of runs) {
+      const sum = run.cells && run.cells[key];
+      // Every statement has a cold time or an error: the index alone rules out most partial cells.
+      if (!sum || (expected.size && ((sum.cold && sum.cold.n) || 0) + (sum.errors || 0) < expected.size)) continue;
+      const file = await runFile(run.run);
+      const cell = file && file.cells && file.cells[key];
+      if (cell && complete(cell, expected)) return { key, run, cell };
+    }
+    return null;
+  }));
+  const touched = new Set();
+  for (const p of picks) {
+    if (!p) continue;
+    const [topo, suite, sf] = p.key.split("/");
     const scales = DATA.suites[suite].scales;
     scales[sf] = scales[sf] || { common: {}, targets: {}, summary: {}, dnf: {} };
-    scales[sf].targets[LS_TARGET[topo]] = nightlyTarget(cell, run, base);
+    scales[sf].targets[LS_TARGET[topo]] = nightlyTarget(p.cell, p.run, base);
     if (scales[sf].dnf) delete scales[sf].dnf[LS_TARGET[topo]];
     touched.add(scales[sf]);
   }
@@ -333,10 +369,14 @@ async function loadNightly() {
   }
 }
 
-// The Lakeserve build a class shows at the current suite and scale: its nightly run, or data.json's version.
+// The Lakeserve build a class shows at the current suite and scale: its nightly or weekly run, or data.json's version.
 function lsBuild(cls) {
   const t = LS_TARGET[cls], c = current().targets[t];
-  if (c && c.run) return { name: c.run.ref === "main" ? "main" : c.run.ref.replace(/^v/, ""), sha: c.run.sha, date: (c.run.date || "").slice(0, 10), nightly: true };
+  if (c && c.run) {
+    const cadence = state.suite !== "clickbench" && Number(state.sf) >= 1000 ? "weekly" : "nightly";
+    return { name: c.run.ref === "main" ? "main" : c.run.ref.replace(/^v/, ""), sha: c.run.sha,
+             date: (c.run.date || "").slice(0, 10), cadence, nightly: true };
+  }
   return { name: T(t).version, sha: T(t).commit, date: null, nightly: false };
 }
 
@@ -344,7 +384,7 @@ function buildNote(b) {
   const m = DATA.meta;
   return [`Lakeserve ${b.name}`,
     b.sha ? el("a", { href: `${m.lakeserve_repo}/commit/${b.sha}`, rel: "noopener", text: b.sha.slice(0, 9) }) : null,
-    b.date ? el("a", { href: "nightly.html", text: `nightly ${b.date}` }) : null];
+    b.date ? el("a", { href: "nightly.html", text: `${b.cadence} ${b.date}` }) : null];
 }
 
 // ---------- page ----------

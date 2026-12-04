@@ -18,7 +18,7 @@ Three suites (TPC-H, TPC-DS, ClickBench) at scale factors 1 to 1000, two hardwar
 
 Every number in data.json is computed here from the CSVs under results/statements. A comparison covers the
 statements every engine of its hardware class answers at that suite and scale; a statement over TIMEOUT_S counts as
-timed out. In the browser, app.js replaces Lakeserve's numbers with those of its latest nightly run of each suite, scale
+timed out. In the browser, app.js replaces Lakeserve's numbers with those of its latest whole nightly (SF 1000: weekly) run of each suite, scale
 and topology (published at --nightly) and recomputes every comparison the same way; --print shows data.json's.
 """
 
