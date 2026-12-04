@@ -258,7 +258,7 @@ function downloadCsv(name, header, rows) {
 
 // ---------- the theoretical best ----------
 
-// A north star per hardware class, off by default (the switch under the cards): not an engine, but per statement the
+// A north star per hardware class, shown only with ?best=1 in the URL (no control on the page): not an engine, but per statement the
 // fastest time of any engine of the class that reads open tables in object storage ("lake" in build.py: every engine
 // but ClickHouse's MergeTree on local disk), over the statements every engine answers. While shown it is the 1×, so
 // each engine reads as how far it is from the best that any of them did on each statement.
@@ -461,9 +461,6 @@ function render() {
       el("a", { href: `${m.repo}/tree/${m.commit}/results`, rel: "noopener", text: m.commit_short }),
       " · ", el("a", { href: "nightly.html", text: "main over time →" })));
   document.getElementById("groups").replaceChildren(classCard("single"), classCard("multi"));
-  const extras = document.getElementById("extras");
-  if (extras) extras.replaceChildren(el("div", { class: "frow" },
-    seg("North star", { off: "Off", on: "Theoretical best" }, state.best ? "on" : "off", (k) => (state.best = k === "on"))));
 }
 function sync() {
   const p = new URLSearchParams({ bench: state.suite, sf: state.sf, protocol: state.phase });
