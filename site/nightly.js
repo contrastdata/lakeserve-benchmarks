@@ -10,6 +10,9 @@ const nDetails = new Map();
 
 const nKey = () => `${NSTATE.topo}/${NSTATE.suite}/${NSTATE.suite === "clickbench" ? "1" : NSTATE.sf}`;
 const short = (sha) => (sha || "").slice(0, 9);
+// A run is named by its commit, or by its release tag where the public history has no commit for it (0.1.10).
+const rname = (run) => (run.sha ? short(run.sha) : run.ref || "?");
+const runUrl = (run) => (run.sha ? commitUrl(run.sha) : `${NIGHTLY.lakeserve_repo}/blob/main/CHANGELOG.md`);
 const day = (iso) => (iso || "").slice(0, 10);
 const commitUrl = (sha) => `${NIGHTLY.lakeserve_repo}/commit/${sha}`;
 const releaseUrl = (tag) => `${NIGHTLY.lakeserve_repo}/releases/tag/${tag}`;
@@ -68,7 +71,7 @@ function lineChart(points, label) {
   for (const r of (NIGHTLY.releases || [])) {
     const rt = new Date(r.commit_date || r.date).getTime();
     if (!rt) continue;
-    const i = points.findIndex((p) => (r.sha && p.sha === r.sha) || p.t >= rt);
+    const i = points.findIndex((p) => (r.sha && p.sha === r.sha) || p.ref === r.tag || p.t >= rt);
     if (i < 0 || (i === 0 && points[0].t - rt > 31 * 864e5)) continue;
     const at = points[i].x;
     const g = svg("g", { class: "release" });
@@ -77,8 +80,8 @@ function lineChart(points, label) {
     const hit = svg("rect", { class: "hit", x: at - 5, y: top - 24, width: 10 + r.tag.length * 7, height: 14 });
     g.append(hit);
     const first = points[i];
-    hover(hit, (e) => showTip(e, r.tag, [{ label: "released", value: day(r.date) }, { label: "release commit", value: short(r.sha) },
-      { label: "first run with it", value: `${short(first.sha)} · ${day(new Date(first.t).toISOString())}` }]));
+    hover(hit, (e) => showTip(e, r.tag, [{ label: "released", value: day(r.date) }, { label: "release commit", value: r.sha ? short(r.sha) : "before the public history" },
+      { label: "first run with it", value: `${first.name} · ${day(new Date(first.t).toISOString())}` }]));
     hit.addEventListener("click", () => window.open(releaseUrl(r.tag), "_blank", "noopener"));
     root.append(g);
   }
@@ -104,8 +107,8 @@ function nChart(points) {
   return lineChart(points.map((p, i) => {
     const prev = points[i - 1], errs = p.cell.errors || 0;
     return {
-      t: when(p.run), sha: p.run.sha, v: p.v, sel: p.run.run === NSTATE.run, warn: errs > 0,
-      title: `${short(p.run.sha)} · ${day(p.run.commit_date || p.run.date)}`,
+      t: when(p.run), sha: p.run.sha, ref: p.run.ref, name: rname(p.run), v: p.v, sel: p.run.run === NSTATE.run, warn: errs > 0,
+      title: `${rname(p.run)} · ${day(p.run.commit_date || p.run.date)}`,
       rows: [
         { label: p.run.subject ? p.run.subject.slice(0, 60) : "", value: "" },
         { label: NSTATE.metric === "sum" ? "total" : "geometric mean", value: fmtS(p.v), color: "var(--c-lakeserve)" },
@@ -147,8 +150,8 @@ async function nQuery(host) {
   const chart = pts.length ? lineChart(pts.map((p, i) => {
     const prev = ok[ok.indexOf(p) - 1];
     return {
-      t: when(p.run), sha: p.run.sha, v: p.v, lo: p.lo, hi: p.hi, err: p.err, sel: p.run.run === NSTATE.run,
-      title: `${q} · ${short(p.run.sha)} · ${day(p.run.commit_date || p.run.date)}`,
+      t: when(p.run), sha: p.run.sha, ref: p.run.ref, name: rname(p.run), v: p.v, lo: p.lo, hi: p.hi, err: p.err, sel: p.run.run === NSTATE.run,
+      title: `${q} · ${rname(p.run)} · ${day(p.run.commit_date || p.run.date)}`,
       rows: p.err ? [{ label: "failed", value: "" }, { label: p.msg.slice(0, 80), value: "" }] : [
         { label: subjects[p.run.run] ? subjects[p.run.run].slice(0, 60) : "", value: "" },
         { label: warm ? "warm, median" : "cold", value: fmtS(p.v), color: "var(--c-lakeserve)" },
@@ -160,7 +163,7 @@ async function nQuery(host) {
   host.replaceChildren(
     el("div", { class: "card-head" }, el("h2", { class: "mono", text: `${q} over time` }),
       el("span", { class: "tag", text: `${name} · ${NTOPO[NSTATE.topo]}` }),
-      el("span", { class: "headline" }, last ? el("span", {}, "Latest ", el("b", { text: fmtS(last.v) }), ` at ${short(last.run.sha)}`) : null)),
+      el("span", { class: "headline" }, last ? el("span", {}, "Latest ", el("b", { text: fmtS(last.v) }), ` at ${rname(last.run)}`) : null)),
     el("div", { class: "controls nq-controls" }, "Statement", sel, close),
     el("div", { class: "nchart" }, chart),
     el("div", { class: "card-foot" }, el("span", { text: warm
@@ -200,7 +203,7 @@ function nTable() {
         el("td", { class: "v", text: fmtS(last.v) }),
         el("td", { class: "d " + (delta == null ? "" : delta > 0.03 ? "worse" : delta < -0.03 ? "better" : ""), text: prev ? pct(last.v, prev.v) : "–" }),
         el("td", { class: "sp" }, spark(pts.slice(-30))),
-        el("td", { class: "c" }, el("a", { href: commitUrl(last.run.sha), target: "_blank", rel: "noopener", text: short(last.run.sha), onclick: (e) => e.stopPropagation() })),
+        el("td", { class: "c" }, el("a", { href: runUrl(last.run), target: "_blank", rel: "noopener", text: rname(last.run), onclick: (e) => e.stopPropagation() })),
         el("td", { class: "c", text: day(last.run.date) }),
         el("td", { class: "c" + (last.cell.errors ? " worse" : ""), text: last.cell.errors ? `${last.cell.errors} failed` : "" })));
     }
@@ -240,9 +243,9 @@ async function nDetail(host, runId) {
   const toggle = rows.length > 25 ? el("button", { type: "button", class: "ghost more", onclick: () => { NSTATE.all = !NSTATE.all; nDetail(host, runId); },
     text: NSTATE.all ? "Show the 25 that changed most ▴" : `Show all ${rows.length} statements ▾` }) : null;
   host.replaceChildren(
-    el("div", { class: "card-head nd-head" }, el("h2", { text: `${short(run.sha)}` }),
-      el("span", { class: "tag" }, el("a", { href: commitUrl(run.sha), target: "_blank", rel: "noopener", text: run.subject || "commit ↗" })),
-      el("span", { class: "headline", text: prev ? `against ${short(pts[i - 1].run.sha)}, the run before` : "the first run of this cell" })),
+    el("div", { class: "card-head nd-head" }, el("h2", { text: rname(run) }),
+      el("span", { class: "tag" }, el("a", { href: runUrl(run), target: "_blank", rel: "noopener", text: run.subject || "commit ↗" })),
+      el("span", { class: "headline", text: prev ? `against ${rname(pts[i - 1].run)}, the run before` : "the first run of this cell" })),
     el("div", { class: "nd-body" }, el("table", { class: "lb nd" },
       el("thead", {}, el("tr", {}, ["Statement", "This run", "Run before", "Change", "Over time", ""].map((x) => el("th", { text: x })))),
       el("tbody", {}, shown.map((r) => el("tr", { class: "row" + (r.q === NSTATE.query ? " sel" : ""), title: `${r.q} over time`, onclick: () => open(r.q) },
@@ -277,7 +280,7 @@ function nRender() {
     const last = pts[pts.length - 1];
     chartCard.replaceChildren(
       el("div", { class: "card-head" }, el("h2", { text: name }), el("span", { class: "tag", text: NIGHTLY.topologies[NSTATE.topo] || NTOPO[NSTATE.topo] }),
-        el("span", { class: "headline" }, "Latest ", el("b", { text: fmtS(last.v) }), ` at ${short(last.run.sha)}`)),
+        el("span", { class: "headline" }, "Latest ", el("b", { text: fmtS(last.v) }), ` at ${rname(last.run)}`)),
       el("div", { class: "nchart" }, nChart(pts)),
       el("div", { class: "card-foot" }, el("span", { text: `${NSTATE.phase === "warm" ? "Warm" : "Cold"} · ${NSTATE.metric === "sum" ? "total time to run every statement once" : "geometric mean of the per-statement times"} · each point is one night's build of main, by its commit · dashed lines mark the first run with each release · click a point for its statements · shorter is faster` })));
   }
@@ -290,7 +293,7 @@ function nRender() {
   document.getElementById("nightly-note").replaceChildren(
     `Lakeserve's main, built and measured every night on the hardware and Iceberg tables of the `, el("a", { href: "./", text: "published results" }),
     `: ClickBench, TPC-H and TPC-DS at SF=1 to 100, and SF=1000 on Mondays. Last run ${day(last.date)}, at `,
-    el("a", { href: commitUrl(last.sha), target: "_blank", rel: "noopener", text: short(last.sha) }), ". ",
+    el("a", { href: runUrl(last), target: "_blank", rel: "noopener", text: rname(last) }), ". ",
     el("a", { href: `${NIGHTLY.bench_repo}/tree/main/nightly`, target: "_blank", rel: "noopener", text: "How it runs ↗" }));
 }
 

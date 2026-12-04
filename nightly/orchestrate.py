@@ -9,6 +9,10 @@
       or any host's FAILED, fetches the output into work/RUN/TOPOLOGY, and terminates the hosts whatever happened.
   orchestrate.py terminate --run RUN
       Terminates every host of the run that is still up, and deletes the run's secrets and SSH key.
+  orchestrate.py import --tag TAG --date ISO --results GLOB [--measured ISO] [--subject TEXT]
+      Publishes a release measured before the nightly runs began, on the same hardware, tables and protocol
+      (scripts/run.sh), as a run of its own, from its raw runs (SUITE-sfSF-TARGET.jsonl) or results CSVs. A release
+      without a commit in the public history is placed at its release date.
   orchestrate.py publish --run RUN
       Turns the run's output into runs/RUN.json and adds the run to index.json under the plan's public prefix of the
       public bucket (https://lakeserve.contrastdb.com/bench/nightly/), which the site reads.
@@ -303,7 +307,7 @@ def history_entry(run, cell):
         else:
             w = st.get("warm_runs") or []
             out[q] = [st.get("cold"), st.get("warm"), min(w) if w else None, max(w) if w else None]
-    return {"run": run["run"], "sha": run["sha"], "commit_date": run["commit_date"], "date": run["date"],
+    return {"run": run["run"], "sha": run["sha"], "ref": run["ref"], "commit_date": run["commit_date"], "date": run["date"],
             "plan": run["plan"], "q": out}
 
 
@@ -321,6 +325,10 @@ def releases():
         commit = gh_json(f"repos/{CONFIG['lakeserve_repo']}/commits/{tag}") or {}
         out.append({"tag": tag, "date": rel.get("published_at"), "sha": commit.get("sha"),
                     "commit_date": ((commit.get("commit") or {}).get("committer") or {}).get("date")})
+    # Releases from before the public history, which GitHub doesn't list: at their release date, without a commit.
+    tags = {r["tag"] for r in out}
+    out += [{"tag": r["tag"], "date": r["date"], "sha": None, "commit_date": r["date"]}
+            for r in CONFIG.get("releases_before_public_history", []) if r["tag"] not in tags]
     return sorted(out, key=lambda r: r["commit_date"] or r["date"] or "")
 
 
@@ -329,7 +337,7 @@ def publish(a):
     meta = json.loads((WORK / a.run / "meta.json").read_text())
     plan = meta["PLAN"]
     prefix = CONFIG["public_prefix"][plan]
-    commit = gh_json(f"repos/{CONFIG['lakeserve_repo']}/commits/{meta['LS_SHA']}") or {}
+    commit = (gh_json(f"repos/{CONFIG['lakeserve_repo']}/commits/{meta['LS_SHA']}") or {}) if meta["LS_SHA"] else {}
     info = commit.get("commit") or {}
     cells, phases = {}, {}
     for topology in ("single", "multi"):
@@ -347,9 +355,9 @@ def publish(a):
     if not cells:
         raise SystemExit("nothing to publish: no topology produced results")
     run = {
-        "run": a.run, "plan": plan, "date": meta["created"], "sha": meta["LS_SHA"], "ref": meta["LS_REF"],
-        "commit_date": (info.get("committer") or {}).get("date"),
-        "subject": (info.get("message") or "").splitlines()[0][:200] if info.get("message") else "",
+        "run": a.run, "plan": plan, "date": meta["created"], "sha": meta["LS_SHA"] or None, "ref": meta["LS_REF"],
+        "commit_date": (info.get("committer") or {}).get("date") or meta.get("COMMIT_DATE"),
+        "subject": ((info.get("message") or "").splitlines()[0][:200] if info.get("message") else meta.get("SUBJECT", "")),
         "bench_sha": meta["BENCH_SHA"], "phases": phases, "cells": cells,
     }
     public = f"s3://{cfg['public_bucket']}/{prefix}"
@@ -401,6 +409,44 @@ def publish(a):
           f"{len(index['runs'])} runs in the index")
 
 
+def import_release(a):
+    """A release's published results as a run: raw results per topology as the client uploads them, then publish."""
+    sys.path.insert(0, str(ROOT / "harness"))
+    import glob
+    import results
+    files = sorted(glob.glob(str(ROOT / a.results)))
+    if not files:
+        raise SystemExit(f"no results match {a.results}")
+    tag = a.tag if a.tag.startswith("v") else "v" + a.tag
+    jobs = []
+    run = f"{a.date[:10].replace('-', '')}-{tag}-release"
+    for f in files:
+        # results/statements/DATE-SUITE-sfSF-TARGET.csv, or a raw run, SUITE-sfSF-TARGET.jsonl
+        name = pathlib.Path(f).name.split(".")[0]
+        suite, sf, target = re.match(r"(?:\d{4}-\d{2}-\d{2}-)?(\w+)-sf(\d+)-(ls-single|ls-4w)$", name).groups()
+        topology = {v: k for k, v in TARGET.items()}[target]
+        records = [r for r in results.load(f) if r.get("q")]
+        out = WORK / run / topology / f"{suite}-sf{sf}-{target}.jsonl"
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text("".join(json.dumps({**r, "suite": suite, "sf": int(sf)}) + "\n" for r in records))
+        (out.parent / "outcome.txt").write_text("done\n")
+        types = CONFIG["hosts"][topology]
+        (out.parent / "hosts.json").write_text(json.dumps({"types": {k: v for k, v in types.items() if k != "workers"}}))
+        if f"{suite}:{sf}" not in jobs:
+            jobs.append(f"{suite}:{sf}")
+    bench_sha = sh("git", "-C", str(ROOT), "rev-parse", "HEAD").stdout.strip()
+    created = a.measured or a.date
+    meta = {"RUN": run, "PLAN": "weekly" if any(j.endswith(":1000") for j in jobs) else "daily", "JOBS": " ".join(jobs),
+            "LS_SHA": a.sha or "", "LS_REF": tag, "BENCH_SHA": bench_sha,
+            "BENCH_REPO": os.environ.get("GITHUB_REPOSITORY", "contrastdata/lakeserve-benchmarks"),
+            "created": created, "COMMIT_DATE": a.date,
+            "SUBJECT": a.subject or f"Release {tag[1:]}"}
+    (WORK / run / "meta.json").write_text(json.dumps(meta))
+    print(f"{run}: {len(files)} results files, jobs {meta['JOBS']}")
+    a.run = run
+    publish(a)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -415,8 +461,15 @@ def main():
     p.add_argument("--plan", required=True, choices=sorted(CONFIG["plans"]))
     for name in ("terminate", "publish"):
         sub.add_parser(name).add_argument("--run", required=True)
+    p = sub.add_parser("import")
+    p.add_argument("--tag", required=True)
+    p.add_argument("--date", required=True, help="the release's date, ISO 8601: where the run is placed")
+    p.add_argument("--results", required=True, help="glob, from the repository root, of the release's results CSVs")
+    p.add_argument("--sha", help="the release's commit, where the public history has it")
+    p.add_argument("--measured", help="when the results were measured, ISO 8601 (by default --date)")
+    p.add_argument("--subject", help="what the run is, shown beside it")
     a = ap.parse_args()
-    {"prepare": prepare, "phase": phase, "terminate": terminate, "publish": publish}[a.cmd](a)
+    {"prepare": prepare, "phase": phase, "terminate": terminate, "publish": publish, "import": import_release}[a.cmd](a)
 
 
 if __name__ == "__main__":
