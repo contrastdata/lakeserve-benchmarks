@@ -37,6 +37,12 @@ QROOT=""
 rm -f $OUT $OUT.progress
 py() { /opt/venv/bin/python harness/tpcds_bench.py "$@" --suite $SUITE --sf $SF --timeout $TIMEOUT --out $OUT ${QROOT:+--queries-root $QROOT}; }
 drop() { echo 'sync; echo 3 > /proc/sys/vm/drop_caches'; }
+# Runs "$@" on each host of $nodes at once, and fails if it failed on any (a bare wait returns 0 whatever they did).
+on_nodes() {
+  local pids=() h p
+  for h in $nodes; do $S ubuntu@$h "$@" & pids+=($!); done
+  for p in "${pids[@]}"; do wait "$p" || { log "failed on a node: $*"; exit 1; }; done
+}
 
 case $TARGET in
 ls-single|ls-4w)
@@ -44,10 +50,13 @@ ls-single|ls-4w)
   coord=${nodes%% *}
   export LAKESERVE_URL=http://$coord:15080 LAKESERVE_DB=$LSDB LAKESERVE_BUILD=${LS_BUILD:-v${LS_VERSION:-0.1.10}} LAKESERVE_PASSWORD=$LS_PASSWORD
   restart() {
-    for h in $nodes; do $S ubuntu@$h "sudo systemctl stop lakeserve; sudo rm -rf /mnt/nvme/cache/*; sudo sh -c '$(drop)'" & done; wait
+    # The block cache recovers what its directory holds when a server starts, so it is emptied, hidden files too.
+    on_nodes "sudo systemctl stop lakeserve && sudo find /mnt/nvme/cache -mindepth 1 -delete && sudo sh -c '$(drop)'"
     $S ubuntu@$coord 'sudo systemctl start lakeserve'; sleep 3
     for h in ${nodes#* }; do [ "$h" = "$coord" ] || $S ubuntu@$h 'sudo systemctl start lakeserve' & done; wait
-    for _ in $(seq 1 60); do py lakeserve --ping >/dev/null 2>&1 && break; sleep 5; done
+    local up=
+    for _ in $(seq 1 60); do py lakeserve --ping >/dev/null 2>&1 && { up=1; break; }; sleep 5; done
+    [ -n "$up" ] || { log "Lakeserve did not answer within 5 minutes of starting"; exit 1; }
     sleep 20
   }
   ENGINE=lakeserve;;
@@ -64,7 +73,7 @@ ch-ice-single|ch-mt-4n|ch-ice-4n)
   # As ClickHouse documents for a cluster over a data lake (harness/ch_cluster_queries.py writes these statements).
   [ $TARGET = ch-ice-4n ] && QROOT=$PWD/queries/generated/clickhouse-cluster/$SUITE-sf$SF
   restart() {
-    for h in $nodes; do $S ubuntu@$h "sudo systemctl stop clickhouse-server; sudo rm -rf /mnt/nvme/clickhouse-cache/*; sudo sh -c '$(drop)'; sudo systemctl start clickhouse-server" & done; wait
+    on_nodes "sudo systemctl stop clickhouse-server && sudo find /mnt/nvme/clickhouse-cache -mindepth 1 -delete && sudo sh -c '$(drop)' && sudo systemctl start clickhouse-server"
     for h in $nodes; do until curl -fsS "http://$h:8123/ping" >/dev/null 2>&1; do sleep 2; done; done
     # CH_STOP_MERGES=1: no background merges during the run, which a freshly loaded SF=1000 table would otherwise
     # spend most of an hour on; the tables are queried as loaded (used for ch-mt-4n TPC-DS SF=1000).
