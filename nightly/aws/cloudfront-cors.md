@@ -4,5 +4,6 @@ policy `CachingOptimized` (objects carry their own `Cache-Control`: `max-age=300
 file, which never changes) and the managed response headers policy `SimpleCORS` (`Access-Control-Allow-Origin: *`).
 
 The bucket keeps every object as written (its policy denies a PutObject without `If-None-Match: *`) except a few
-named ones, among them `bench/nightly/index.json` and `bench/nightly-smoke/index.json`, which every run replaces. A
+named ones, among them `bench/nightly/index.json`, `bench/nightly/history/*` and their `bench/nightly-smoke/` twins,
+which every run replaces. A
 run's own file is written with `If-None-Match: *` and never changes.

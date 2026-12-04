@@ -252,3 +252,11 @@ svg .hit { cursor: pointer; }
 #nightly-table .board { padding: 10px 24px 14px; }
 .nd-body { padding: 4px 24px 8px; }
 .nd-head h2 { font-family: var(--font-mono) !important; font-size: 18px !important; }
+svg .whisker { stroke: var(--c-lakeserve); stroke-width: 1; opacity: 0.55; }
+svg path.pt.err { stroke: var(--c-databricks); stroke-width: 2; fill: none; }
+.lb.nd tr.row { cursor: pointer; }
+.lb.nd tr.row:hover td { background: color-mix(in oklch, var(--panel-2) 50%, transparent); }
+.lb.nd tr.sel td.nm { color: var(--accent); }
+.card-head h2.mono { font-family: var(--font-mono); font-size: 18px; }
+.nq-controls { padding: 4px 24px 0; }
+#nightly-query[hidden] { display: none; }

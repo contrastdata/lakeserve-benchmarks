@@ -40,9 +40,12 @@ The single-node server first builds Lakeserve at the night's commit, as the rele
    the client's `DONE` (or any host's `FAILED-<role>-<host>`), fetches `TOPOLOGY/output`, and terminates the hosts.
    The client uploads each job's raw results (`SUITE-sfSF-TARGET.jsonl`) and log as the job finishes, so a phase that
    fails part way publishes what it finished.
-3. `publish`: `runs/RUN.json` (every statement: cold time, warm times and their median, errors, answer digests) and
-   `index.json` (every run's totals per cell, the commit, the releases of Lakeserve with their commits) under
-   `bench/nightly/` of the public bucket, which `https://lakeserve.contrastdb.com/bench/nightly/` serves.
+3. `publish`: under `bench/nightly/` of the public bucket, which `https://lakeserve.contrastdb.com/bench/nightly/`
+   serves:
+   - `runs/RUN.json`: the run's every statement (cold time, warm times and their median, errors, answer digests);
+   - `history/TOPOLOGY/SUITE/SF.json`: every run's statements of one cell (cold, warm median, fastest and slowest
+     warm run), which the site charts one statement over time from;
+   - `index.json`: every run's totals per cell, its commit, and the releases of Lakeserve with their commits.
 4. `terminate`: whatever happened, every host of the run.
 
 Every host shuts itself down when its part ends and at the latest after `watchdog_minutes`.

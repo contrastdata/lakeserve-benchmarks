@@ -290,6 +290,20 @@ def cell_of(path, timeout_s):
             "errors": sorted((q for q, s in statements.items() if "error" in s), key=qkey)}
 
 
+def history_entry(run, cell):
+    """A run's statements in a cell's history: per statement [cold, warm median, fastest warm, slowest warm], a value
+    null where the run has none, or the error."""
+    out = {}
+    for q, st in cell["statements"].items():
+        if "error" in st:
+            out[q] = {"error": st["error"][:120]}
+        else:
+            w = st.get("warm_runs") or []
+            out[q] = [st.get("cold"), st.get("warm"), min(w) if w else None, max(w) if w else None]
+    return {"run": run["run"], "sha": run["sha"], "commit_date": run["commit_date"], "date": run["date"],
+            "plan": run["plan"], "q": out}
+
+
 def gh_json(path):
     r = sh("gh", "api", path, check=False)
     return json.loads(r.stdout) if r.returncode == 0 and r.stdout.strip() else None
@@ -364,6 +378,19 @@ def publish(a):
     (work / "index.json").write_text(json.dumps(index, separators=(",", ":")))
     aws("s3", "cp", "--only-show-errors", "--content-type", "application/json", "--cache-control", "public, max-age=300",
         str(work / "index.json"), f"{public}/index.json", region=pr)
+    # Every statement of every cell over time: history/TOPOLOGY/SUITE/SF.json, one file a cell, so the site charts a
+    # statement across all the runs without fetching every run's file.
+    for key, cell in cells.items():
+        name = f"history/{key}.json"
+        got = aws("s3", "cp", f"{public}/{name}", "-", region=pr, check=False)
+        history = json.loads(got.stdout) if got.returncode == 0 and got.stdout.strip() else {"key": key, "runs": []}
+        history["runs"] = [r for r in history["runs"] if r["run"] != a.run] + [history_entry(run, cell)]
+        history["runs"].sort(key=lambda r: (r.get("commit_date") or r["date"], r["date"]))
+        local = work / "history" / f"{key}.json"
+        local.parent.mkdir(parents=True, exist_ok=True)
+        local.write_text(json.dumps(history, separators=(",", ":")))
+        aws("s3", "cp", "--only-show-errors", "--content-type", "application/json", "--cache-control",
+            "public, max-age=300", str(local), f"{public}/{name}", region=pr)
     # A copy beside the run's raw results, in the data bucket.
     aws("s3", "cp", "--only-show-errors", str(work / "run.json"), f"{run_s3(a)}/run.json", check=False)
     ok = sum(1 for p in phases.values() if p["outcome"].startswith("done"))
