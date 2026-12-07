@@ -37,6 +37,9 @@ QROOT=""
 rm -f $OUT $OUT.progress
 py() { /opt/venv/bin/python harness/tpcds_bench.py "$@" --suite $SUITE --sf $SF --timeout $TIMEOUT --out $OUT ${QROOT:+--queries-root $QROOT}; }
 drop() { echo 'sync; echo 3 > /proc/sys/vm/drop_caches'; }
+# Empties directory $1, hidden files too: one rm per entry of its top level, 64 at once. A single find -delete takes
+# seconds per hundred GB of a block cache (8.4 s for 147 GB in 181,000 files, against 1.1 s this way).
+empty() { echo "sudo find $1 -mindepth 1 -maxdepth 1 -print0 | sudo xargs -0 -r -P 64 -n 16 rm -rf"; }
 # Runs "$@" on each host of $nodes at once, and fails if it failed on any (a bare wait returns 0 whatever they did).
 on_nodes() {
   local pids=() h p
@@ -50,14 +53,27 @@ ls-single|ls-4w)
   coord=${nodes%% *}
   export LAKESERVE_URL=http://$coord:15080 LAKESERVE_DB=$LSDB LAKESERVE_BUILD=${LS_BUILD:-v${LS_VERSION:-0.1.10}} LAKESERVE_PASSWORD=$LS_PASSWORD
   restart() {
-    # The block cache recovers what its directory holds when a server starts, so it is emptied, hidden files too.
-    on_nodes "sudo systemctl stop lakeserve && sudo find /mnt/nvme/cache -mindepth 1 -delete && sudo sh -c '$(drop)'"
-    $S ubuntu@$coord 'sudo systemctl start lakeserve'; sleep 3
-    for h in ${nodes#* }; do [ "$h" = "$coord" ] || $S ubuntu@$h 'sudo systemctl start lakeserve' & done; wait
+    # The block cache recovers what its directory holds when a server starts, so it is emptied.
+    on_nodes "sudo systemctl stop lakeserve && $(empty /mnt/nvme/cache) && sudo sh -c '$(drop)'"
+    # The workers start with their coordinator: one that finds it not yet listening tries again a second later.
+    on_nodes 'sudo systemctl start lakeserve'
+    # Up once the coordinator answers HTTP, which it opens after Spark Connect, and every worker holds a connection to
+    # its mesh port; polled on the coordinator itself, as a server answers a request by IP address whatever its
+    # --http-allowed-host. A server is up a fraction of a second after it starts.
+    local workers=$(( $(wc -w <<<"$nodes") - 1 ))
+    $S ubuntu@$coord bash -s <<EOF || { log "Lakeserve was not up within 5 minutes of starting"; exit 1; }
+for _ in \$(seq 1 3000); do
+  [ "\$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:15080/)" != 000 ] &&
+    [ "\$(ss -Htn state established '( sport = :15010 )' | awk '{sub(/:[0-9]+\$/, "", \$4); print \$4}' | sort -u | wc -l)" -ge $workers ] &&
+    exit 0
+  sleep 0.1
+done
+exit 1
+EOF
+    # Then as the client reaches it.
     local up=
-    for _ in $(seq 1 60); do py lakeserve --ping >/dev/null 2>&1 && { up=1; break; }; sleep 5; done
-    [ -n "$up" ] || { log "Lakeserve did not answer within 5 minutes of starting"; exit 1; }
-    sleep 20
+    for _ in 1 2 3 4 5; do py lakeserve --ping >/dev/null 2>&1 && { up=1; break; }; sleep 1; done
+    [ -n "$up" ] || { log "Lakeserve is up but does not answer the client"; exit 1; }
   }
   ENGINE=lakeserve;;
 ch-ice-single|ch-mt-4n|ch-ice-4n)
@@ -73,8 +89,8 @@ ch-ice-single|ch-mt-4n|ch-ice-4n)
   # As ClickHouse documents for a cluster over a data lake (harness/ch_cluster_queries.py writes these statements).
   [ $TARGET = ch-ice-4n ] && QROOT=$PWD/queries/generated/clickhouse-cluster/$SUITE-sf$SF
   restart() {
-    on_nodes "sudo systemctl stop clickhouse-server && sudo find /mnt/nvme/clickhouse-cache -mindepth 1 -delete && sudo sh -c '$(drop)' && sudo systemctl start clickhouse-server"
-    for h in $nodes; do until curl -fsS "http://$h:8123/ping" >/dev/null 2>&1; do sleep 2; done; done
+    on_nodes "sudo systemctl stop clickhouse-server && $(empty /mnt/nvme/clickhouse-cache) && sudo sh -c '$(drop)' && sudo systemctl start clickhouse-server"
+    for h in $nodes; do until curl -fsS "http://$h:8123/ping" >/dev/null 2>&1; do sleep 0.2; done; done
     # CH_STOP_MERGES=1: no background merges during the run, which a freshly loaded SF=1000 table would otherwise
     # spend most of an hour on; the tables are queried as loaded (used for ch-mt-4n TPC-DS SF=1000).
     if [ -n "${CH_STOP_MERGES:-}" ]; then
