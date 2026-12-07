@@ -6,7 +6,7 @@
     python3 site/build.py --serve [PORT]                   # builds, then serves site/dist/
     python3 site/build.py --base /bench/                   # for serving under a path (contrastdb.com/bench)
 
-Three suites (TPC-H, TPC-DS, ClickBench) at scale factors 1 to 1000, two hardware classes, two protocols:
+Three suites (TPC-H, TPC-DS, ClickBench) at scale factors 1 to 1000, two hardware classes, three protocols:
 
   single   one machine with 64 vCPU (m8gd.16xlarge) per engine, every engine reading Iceberg in S3 (ClickHouse on its own
            local MergeTree is not shown here: it skips the S3 work that dominates small queries); Snowflake and
@@ -15,9 +15,12 @@ Three suites (TPC-H, TPC-DS, ClickBench) at scale factors 1 to 1000, two hardwar
            DuckDB runs on one machine only and is not in this class
   cold     every process restarted with its caches and the OS page cache emptied; one pass
   warm     then 3 more passes (2 at SF=1000); the median per statement
+  cold_each  every process restarted with its caches and the OS page cache emptied before each statement (DuckDB: a
+           new process), as ClickBench's cold runs are; measured apart (results/statements/cold-each/, run.sh
+           COLD_EACH=only) for Lakeserve, ClickHouse and DuckDB at SF 1 to 100 and ClickBench
 
 Every number in data.json is computed here from the CSVs under results/statements. A comparison covers the
-statements every engine of its hardware class answers at that suite and scale; a statement over TIMEOUT_S counts as
+statements every engine of its hardware class answers cold and warm at that suite and scale; a statement over TIMEOUT_S counts as
 timed out. In the browser, app.js replaces Lakeserve's numbers with those of its latest whole nightly (SF 1000: weekly) run of each suite, scale
 and topology (published at --nightly) and recomputes every comparison the same way; --print shows data.json's.
 """
@@ -54,7 +57,9 @@ CLASSES = {
     "single": {"label": "Single node", "detail": "One machine with 64 vCPU per engine"},
     "multi": {"label": "Multi-node", "detail": "About 64 vCPU over several machines"},
 }
-PHASES = {"cold": "Cold", "warm": "Warm"}
+PHASES = {"cold": "Cold", "warm": "Warm", "cold_each": "Cold, each statement"}
+# The protocols whose answers decide the statements a comparison covers: cold_each was measured apart, for some engines.
+COMPARED = ("cold", "warm")
 FAMILIES = {
     "lakeserve": {"label": "Lakeserve", "slot": 1},
     "clickhouse": {"label": "ClickHouse", "slot": 2},
@@ -111,6 +116,7 @@ DID_NOT_FINISH = {
 TIMEOUT_S = 300
 
 RUN_DATE = "2026-12-02"
+COLD_EACH_DATE = "2026-12-07"
 
 
 @functools.lru_cache(maxsize=None)
@@ -135,6 +141,12 @@ def source(suite, sf, target):
     return (rel, {"sf": sf}) if (ROOT / rel).exists() else None
 
 
+def cold_each_source(suite, sf, target):
+    """The results file of a target's cold_each pass, measured apart, or None."""
+    rel = f"results/statements/cold-each/{COLD_EACH_DATE}-{suite}-sf{sf}-{target}.csv"
+    return rel if (ROOT / rel).exists() else None
+
+
 def collect(suite, sf, target):
     """Per protocol: per statement value (cold: the one pass; warm: median of passes), errors, rows used."""
     src = source(suite, sf, target)
@@ -147,7 +159,8 @@ def collect(suite, sf, target):
     errors = {p: {} for p in PHASES}
     digests = collections.defaultdict(set)
     rows = 0
-    for r in read_csv(rel):
+    each = cold_each_source(suite, sf, target)
+    for r in read_csv(rel) + (read_csv(each) if each else []):
         if any(r[k] != v for k, v in where.items()) or r["phase"] not in PHASES or r["seed"] != "qual":
             continue
         rows += 1
@@ -164,8 +177,11 @@ def collect(suite, sf, target):
         v = {q: (statistics.median(s) if p == "warm" else s[0]) for q, s in samples[p].items() if q not in errors[p]}
         if v:
             values[p] = {q: round(x, 4) for q, x in sorted(v.items(), key=lambda kv: qkey(kv[0]))}
-    return {"file": rel, "where": where, "rows": rows, "values": values, "errors": errors,
-            "digests": {q: sorted(d) for q, d in digests.items()}}
+    out = {"file": rel, "where": where, "rows": rows, "values": values, "errors": errors,
+           "digests": {q: sorted(d) for q, d in digests.items()}}
+    if each:
+        out["cold_each_file"] = each
+    return out
 
 
 def build_suite(suite):
@@ -178,7 +194,7 @@ def build_suite(suite):
         common, summary = {}, {}
         for cls in CLASSES:
             members = {t: c for t, c in targets.items() if TARGETS[t]["class"] in (cls, "both")}
-            answered = [set(v) for c in members.values() for v in c["values"].values()]
+            answered = [set(v) for c in members.values() for p, v in c["values"].items() if p in COMPARED]
             common[cls] = sorted(set.intersection(*answered), key=qkey) if answered else []
             summary[cls] = {}
             for t, c in members.items():
@@ -209,7 +225,8 @@ def git(*args):
 
 def build(base=None, nightly=NIGHTLY_URL):
     suites = {s: build_suite(s) for s in SUITES}
-    files = sorted({c["file"] for s in suites.values() for sc in s["scales"].values() for c in sc["targets"].values()})
+    files = sorted({f for s in suites.values() for sc in s["scales"].values() for c in sc["targets"].values()
+                    for f in (c["file"], c.get("cold_each_file")) if f})
     commit = git("log", "-1", "--format=%H", "--", "results")
     data = {
         "meta": {"commit": commit, "commit_short": commit[:7], "commit_date": git("log", "-1", "--format=%cs", "--", "results"),

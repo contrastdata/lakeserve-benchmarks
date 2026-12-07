@@ -195,7 +195,7 @@ function charts(host, cls, ids) {
   for (const q of common) grid.append(miniChart(q, engines, v));
   host.append(grid);
   host.append(el("div", { class: "foot-links" }, "Source:",
-    engines.map((t) => el("a", { href: sc.targets[t].url || ghUrl(sc.targets[t].file), title: Object.entries(sc.targets[t].where).map(([k, x]) => `${k}=${x}`).join(", "), text: `${label(t)} ↗` })),
+    engines.map((t) => el("a", { href: (phase === "cold_each" && sc.targets[t].cold_each_file ? ghUrl(sc.targets[t].cold_each_file) : null) || sc.targets[t].url || ghUrl(sc.targets[t].file), title: Object.entries(sc.targets[t].where).map(([k, x]) => `${k}=${x}`).join(", "), text: `${label(t)} ↗` })),
     el("button", { type: "button", onclick: () => downloadCsv(`${state.suite}-sf${state.sf}-${T(ids[0]).class}-${phase}.csv`, ["statement", ...ids.map(label)], common.map((q) => [q, ...ids.map((t) => v(t)[q])])) }, "Download CSV")));
 }
 
@@ -311,17 +311,23 @@ async function getJson(url, opts = {}) {
   return r.json();
 }
 
-// A nightly cell (orchestrate.py cell_of) in build.py's collect() shape: values and errors per protocol.
-function nightlyTarget(cell, run, base) {
-  const values = { cold: {}, warm: {} }, errors = { cold: {}, warm: {} }, digests = {};
+// A nightly cell (orchestrate.py cell_of) in build.py's collect() shape: values and errors per protocol. A run without
+// cold_each (before 2026-12-08) keeps the cold_each of before (data.json's), from the same hardware and tables.
+function nightlyTarget(cell, run, base, before) {
+  const values = { cold: {}, warm: {}, cold_each: {} }, errors = { cold: {}, warm: {}, cold_each: {} }, digests = {};
   for (const [q, st] of Object.entries(cell.statements)) {
-    for (const p of ["cold", "warm"]) {
+    for (const p of ["cold", "warm", "cold_each"]) {
       if (st[p] != null) values[p][q] = st[p];
       else if (st.error) errors[p][q] = st.error;
+      else if (p === "cold_each" && st.cold_each_error) errors[p][q] = st.cold_each_error;
     }
     if (st.digests) digests[q] = st.digests;
   }
-  for (const p of ["cold", "warm"]) if (!Object.keys(values[p]).length) delete values[p];
+  for (const p of ["cold", "warm", "cold_each"]) if (!Object.keys(values[p]).length) delete values[p];
+  if (!values.cold_each && before && before.values.cold_each) {
+    values.cold_each = before.values.cold_each;
+    errors.cold_each = (before.errors && before.errors.cold_each) || {};
+  }
   const info = { run: run.run, sha: run.sha, ref: run.ref, date: run.date, commit_date: run.commit_date };
   return { url: `${base}runs/${run.run}.json`, where: { run: run.run }, values, errors, digests, run: info };
 }
@@ -331,7 +337,8 @@ function summarize(sc) {
   sc.common = {}; sc.summary = {};
   for (const cls of Object.keys(DATA.classes)) {
     const members = Object.keys(sc.targets).filter((t) => T(t).class === cls || T(t).class === "both");
-    const answered = members.flatMap((t) => Object.values(sc.targets[t].values).map((v) => new Set(Object.keys(v))));
+    // As build.py's COMPARED: cold_each, measured apart for some engines, doesn't narrow the comparison.
+    const answered = members.flatMap((t) => Object.entries(sc.targets[t].values).filter(([p]) => p !== "cold_each").map(([, v]) => new Set(Object.keys(v))));
     const common = answered.length ? [...answered[0]].filter((q) => answered.every((s) => s.has(q))).sort(qcmp) : [];
     sc.common[cls] = common;
     sc.summary[cls] = {};
@@ -406,7 +413,7 @@ async function loadNightly() {
     const [topo, suite, sf] = p.key.split("/");
     const scales = DATA.suites[suite].scales;
     scales[sf] = scales[sf] || { common: {}, targets: {}, summary: {}, dnf: {} };
-    scales[sf].targets[LS_TARGET[topo]] = nightlyTarget(p.cell, p.run, base);
+    scales[sf].targets[LS_TARGET[topo]] = nightlyTarget(p.cell, p.run, base, scales[sf].targets[LS_TARGET[topo]]);
     if (scales[sf].dnf) delete scales[sf].dnf[LS_TARGET[topo]];
     touched.add(scales[sf]);
   }
