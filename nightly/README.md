@@ -38,6 +38,11 @@ passes after the first, which all read objects S3 served minutes before; the fir
 is the published protocol, which the comparison with the other engines shows. Runs before 2026-12-05 have one cold
 pass, and only the first.
 
+After the warm passes, each job runs every statement once more with every server restarted, its caches and the OS
+page cache emptied, before each one (`cold_each` in `config.json`, `COLD_EACH` in `run.sh`), as ClickBench's cold runs
+are: no statement finds what the one before it read. The site shows it as **Cold, each statement**. A restart takes a
+few seconds (`restart()` in `run.sh`). The passes before it are unchanged, as it runs last.
+
 The two topologies run one after the other, so they never read the same tables from S3 at the same time, each on
 hosts started for the run (on demand, `us-west-2`, beside the data) and terminated after it:
 
@@ -79,7 +84,11 @@ account numbers (`orchestrate.py` scrubs error messages).
 ## Running it by hand
 
 Actions → Nightly → Run workflow: `ref` measures another commit, tag or branch of Lakeserve (a release, to place it
-on the chart), `plan` chooses the jobs, and `publish` off keeps the results out of the site. `smoke` tries a change
+on the chart), `plan` chooses the jobs, and `publish` off keeps the results out of the site.
+
+To see a run on the page before (or instead of) publishing it, `orchestrate.py publish --run RUN --to DIR` writes its
+files under `DIR`, merged with what the site has published, read over HTTPS. Serve the site with `DIR` beside it and
+open `nightly.html?nightly=DIR/`. `smoke` tries a change
 to the run itself on small hosts in about 40 minutes.
 
 ## AWS
