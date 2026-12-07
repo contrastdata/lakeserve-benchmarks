@@ -93,7 +93,11 @@ ch-ice-single|ch-mt-4n|ch-ice-4n)
   # As ClickHouse documents for a cluster over a data lake (harness/ch_cluster_queries.py writes these statements).
   [ $TARGET = ch-ice-4n ] && QROOT=$PWD/queries/generated/clickhouse-cluster/$SUITE-sf$SF
   restart() {
-    on_nodes "sudo systemctl stop clickhouse-server && $(empty /mnt/nvme/clickhouse-cache) && sudo sh -c '$(drop)' && sudo systemctl start clickhouse-server"
+    # The cold_each pass (CH_KILL) stops the servers with SIGKILL: a graceful stop of a cluster node waits about 30 s
+    # for the other nodes' connections to close, before every statement. Each starts afresh either way.
+    local stop="sudo systemctl stop clickhouse-server"
+    [ -z "${CH_KILL:-}" ] || stop="sudo systemctl kill -s KILL clickhouse-server; $stop"
+    on_nodes "$stop && $(empty /mnt/nvme/clickhouse-cache) && sudo sh -c '$(drop)' && sudo systemctl start clickhouse-server"
     for h in $nodes; do until curl -fsS "http://$h:8123/ping" >/dev/null 2>&1; do sleep 0.2; done; done
     # CH_STOP_MERGES=1: no background merges during the run, which a freshly loaded SF=1000 table would otherwise
     # spend most of an hour on; the tables are queried as loaded (used for ch-mt-4n TPC-DS SF=1000).
@@ -147,7 +151,7 @@ fi
 if [ "${COLD_EACH:-0}" != 0 ]; then
   log "cold, each statement"
   export -f restart on_nodes empty drop log py
-  export S nodes coord OUT SUITE SF TIMEOUT QROOT
+  export S nodes coord OUT SUITE SF TIMEOUT QROOT CH_KILL=1
   # Without the passes before (COLD_EACH=only), every statement.
   [ -s $OUT ] && list=$(python3 harness/timeouts.py $OUT warm-list "$all") || list=$all
   py $ENGINE --config $TARGET --phase cold_each --seeds qual --passes 1 --queries "$list" --restart 'set -euo pipefail; restart'
