@@ -20,6 +20,7 @@ import json
 import os
 import pathlib
 import re
+import subprocess
 import sys
 import time
 import uuid
@@ -262,11 +263,15 @@ def main():
     p.add_argument("--protocol", help="phases run one after another in this process, for an embedded engine whose caches "
                    "die with it: 'cold=qual*1;warm=qual*3' (overrides --phase/--seeds/--passes)")
     p.add_argument("--name", help="label for the kept results, by default the engine")
+    p.add_argument("--restart", help="a bash command run before each statement, untimed, after which the harness "
+                   "connects again: each statement on servers started afresh (run.sh's COLD_EACH)")
     if "--ping" in sys.argv:
         sys.argv += ["--phase", "ping", "--out", "/dev/null"]
     a = p.parse_args()
-    eng = {"duckdb": DuckDB, "lakeserve": Lakeserve, "clickhouse": ClickHouse, "databricks": Databricks,
-           "snowflake": Snowflake}[a.engine](a)
+    engine = {"duckdb": DuckDB, "lakeserve": Lakeserve, "clickhouse": ClickHouse, "databricks": Databricks,
+              "snowflake": Snowflake}[a.engine]
+    a.connect = lambda: engine(a)
+    eng = a.connect()
     if a.ping:
         eng.sql("SELECT 1")
         return
@@ -312,6 +317,17 @@ def run_phase(a, eng, qroot, want, out):
                        "phase": a.phase, "version": eng.version, "ts": time.time()}
                 a.progress.write(f"{time.time():.0f} start {a.phase} p{ps} {seed} {qid}\n")
                 a.progress.flush()
+                if a.restart:
+                    # The servers restart with their caches emptied, which ends the session: a new one, untimed.
+                    try:
+                        subprocess.run(["bash", "-c", a.restart], check=True, timeout=600)
+                        eng = a.connect()
+                    except Exception as e:  # noqa: BLE001
+                        rec.update({"s": 0.0, "error": f"could not restart before the statement: {str(e)[:300]}"})
+                        out.write(json.dumps(rec) + "\n")
+                        out.flush()
+                        print(f"{a.engine} sf{a.sf} {a.phase} p{ps} {seed} {qid} restart failed: {e}", flush=True)
+                        continue
                 rx0 = net_rx()
                 t0 = time.perf_counter()
                 try:

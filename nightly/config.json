@@ -7,6 +7,7 @@
   "rust_toolchain": "1.99.0",
   "timeout_s": 300,
   "cold_passes": 4,
+  "cold_each": true,
   "hosts": {
     "single": {"standalone": "m8gd.16xlarge", "client": "m8gd.xlarge"},
     "multi": {"coordinator": "m8gd.xlarge", "worker": "m8gd.4xlarge", "workers": 4, "client": "m8gd.xlarge"}

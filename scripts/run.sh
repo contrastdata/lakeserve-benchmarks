@@ -6,8 +6,11 @@
 #          COLD_PASSES=N (default 1; the nightly runs use 4) does this N times, Lakeserve and ClickHouse only
 #   warm:  then 3 more passes (2 at SF=1000) in the same processes, after the last cold pass; the median per statement
 #          is reported
+#   cold_each: with COLD_EACH=1 (default 0; the nightly runs set it), Lakeserve and ClickHouse only, then one more pass
+#          with every node restarted, its caches and the OS page cache emptied, before each statement, as ClickBench's
+#          cold runs are
 #   A statement taking longer than TIMEOUT (300 s) is stopped and counts as timed out; one that timed out cold is not
-#   run again warm (harness/timeouts.py records it as timed out in every warm pass).
+#   run again warm or cold_each (harness/timeouts.py records it as timed out in every pass it skips).
 # Targets (hosts in scripts/config.env):
 #   ls-single   Lakeserve standalone, 1 m8gd.16xlarge (LS1)
 #   ls-4w       Lakeserve, coordinator m8gd.xlarge (LSC) and 4 workers m8gd.4xlarge (LSW)
@@ -129,6 +132,15 @@ for i in $(seq 1 $((COLD_PASSES - 1))); do
 done
 py $ENGINE --config $TARGET --phase warm --seeds qual --passes $WARM --queries "$(python3 harness/timeouts.py $OUT warm-list "$all")"
 python3 harness/timeouts.py $OUT record-skipped $WARM
+# Then each statement alone on servers restarted afresh, after the warm passes, so that the passes before are as they were.
+if [ "${COLD_EACH:-0}" = 1 ]; then
+  log "cold, each statement"
+  export -f restart on_nodes empty drop log py
+  export S nodes coord OUT SUITE SF TIMEOUT QROOT
+  py $ENGINE --config $TARGET --phase cold_each --seeds qual --passes 1 --queries "$(python3 harness/timeouts.py $OUT warm-list "$all")" \
+    --restart 'set -euo pipefail; restart'
+  python3 harness/timeouts.py $OUT record-skipped 1 cold_each
+fi
 # Keep ClickHouse's query_log: a stop can kill the server before it flushes.
 if [ $ENGINE = clickhouse ]; then for h in $nodes; do $S ubuntu@$h 'clickhouse-client -q "SYSTEM FLUSH LOGS"' || true; done; fi
 log "done $TARGET $SUITE sf$SF"

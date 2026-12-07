@@ -86,7 +86,7 @@ def prepare(a):
         "RUN": a.run, "PLAN": a.plan, "JOBS": jobs, "LS_SHA": a.sha, "LS_REF": a.ref or a.sha,
         "BENCH_SHA": bench_sha, "BENCH_REPO": os.environ.get("GITHUB_REPOSITORY", "contrastdata/lakeserve-benchmarks"),
         "LS_REPO": CONFIG["lakeserve_repo"], "RUST_TOOLCHAIN": CONFIG["rust_toolchain"], "TIMEOUT": str(CONFIG["timeout_s"]),
-        "COLD_PASSES": str(CONFIG.get("cold_passes", 1)),
+        "COLD_PASSES": str(CONFIG.get("cold_passes", 1)), "COLD_EACH": "1" if CONFIG.get("cold_each") else "0",
         "REGION": REGION, "BUCKET": data,
     }
     # host.sh sources this file: quoted, so JOBS (several jobs, space-separated) stays one value.
@@ -279,8 +279,12 @@ def cell_of(path, timeout_s):
     With several cold passes (config.json's cold_passes, each on servers started afresh with their caches emptied),
     cold is still the first, the one the published protocol has, cold_runs is every pass, and cold_median is the median
     of the passes after the first: the first reads objects that S3 hasn't served for a day, which is slower by an amount
-    that varies from night to night, so the over-time page charts cold_median."""
-    cold, warm, errors, digests = {}, {}, {}, {}
+    that varies from night to night, so the over-time page charts cold_median.
+
+    With config.json's cold_each, cold_each is the time of a last pass with every server restarted, its caches and the
+    OS page cache emptied, before each statement (as ClickBench's cold runs are); a statement that failed only there
+    keeps its other times, with cold_each_error."""
+    cold, warm, cold_each, errors, digests = {}, {}, {}, {}, {}
     for line in path.read_text().splitlines():
         if not line.strip():
             continue
@@ -298,10 +302,12 @@ def cell_of(path, timeout_s):
             cold.setdefault(q, {})[int(r.get("pass", 0))] = float(r["s"])
         elif phase == "warm":
             warm.setdefault(q, []).append(float(r["s"]))
+        elif phase == "cold_each":
+            cold_each[q] = float(r["s"])
         if r.get("digest"):
             digests.setdefault(q, set()).add(r["digest"])
     statements = {}
-    for q in sorted(set(cold) | set(warm) | set(errors.get("cold", {})) | set(errors.get("warm", {})), key=qkey):
+    for q in sorted(set(cold) | set(warm) | set(cold_each) | {q for e in errors.values() for q in e}, key=qkey):
         s = {}
         if q in cold and 0 in cold[q]:
             s["cold"] = round(cold[q][0], 4)
@@ -313,9 +319,13 @@ def cell_of(path, timeout_s):
         if q in warm and q not in errors.get("warm", {}):
             s["warm"] = round(statistics.median(warm[q]), 4)
             s["warm_runs"] = [round(x, 4) for x in warm[q]]
+        if q in cold_each and q not in errors.get("cold_each", {}):
+            s["cold_each"] = round(cold_each[q], 4)
         err = errors.get("warm", {}).get(q) or errors.get("cold", {}).get(q)
         if err:
             s["error"] = err
+        elif q in errors.get("cold_each", {}):
+            s["cold_each_error"] = errors["cold_each"][q]
         if q in digests:
             s["digests"] = sorted(digests[q])
         statements[q] = s
@@ -325,15 +335,16 @@ def cell_of(path, timeout_s):
         return {"sum": round(sum(xs), 4), "geo": round(geomean(xs), 5) if xs else None, "n": len(xs)}
 
     out = {"statements": statements, "cold": totals("cold"), "warm": totals("warm")}
-    if any("cold_median" in st for st in statements.values()):
-        out["cold_median"] = totals("cold_median")
+    for extra in ("cold_median", "cold_each"):
+        if any(extra in st for st in statements.values()):
+            out[extra] = totals(extra)
     return {**out, "errors": sorted((q for q, s in statements.items() if "error" in s), key=qkey)}
 
 
 def history_entry(run, cell):
     """A run's statements in a cell's history: per statement [cold, warm median, fastest warm, slowest warm], then, for a
-    run with several cold passes, [cold_median, fastest, slowest of the passes after the first]; a value null where the
-    run has none, or the error."""
+    run with several cold passes, [cold_median, fastest, slowest of the passes after the first], then, for a run with
+    cold_each, [cold_each] at index 7; a value null where the run has none, or the error."""
     out = {}
     for q, st in cell["statements"].items():
         if "error" in st:
@@ -344,6 +355,8 @@ def history_entry(run, cell):
             later = (st.get("cold_runs") or [])[1:]
             if "cold_median" in st and later:
                 out[q] += [st["cold_median"], min(later), max(later)]
+            if "cold_each" in st:
+                out[q] += [None] * (7 - len(out[q])) + [st["cold_each"]]
     return {"run": run["run"], "sha": run["sha"], "ref": run["ref"], "commit_date": run["commit_date"], "date": run["date"],
             "plan": run["plan"], "q": out}
 
@@ -369,8 +382,14 @@ def releases():
     return sorted(out, key=lambda r: r["commit_date"] or r["date"] or "")
 
 
+PUBLIC_URL = "https://lakeserve.contrastdb.com"
+
+
 def publish(a):
-    cfg = env_aws()
+    """With --to DIR, the files are written under DIR instead, merged with what the site has published (read over
+    HTTPS), for a look at a run before or instead of publishing it: serve DIR and open nightly.html?nightly=URL."""
+    to = getattr(a, "to", None)
+    cfg = None if to else env_aws()
     meta = json.loads((WORK / a.run / "meta.json").read_text())
     plan = meta["PLAN"]
     prefix = CONFIG["public_prefix"][plan]
@@ -397,10 +416,13 @@ def publish(a):
         "subject": ((info.get("message") or "").splitlines()[0][:200] if info.get("message") else meta.get("SUBJECT", "")),
         "bench_sha": meta["BENCH_SHA"], "phases": phases, "cells": cells,
     }
-    public = f"s3://{cfg['public_bucket']}/{prefix}"
-    pr = cfg["public_region"]
     work = WORK / a.run
     (work / "run.json").write_text(json.dumps(run, separators=(",", ":")))
+    if to:
+        publish_to(pathlib.Path(to), prefix, run, cells, work)
+        return
+    public = f"s3://{cfg['public_bucket']}/{prefix}"
+    pr = cfg["public_region"]
     # The public bucket is write-once but for the index (DenyReplacingReleases in its policy): a run's file is created
     # only if no object has its name, so a published run never changes.
     put = aws("s3api", "put-object", "--bucket", cfg["public_bucket"], "--key", f"{prefix}/runs/{a.run}.json",
@@ -409,21 +431,8 @@ def publish(a):
     if put.returncode and "PreconditionFailed" not in put.stderr:
         raise SystemExit(f"could not publish runs/{a.run}.json: {put.stderr.strip()[-300:]}")
     existing = aws("s3", "cp", f"{public}/index.json", "-", region=pr, check=False)
-    index = json.loads(existing.stdout) if existing.returncode == 0 and existing.stdout.strip() else {"runs": []}
-    summary = {k: v for k, v in run.items() if k not in ("cells", "bench_sha")}
-    summary["cells"] = {key: {**{p: c[p] for p in ("cold", "warm", "cold_median") if p in c}, "errors": len(c["errors"])}
-                        for key, c in cells.items()}
-    index["runs"] = [r for r in index["runs"] if r["run"] != a.run] + [summary]
-    index["runs"].sort(key=lambda r: (r.get("commit_date") or r["date"], r["date"]))
-    index.update({
-        "updated": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-        "lakeserve_repo": f"https://github.com/{CONFIG['lakeserve_repo']}",
-        "bench_repo": f"https://github.com/{meta['BENCH_REPO']}",
-        "releases": releases(),
-        "topologies": {"single": "1 × m8gd.16xlarge, standalone (lakeserve start)",
-                       "multi": "1 m8gd.xlarge coordinator + 4 × m8gd.4xlarge workers"},
-        "timeout_s": CONFIG["timeout_s"],
-    })
+    index = with_run(json.loads(existing.stdout) if existing.returncode == 0 and existing.stdout.strip() else None,
+                     run, cells, meta)
     (work / "index.json").write_text(json.dumps(index, separators=(",", ":")))
     aws("s3", "cp", "--only-show-errors", "--content-type", "application/json", "--cache-control", "public, max-age=300",
         str(work / "index.json"), f"{public}/index.json", region=pr)
@@ -432,9 +441,8 @@ def publish(a):
     for key, cell in cells.items():
         name = f"history/{key}.json"
         got = aws("s3", "cp", f"{public}/{name}", "-", region=pr, check=False)
-        history = json.loads(got.stdout) if got.returncode == 0 and got.stdout.strip() else {"key": key, "runs": []}
-        history["runs"] = [r for r in history["runs"] if r["run"] != a.run] + [history_entry(run, cell)]
-        history["runs"].sort(key=lambda r: (r.get("commit_date") or r["date"], r["date"]))
+        history = with_entry(json.loads(got.stdout) if got.returncode == 0 and got.stdout.strip() else None,
+                             key, run, cell)
         local = work / "history" / f"{key}.json"
         local.parent.mkdir(parents=True, exist_ok=True)
         local.write_text(json.dumps(history, separators=(",", ":")))
@@ -445,6 +453,71 @@ def publish(a):
     ok = sum(1 for p in phases.values() if p["outcome"].startswith("done"))
     print(f"published {len(cells)} cells of {a.run} ({ok}/2 topologies finished) to {prefix}/; "
           f"{len(index['runs'])} runs in the index")
+
+
+def with_run(index, run, cells, meta):
+    """index.json (None where there is none yet) with the run in it, in place of an earlier copy of it."""
+    index = index or {"runs": []}
+    summary = {k: v for k, v in run.items() if k not in ("cells", "bench_sha")}
+    summary["cells"] = {key: {**{p: c[p] for p in ("cold", "warm", "cold_median", "cold_each") if p in c},
+                              "errors": len(c["errors"])}
+                        for key, c in cells.items()}
+    index["runs"] = [r for r in index["runs"] if r["run"] != run["run"]] + [summary]
+    index["runs"].sort(key=lambda r: (r.get("commit_date") or r["date"], r["date"]))
+    index.update({
+        "updated": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "lakeserve_repo": f"https://github.com/{CONFIG['lakeserve_repo']}",
+        "bench_repo": f"https://github.com/{meta['BENCH_REPO']}",
+        "releases": releases(),
+        "topologies": {"single": "1 × m8gd.16xlarge, standalone (lakeserve start)",
+                       "multi": "1 m8gd.xlarge coordinator + 4 × m8gd.4xlarge workers"},
+        "timeout_s": CONFIG["timeout_s"],
+    })
+    return index
+
+
+def with_entry(history, key, run, cell):
+    """A cell's history (None where there is none yet) with the run's entry in it."""
+    history = history or {"key": key, "runs": []}
+    history["runs"] = [r for r in history["runs"] if r["run"] != run["run"]] + [history_entry(run, cell)]
+    history["runs"].sort(key=lambda r: (r.get("commit_date") or r["date"], r["date"]))
+    return history
+
+
+def publish_to(out, prefix, run, cells, work):
+    """publish --to: the run, the index and the histories under out, from what PUBLIC_URL serves and the run."""
+    import urllib.request
+
+    def get(name):
+        try:
+            with urllib.request.urlopen(f"{PUBLIC_URL}/{prefix}/{name}", timeout=60) as r:
+                return json.loads(r.read())
+        except Exception:  # noqa: BLE001 (nothing published yet)
+            return None
+
+    def put(name, doc):
+        path = out / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(doc, separators=(",", ":")))
+
+    meta = json.loads((work / "meta.json").read_text())
+    put(f"runs/{run['run']}.json", run)
+    index = with_run(get("index.json"), run, cells, meta)
+    # The runs the index names, so that the page shows each against the run before it.
+    for r in index["runs"]:
+        if r["run"] != run["run"] and not (out / "runs" / f"{r['run']}.json").exists():
+            doc = get(f"runs/{r['run']}.json")
+            if doc:
+                put(f"runs/{r['run']}.json", doc)
+    put("index.json", index)
+    for key, cell in cells.items():
+        put(f"history/{key}.json", with_entry(get(f"history/{key}.json"), key, run, cell))
+    # The other cells' histories as published (SF 1000 for a daily run).
+    for key in {k for r in index["runs"] for k in r["cells"]} - set(cells):
+        doc = get(f"history/{key}.json")
+        if doc:
+            put(f"history/{key}.json", doc)
+    print(f"wrote {len(cells)} cells of {run['run']} and {len(index['runs'])} runs in the index under {out}")
 
 
 def import_release(a):
@@ -497,8 +570,10 @@ def main():
     p.add_argument("--run", required=True)
     p.add_argument("--topology", required=True, choices=["single", "multi"])
     p.add_argument("--plan", required=True, choices=sorted(CONFIG["plans"]))
-    for name in ("terminate", "publish"):
-        sub.add_parser(name).add_argument("--run", required=True)
+    sub.add_parser("terminate").add_argument("--run", required=True)
+    p = sub.add_parser("publish")
+    p.add_argument("--run", required=True)
+    p.add_argument("--to", help="a directory to write the files to instead of the public bucket (publish's docstring)")
     p = sub.add_parser("import")
     p.add_argument("--tag", required=True)
     p.add_argument("--date", required=True, help="the release's date, ISO 8601: where the run is placed")

@@ -9,6 +9,8 @@ const NSUITES = { tpch: "TPC-H", tpcds: "TPC-DS", clickbench: "ClickBench" };
 // the fastest and slowest of the runs it is the median of. cold_median is the median of the cold passes after the
 // first, each on servers started afresh with their caches emptied; the first pass, which reads objects S3 hasn't served
 // for a day, varies from night to night by more than most changes do, so it is shown apart, as "Cold, first run".
+// cold_each is a last pass with every server restarted, its caches emptied, before each statement, as ClickBench's cold
+// runs are: no statement finds what the one before it read.
 const NPHASES = {
   warm: { name: "Warm", label: "warm, median", at: [1, 2, 3], runs: "warm runs",
           foot: "Warm · the median of the warm runs, with the fastest and slowest of them" },
@@ -16,6 +18,8 @@ const NPHASES = {
                  foot: "Cold · the median of the cold runs after the first, each after every server restarted with its caches emptied, with the fastest and slowest of them" },
   cold: { name: "Cold, first run", label: "cold, first run", at: [0, null, null], runs: null,
           foot: "Cold, first run · the first run after every server restarted with its caches emptied, the protocol of the published comparison" },
+  cold_each: { name: "Cold, each statement", label: "cold, each statement", at: [7, null, null], runs: null,
+               foot: "Cold, each statement · every server restarted with its caches and the OS page cache emptied before each statement, as ClickBench's cold runs are" },
 };
 let NIGHTLY = null, NBASE = "";
 const nDetails = new Map();
@@ -292,7 +296,8 @@ async function nDetail(host, runId) {
   const rows = Object.entries(c.statements).map(([q, s]) => {
     const a = s[NSTATE.phase], b = p && p.statements[q] && p.statements[q][NSTATE.phase];
     const changed = p && p.statements[q] && s.digests && p.statements[q].digests && s.digests.join() !== p.statements[q].digests.join();
-    return { q, a, b, r: a != null && b != null ? a / b : null, err: s.error, changed };
+    const err = s.error || (NSTATE.phase === "cold_each" ? s.cold_each_error : null);
+    return { q, a, b, r: a != null && b != null ? a / b : null, err, changed };
   }).sort((x, y) => (y.err ? 1e9 : y.r == null ? 0 : Math.abs(Math.log(y.r)) * Math.max(y.a, y.b))
                   - (x.err ? 1e9 : x.r == null ? 0 : Math.abs(Math.log(x.r)) * Math.max(x.a, x.b)));
   const run = pts[i].run;
@@ -345,7 +350,9 @@ function nRender() {
   if (!pts.length) {
     chartCard.replaceChildren(el("p", { class: "card-note", text: NSTATE.phase === "cold_median"
       ? `No nightly run of ${name} on this hardware has repeated its cold pass yet: "Cold, first run" has the runs before.`
-      : `No nightly run has measured ${name} on this hardware yet.` }));
+      : NSTATE.phase === "cold_each"
+        ? `No nightly run of ${name} on this hardware has restarted its servers before each statement yet: "Cold, first run" has the runs before.`
+        : `No nightly run has measured ${name} on this hardware yet.` }));
   } else {
     const last = pts[pts.length - 1];
     chartCard.replaceChildren(

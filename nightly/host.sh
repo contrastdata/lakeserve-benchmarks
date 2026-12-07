@@ -51,6 +51,7 @@ MESH_SECRET=$MESH_SECRET
 LS_BUILD=main-${LS_SHA:0:9}
 TIMEOUT=$TIMEOUT
 COLD_PASSES=${COLD_PASSES:-1}
+COLD_EACH=${COLD_EACH:-0}
 ENV
 
 # Lakeserve at LS_SHA, built as the release workflow builds it (profile fast-release), on the instance-store disks.
