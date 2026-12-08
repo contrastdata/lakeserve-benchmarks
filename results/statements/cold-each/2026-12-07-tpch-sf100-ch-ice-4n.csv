@@ -1,0 +1,25 @@
+engine,version,config,run,sf,phase,seed,query,pass,seconds,rows,digest,error,cpu_s,rx_mb
+clickhouse,26.11.5.8,ch-ice-4n,,100,cold_each,qual,q01,0,4.1655,4,15039b6724e53287,,,0.0
+clickhouse,26.11.5.8,ch-ice-4n,,100,cold_each,qual,q02,0,3.7551,100,2c8d04d9f6bcd7a9,,,0.0
+clickhouse,26.11.5.8,ch-ice-4n,,100,cold_each,qual,q03,0,64.881,10,f1b4ef1aac2f7880,,,0.0
+clickhouse,26.11.5.8,ch-ice-4n,,100,cold_each,qual,q05,0,312.5887,,,"Code: 159. DB::Exception: Timeout exceeded: elapsed 312227.601 ms, maximum: 300000.000 ms. (TIMEOUT_EXCEEDED) (version 26.11.5.8 (official build))
+",,
+clickhouse,26.11.5.8,ch-ice-4n,,100,cold_each,qual,q06,0,2.0184,1,21cd400debc1d185,,,0.0
+clickhouse,26.11.5.8,ch-ice-4n,,100,cold_each,qual,q07,0,10.3472,4,a75c918602794805,,,0.0
+clickhouse,26.11.5.8,ch-ice-4n,,100,cold_each,qual,q08,0,149.0496,2,8b8fca2437957690,,,0.0
+clickhouse,26.11.5.8,ch-ice-4n,,100,cold_each,qual,q09,0,309.3718,,,"Code: 159. DB::Exception: Timeout exceeded: elapsed 308852.519 ms, maximum: 300000.000 ms. (TIMEOUT_EXCEEDED) (version 26.11.5.8 (official build))
+",,
+clickhouse,26.11.5.8,ch-ice-4n,,100,cold_each,qual,q10,0,10.0194,20,b8b80630028ddfa9,,,0.0
+clickhouse,26.11.5.8,ch-ice-4n,,100,cold_each,qual,q11,0,5.3468,92698,cb80d57cfe85b21b,,,0.7
+clickhouse,26.11.5.8,ch-ice-4n,,100,cold_each,qual,q12,0,9.1346,2,340ea3eaa8421b3d,,,0.0
+clickhouse,26.11.5.8,ch-ice-4n,,100,cold_each,qual,q13,0,8.8846,45,604dee11295e7ff0,,,0.0
+clickhouse,26.11.5.8,ch-ice-4n,,100,cold_each,qual,q14,0,2.3333,1,8490e034d858d58d,,,0.0
+clickhouse,26.11.5.8,ch-ice-4n,,100,cold_each,qual,q15,0,2.6795,1,cae52a1c73917b20,,,0.0
+clickhouse,26.11.5.8,ch-ice-4n,,100,cold_each,qual,q16,0,3.6178,27840,638b25d67430688d,,,0.3
+clickhouse,26.11.5.8,ch-ice-4n,,100,cold_each,qual,q17,0,16.1203,1,f6bfdf050c204c66,,,0.0
+clickhouse,26.11.5.8,ch-ice-4n,,100,cold_each,qual,q18,0,24.0506,100,dff6b3c19a16b43a,,,0.0
+clickhouse,26.11.5.8,ch-ice-4n,,100,cold_each,qual,q19,0,8.9988,1,01d2cc593eb2d30e,,,0.0
+clickhouse,26.11.5.8,ch-ice-4n,,100,cold_each,qual,q20,0,7.8946,17971,b2c9e4d6fee78387,,,0.5
+clickhouse,26.11.5.8,ch-ice-4n,,100,cold_each,qual,q21,0,194.2952,100,88d95781c5f4a3a2,,,0.4
+clickhouse,26.11.5.8,ch-ice-4n,,100,cold_each,qual,q22,0,5.5682,7,14c5c8a6d882a202,,,0.0
+clickhouse,26.11.5.8,ch-ice-4n,,100,cold_each,qual,q04,0,16.5104,5,23eb06b119a167c6,,,0.0
