@@ -160,7 +160,8 @@ def collect(suite, sf, target):
     digests = collections.defaultdict(set)
     rows = 0
     each = cold_each_source(suite, sf, target)
-    for r in read_csv(rel) + (read_csv(each) if each else []):
+    each_rows = read_csv(each) if each else []
+    for r in read_csv(rel) + each_rows:
         if any(r[k] != v for k, v in where.items()) or r["phase"] not in PHASES or r["seed"] != "qual":
             continue
         rows += 1
@@ -180,7 +181,8 @@ def collect(suite, sf, target):
     out = {"file": rel, "where": where, "rows": rows, "values": values, "errors": errors,
            "digests": {q: sorted(d) for q, d in digests.items()}}
     if each:
-        out["cold_each_file"] = each
+        # The build that measured it, when it isn't the one of the cold and warm passes (Lakeserve: a nightly-style run of main).
+        out["cold_each_file"], out["cold_each_version"] = each, each_rows[0]["version"] if each_rows else None
     return out
 
 

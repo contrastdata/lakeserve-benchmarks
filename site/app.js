@@ -324,12 +324,15 @@ function nightlyTarget(cell, run, base, before) {
     if (st.digests) digests[q] = st.digests;
   }
   for (const p of ["cold", "warm", "cold_each"]) if (!Object.keys(values[p]).length) delete values[p];
-  if (!values.cold_each && before && before.values.cold_each) {
+  const kept = !values.cold_each && before && before.values.cold_each;
+  if (kept) {
     values.cold_each = before.values.cold_each;
     errors.cold_each = (before.errors && before.errors.cold_each) || {};
   }
   const info = { run: run.run, sha: run.sha, ref: run.ref, date: run.date, commit_date: run.commit_date };
-  return { url: `${base}runs/${run.run}.json`, where: { run: run.run }, values, errors, digests, run: info };
+  const out = { url: `${base}runs/${run.run}.json`, where: { run: run.run }, values, errors, digests, run: info };
+  if (kept) Object.assign(out, { cold_each_file: before.cold_each_file, cold_each_version: before.cold_each_version });
+  return out;
 }
 
 // build.py build_suite(): per hardware class, the statements every engine answers and each engine's totals over them.
@@ -426,6 +429,9 @@ async function loadNightly() {
 // The Lakeserve build a class shows at the current suite and scale: its nightly or weekly run, or data.json's version.
 function lsBuild(cls) {
   const t = LS_TARGET[cls], c = current().targets[t];
+  // cold_each measured by another build than the cold and warm passes (data.json's "main-<sha>"): that build.
+  const each = state.phase === "cold_each" && c && c.cold_each_version && /^main-([0-9a-f]+)$/.exec(c.cold_each_version);
+  if (each) return { name: "main", sha: each[1], date: null, nightly: false };
   if (c && c.run) {
     const cadence = state.suite !== "clickbench" && Number(state.sf) >= 1000 ? "weekly" : "nightly";
     return { name: c.run.ref === "main" ? "main" : c.run.ref.replace(/^v/, ""), sha: c.run.sha,
