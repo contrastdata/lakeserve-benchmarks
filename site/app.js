@@ -153,6 +153,15 @@ function classCard(cls) {
     el("h2", { text: DATA.classes[cls].label }), el("span", { class: "tag", text: DATA.classes[cls].detail }),
     el("span", { class: "headline" }, headline(ids, val(state.metric))));
   const dnf = Object.fromEntries(Object.entries(sc.dnf || {}).filter(([t]) => ids.includes(t)));
+  // Run, but failed in this protocol a statement every engine answers: no total, and the statements say why.
+  for (const t of ids) {
+    if (t in dnf || val(state.metric)(t) != null || !sc.targets[t]) continue;
+    const f = failures(t), parts = [];
+    const missed = (q) => common.includes(q);
+    if (f.failed.some(missed)) parts.push(`failed ${f.failed.filter(missed).join(", ")}`);
+    if (f.timedOut.some(missed)) parts.push(`timed out on ${f.timedOut.filter(missed).join(", ")} (over 300 s)`);
+    if (parts.length) dnf[t] = `${parts.join("; ")} under ${DATA.phases[state.phase]}, so it has no total over the statements every engine answers.`;
+  }
   const board = el("div", { class: "board one" }, leaderboard(METRICS[state.metric], ids, val(state.metric), fmtS, dnf));
   const notes = Object.entries(dnf).map(([t, note]) => el("p", { class: "card-note", text: `* ${label(t)}: ${note}` }));
   for (const t of ids) {
