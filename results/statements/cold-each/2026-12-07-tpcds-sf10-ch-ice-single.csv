@@ -1,0 +1,104 @@
+engine,version,config,run,sf,phase,seed,query,pass,seconds,rows,digest,error,cpu_s,rx_mb
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q01,0,1.1982,100,780303636e039665,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q02,0,1.1274,2513,40386644898263a4,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q03,0,1.0301,67,3eaeda20dfd24232,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q04,0,4.1508,100,a6b49d905fe6a3b5,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q05,0,1.9371,100,8031a929e218eb1e,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q06,0,1.0027,51,5d1609fd7a55d81e,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q07,0,1.9547,100,ed4fed71411a325f,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q08,0,1.3748,6,6ff8936bb2c9cc6b,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q09,0,1.8576,1,af71e56e6a00aaaf,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q10,0,2.1099,75,ab4581e2fefd6296,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q11,0,3.1835,100,a62f25a07b19e68b,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q12,0,0.9896,100,27333ecf0ab965fd,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q13,0,1.6116,1,63f1c87e0a24c223,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q14a,0,0.592,,,"Code: 206. DB::Exception: JOIN , ... no alias for subquery or table function (SELECT iss.i_brand_id AS brand_id, iss.i_class_id AS class_id, iss.i_category_id AS category_id FROM store_sales, item AS iss, date_dim AS d1 WHERE (ss_item_sk = iss.i_item_sk) AND (ss_sold_date_sk = d1.d_date_sk) AND ((d1.d_year >= 2000) AND (d1.d_year <= (2000 + 2))) INTERSECT ALL SELECT ics.i_brand_id, ics.i_class_id,",,
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q14b,0,7.1146,100,242b3ab86d0eee6f,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q15,0,0.8597,100,68c74e0f8033f31c,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q16,0,1.7738,1,bb9d53e006223b07,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q17,0,1.7248,0,da39a3ee5e6b4b0d,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q18,0,2.51,100,79caa1c09c943e67,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q19,0,1.4215,100,609b76bd7c7ea11c,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q20,0,1.5121,100,33a75b1ba9d0d7a2,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q21,0,1.1596,100,5f5d50a25bcef8ed,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q22,0,2.8032,100,3a811a4f2dde5c22,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q23a,0,3.3618,1,256f4c62d093551a,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q23b,0,3.0249,5,0fb2e0022950ee8b,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q24a,0,2.9525,1,9ae6f8b87b1d3fac,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q24b,0,2.6254,0,da39a3ee5e6b4b0d,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q25,0,2.3847,0,da39a3ee5e6b4b0d,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q26,0,1.9025,100,d98f4f369deedfa4,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q27,0,1.6423,100,d07dfcb829d096f1,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q28,0,1.1133,1,1351bba019ee20d5,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q29,0,2.2519,4,e7b4c31e5b1c7644,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q30,0,1.8913,100,a90a9f07205cc89a,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q31,0,2.1485,303,3b0dbd51dcdaa8e6,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q32,0,0.9311,1,4faedb147d78b684,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q33,0,0.6546,,,"Code: 215. DB::Exception: Column 'tmp1.total_sales' is not under aggregate function and not in GROUP BY keys. In query WITH ss AS (SELECT i_manufact_id, sum(ss_ext_sales_price) AS total_sales FROM store_sales, date_dim, customer_address, item WHERE (i_manufact_id IN (SELECT i_manufact_id FROM item WHERE i_category IN ('Home'))) AND (ss_item_sk = i_item_sk) AND (ss_sold_date_sk = d_date_sk) AND (d_",,
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q34,0,1.1843,4543,f44f4997b172ec41,,,0.1
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q35,0,1.6942,100,be49be44fc73e963,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q36,0,1.1419,100,a7bb0796166b3106,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q37,0,1.4695,3,2df6faa123866515,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q38,0,1.6544,1,edd6ebda641b723c,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q39a,0,1.1663,1663,83836de90e0cefab,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q39b,0,1.1431,52,cb1fe4ade65be670,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q40,0,1.5147,100,8b75d67d9be6cde9,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q41,0,0.3226,16,8b91ac966ad939d2,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q42,0,0.8587,11,5b8e190e3e2a442e,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q43,0,0.7044,18,5306017496d98b97,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q44,0,0.5978,0,da39a3ee5e6b4b0d,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q45,0,1.6555,36,79e783921b9c033f,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q46,0,2.2691,100,66f9178dcb8a6397,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q47,0,0.5046,,,"Code: 47. DB::Exception: Unknown expression or function identifier `d_year`. In scope WITH v1 AS (SELECT i_category, i_brand, s_store_name, s_company_name, d_year, d_moy, sum(ss_sales_price) AS sum_sales, avg(sum(ss_sales_price)) OVER (PARTITION BY i_category, i_brand, s_store_name, s_company_name, d_year) AS avg_monthly_sales, rank() OVER (PARTITION BY i_category, i_brand, s_store_name, s_company",,
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q48,0,1.8086,1,d20de480ea16a3cd,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q49,0,2.659,41,55c4979a481ef986,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q50,0,1.617,51,e6345dcde483b30c,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q51,0,1.692,100,83dba243b8d45850,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q52,0,0.8765,100,93f7f037b89670dd,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q53,0,1.8581,100,46ef30f7656cec39,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q54,0,2.0709,0,da39a3ee5e6b4b0d,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q55,0,1.0766,100,e46106d1726b725f,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q56,0,0.6709,,,"Code: 215. DB::Exception: Column 'tmp1.total_sales' is not under aggregate function and not in GROUP BY keys. In query WITH ss AS (SELECT i_item_id, sum(ss_ext_sales_price) AS total_sales FROM store_sales, date_dim, customer_address, item WHERE (i_item_id IN (SELECT i_item_id FROM item WHERE i_color IN ('powder', 'green', 'cyan'))) AND (ss_item_sk = i_item_sk) AND (ss_sold_date_sk = d_date_sk) AND",,
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q57,0,0.5215,,,"Code: 47. DB::Exception: Unknown expression or function identifier `d_year`. In scope WITH v1 AS (SELECT i_category, i_brand, cc_name, d_year, d_moy, sum(cs_sales_price) AS sum_sales, avg(sum(cs_sales_price)) OVER (PARTITION BY i_category, i_brand, cc_name, d_year) AS avg_monthly_sales, rank() OVER (PARTITION BY i_category, i_brand, cc_name ORDER BY d_year ASC, d_moy ASC) AS rn FROM item, catalog_",,
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q58,0,0.6842,,,"Code: 207. DB::Exception: JOIN , ... ambiguous identifier 'item_id'. In scope WITH ss_items AS (SELECT i_item_id AS item_id, sum(ss_ext_sales_price) AS ss_item_rev FROM store_sales, item, date_dim WHERE (ss_item_sk = i_item_sk) AND (d_date IN (SELECT d_date FROM date_dim WHERE d_week_seq = (SELECT d_week_seq FROM date_dim WHERE d_date = '2001-03-24'))) AND (ss_sold_date_sk = d_date_sk) GROUP BY i_",,
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q59,0,1.3309,100,de5927d41e463acf,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q60,0,0.6564,,,"Code: 215. DB::Exception: Column 'tmp1.total_sales' is not under aggregate function and not in GROUP BY keys. In query WITH ss AS (SELECT i_item_id, sum(ss_ext_sales_price) AS total_sales FROM store_sales, date_dim, customer_address, item WHERE (i_item_id IN (SELECT i_item_id FROM item WHERE i_category IN ('Children'))) AND (ss_item_sk = i_item_sk) AND (ss_sold_date_sk = d_date_sk) AND (d_year = 2",,
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q61,0,1.0415,1,c2f8c4dd42c66d1b,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q62,0,1.1876,100,907b8fbd46524d93,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q63,0,1.073,100,d27b8c3340ece645,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q64,0,5.9918,3,8b57012f24f236d8,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q65,0,1.2855,100,134593b27f9839e8,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q66,0,2.3581,10,a4befe304f497330,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q67,0,5.2978,100,2f29c088638158e2,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q68,0,2.1777,100,f3b28bb2fc043d04,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q69,0,1.7159,100,a2de05551512aeb4,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q70,0,0.9769,7,67bf062824d940d9,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q71,0,0.5682,,,"Code: 215. DB::Exception: Column 'tmp.ext_price' is not under aggregate function and not in GROUP BY keys. In query SELECT i_brand_id AS brand_id, i_brand AS brand, t_hour, t_minute, sum(ext_price) AS ext_price FROM item, (SELECT ws_ext_sales_price AS ext_price, ws_sold_date_sk AS sold_date_sk, ws_item_sk AS sold_item_sk, ws_sold_time_sk AS time_sk FROM web_sales, date_dim WHERE (d_date_sk = ws_so",,
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q72,0,4.113,100,ca69a80df6b338e2,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q73,0,1.0688,15,50313769c3725b67,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q74,0,3.3336,100,ad5373bfe43ee392,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q75,0,0.8143,,,"Code: 43. DB::Exception: Illegal type Variant(Decimal(9, 2), Float64) of argument for aggregate function sum: the alternatives of the Variant don't have a common supertype that can be inside Nullable. If it is the inferred common type of if/multiIf/coalesce/ifNull/array/map over numeric arguments, enable setting 'allow_lossy_numeric_supertype' to use a numeric supertype instead. (ILLEGAL_TYPE_OF_A",,
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q76,0,1.6482,100,71dd7db61673534b,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q77,0,1.969,100,5678f1833c1eea4e,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q78,0,3.9596,100,2baed73d925527f8,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q79,0,1.8772,100,92cf73292b3e7a99,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q80,0,2.419,100,e1e47c9d9d874962,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q81,0,1.3641,100,afde61c7d224f750,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q82,0,1.4943,9,79b8695875970ee7,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q83,0,1.6119,100,6e2226dfe2b7abfb,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q84,0,1.2675,100,96f173278714ea5d,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q85,0,2.3663,13,5cf5a536ee7b28e0,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q86,0,1.0909,100,5b6be8bafb02f6e0,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q87,0,1.4046,1,7e0fd331decf8e2a,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q88,0,1.5213,1,8b71bcf9e72a576a,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q89,0,0.9067,100,e220b40bb90b5519,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q90,0,1.2423,1,c3e746b6a9da87dd,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q91,0,1.3999,21,4aa37a6541a8d595,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q92,0,1.1277,1,f4924bcfbd55708b,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q93,0,1.78,100,36920b604f126967,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q94,0,1.7859,1,dea9761ea47c635b,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q95,0,2.1905,1,2a40865d7993262d,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q96,0,1.3169,1,846ab265e98dec40,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q97,0,1.1463,1,3043e1ab27fc4c8d,,,0.0
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q98,0,0.7005,15226,908f47d5c839c4a6,,,1.1
+clickhouse,26.11.5.8,ch-ice-single,,10,cold_each,qual,q99,0,1.5755,100,2c32e13d9f4bb670,,,0.0
