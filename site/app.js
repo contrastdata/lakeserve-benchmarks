@@ -153,6 +153,15 @@ function classCard(cls) {
     el("h2", { text: DATA.classes[cls].label }), el("span", { class: "tag", text: DATA.classes[cls].detail }),
     el("span", { class: "headline" }, headline(ids, val(state.metric))));
   const dnf = Object.fromEntries(Object.entries(sc.dnf || {}).filter(([t]) => ids.includes(t)));
+  // Run, but failed in this protocol a statement every engine answers: no total, and the statements say why.
+  for (const t of ids) {
+    if (t in dnf || val(state.metric)(t) != null || !sc.targets[t]) continue;
+    const f = failures(t), parts = [];
+    const missed = (q) => common.includes(q);
+    if (f.failed.some(missed)) parts.push(`failed ${f.failed.filter(missed).join(", ")}`);
+    if (f.timedOut.some(missed)) parts.push(`timed out on ${f.timedOut.filter(missed).join(", ")} (over 300 s)`);
+    if (parts.length) dnf[t] = `${parts.join("; ")} under ${DATA.phases[state.phase]}, so it has no total over the statements every engine answers.`;
+  }
   const board = el("div", { class: "board one" }, leaderboard(METRICS[state.metric], ids, val(state.metric), fmtS, dnf));
   const notes = Object.entries(dnf).map(([t, note]) => el("p", { class: "card-note", text: `* ${label(t)}: ${note}` }));
   for (const t of ids) {
@@ -195,7 +204,7 @@ function charts(host, cls, ids) {
   for (const q of common) grid.append(miniChart(q, engines, v));
   host.append(grid);
   host.append(el("div", { class: "foot-links" }, "Source:",
-    engines.map((t) => el("a", { href: sc.targets[t].url || ghUrl(sc.targets[t].file), title: Object.entries(sc.targets[t].where).map(([k, x]) => `${k}=${x}`).join(", "), text: `${label(t)} ↗` })),
+    engines.map((t) => el("a", { href: (phase === "cold_each" && sc.targets[t].cold_each_file ? ghUrl(sc.targets[t].cold_each_file) : null) || sc.targets[t].url || ghUrl(sc.targets[t].file), title: Object.entries(sc.targets[t].where).map(([k, x]) => `${k}=${x}`).join(", "), text: `${label(t)} ↗` })),
     el("button", { type: "button", onclick: () => downloadCsv(`${state.suite}-sf${state.sf}-${T(ids[0]).class}-${phase}.csv`, ["statement", ...ids.map(label)], common.map((q) => [q, ...ids.map((t) => v(t)[q])])) }, "Download CSV")));
 }
 
@@ -311,19 +320,28 @@ async function getJson(url, opts = {}) {
   return r.json();
 }
 
-// A nightly cell (orchestrate.py cell_of) in build.py's collect() shape: values and errors per protocol.
-function nightlyTarget(cell, run, base) {
-  const values = { cold: {}, warm: {} }, errors = { cold: {}, warm: {} }, digests = {};
+// A nightly cell (orchestrate.py cell_of) in build.py's collect() shape: values and errors per protocol. A run without
+// cold_each (before 2026-12-08) keeps the cold_each of before (data.json's), from the same hardware and tables.
+function nightlyTarget(cell, run, base, before) {
+  const values = { cold: {}, warm: {}, cold_each: {} }, errors = { cold: {}, warm: {}, cold_each: {} }, digests = {};
   for (const [q, st] of Object.entries(cell.statements)) {
-    for (const p of ["cold", "warm"]) {
+    for (const p of ["cold", "warm", "cold_each"]) {
       if (st[p] != null) values[p][q] = st[p];
       else if (st.error) errors[p][q] = st.error;
+      else if (p === "cold_each" && st.cold_each_error) errors[p][q] = st.cold_each_error;
     }
     if (st.digests) digests[q] = st.digests;
   }
-  for (const p of ["cold", "warm"]) if (!Object.keys(values[p]).length) delete values[p];
+  for (const p of ["cold", "warm", "cold_each"]) if (!Object.keys(values[p]).length) delete values[p];
+  const kept = !values.cold_each && before && before.values.cold_each;
+  if (kept) {
+    values.cold_each = before.values.cold_each;
+    errors.cold_each = (before.errors && before.errors.cold_each) || {};
+  }
   const info = { run: run.run, sha: run.sha, ref: run.ref, date: run.date, commit_date: run.commit_date };
-  return { url: `${base}runs/${run.run}.json`, where: { run: run.run }, values, errors, digests, run: info };
+  const out = { url: `${base}runs/${run.run}.json`, where: { run: run.run }, values, errors, digests, run: info };
+  if (kept) Object.assign(out, { cold_each_file: before.cold_each_file, cold_each_version: before.cold_each_version });
+  return out;
 }
 
 // build.py build_suite(): per hardware class, the statements every engine answers and each engine's totals over them.
@@ -331,7 +349,8 @@ function summarize(sc) {
   sc.common = {}; sc.summary = {};
   for (const cls of Object.keys(DATA.classes)) {
     const members = Object.keys(sc.targets).filter((t) => T(t).class === cls || T(t).class === "both");
-    const answered = members.flatMap((t) => Object.values(sc.targets[t].values).map((v) => new Set(Object.keys(v))));
+    // As build.py's COMPARED: cold_each, measured apart for some engines, doesn't narrow the comparison.
+    const answered = members.flatMap((t) => Object.entries(sc.targets[t].values).filter(([p]) => p !== "cold_each").map(([, v]) => new Set(Object.keys(v))));
     const common = answered.length ? [...answered[0]].filter((q) => answered.every((s) => s.has(q))).sort(qcmp) : [];
     sc.common[cls] = common;
     sc.summary[cls] = {};
@@ -406,7 +425,7 @@ async function loadNightly() {
     const [topo, suite, sf] = p.key.split("/");
     const scales = DATA.suites[suite].scales;
     scales[sf] = scales[sf] || { common: {}, targets: {}, summary: {}, dnf: {} };
-    scales[sf].targets[LS_TARGET[topo]] = nightlyTarget(p.cell, p.run, base);
+    scales[sf].targets[LS_TARGET[topo]] = nightlyTarget(p.cell, p.run, base, scales[sf].targets[LS_TARGET[topo]]);
     if (scales[sf].dnf) delete scales[sf].dnf[LS_TARGET[topo]];
     touched.add(scales[sf]);
   }
@@ -419,6 +438,9 @@ async function loadNightly() {
 // The Lakeserve build a class shows at the current suite and scale: its nightly or weekly run, or data.json's version.
 function lsBuild(cls) {
   const t = LS_TARGET[cls], c = current().targets[t];
+  // cold_each measured by another build than the cold and warm passes (data.json's "main-<sha>"): that build.
+  const each = state.phase === "cold_each" && c && c.cold_each_version && /^main-([0-9a-f]+)$/.exec(c.cold_each_version);
+  if (each) return { name: "main", sha: each[1], date: null, nightly: false };
   if (c && c.run) {
     const cadence = state.suite !== "clickbench" && Number(state.sf) >= 1000 ? "weekly" : "nightly";
     return { name: c.run.ref === "main" ? "main" : c.run.ref.replace(/^v/, ""), sha: c.run.sha,
