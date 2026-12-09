@@ -512,4 +512,5 @@ async function main() {
     benchPage();
   }
 }
-main();
+// The tables build.py wrote into the page stay hidden while the charts load, and show if they can't.
+main().catch((e) => { document.documentElement.classList.remove("js"); throw e; });

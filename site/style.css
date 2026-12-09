@@ -214,6 +214,13 @@ svg .hit:hover + .mark { filter: brightness(1.25); }
 .doc .hash { color: var(--ink-quiet); font-family: var(--font-mono); font-size: 11px; word-break: break-all; }
 .doc pre { background: var(--panel); border: 1px solid var(--line); border-radius: 9px; padding: 12px 14px; overflow-x: auto; }
 .scroll { overflow-x: auto; }
+.toolbar:empty { display: none; }
+
+/* The results as tables (build.py prerender), for readers that don't run app.js; hidden while it draws the charts. */
+.static-results { max-width: none; padding-top: 0; }
+.js .static-results { display: none; }
+.static-results h3 { font-size: 15px; font-weight: 500; margin: 28px 0 4px; }
+.static-results td:nth-child(n+4), .static-results th:nth-child(n+4) { text-align: right; font-family: var(--font-mono); white-space: nowrap; }
 
 @media (max-width: 860px) {
   .facts { grid-template-columns: 1fr 1fr; }

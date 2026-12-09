@@ -27,6 +27,7 @@ import collections
 import csv
 import functools
 import hashlib
+import html
 import http.server
 import json
 import math
@@ -207,6 +208,146 @@ def git(*args):
         return ""
 
 
+
+# ---------- the pages without JavaScript ----------
+# app.js and nightly.js draw the pages in the browser from data.json. A reader that doesn't run them (a search engine,
+# an AI assistant fetching the page, a terminal) gets the same numbers as HTML written here: the results page as
+# tables, the methodology page's tables in full. app.js replaces the results tables with its charts once it renders.
+
+def esc(text):
+    return html.escape(str(text), quote=True)
+
+
+def fmt_s(s):
+    """app.js fmtS()."""
+    if s is None:
+        return "–"
+    if s < 10:
+        return f"{s:.{3 if s < 1 else 2}f} s"
+    if s < 100:
+        return f"{s:.1f} s"
+    return f"{round(s):,} s"
+
+
+def hw_text(t):
+    """app.js hwText() for a measured target."""
+    s = TARGETS[t]
+    return f"{s['nodes']} · size not published" if s["vcpu"] is None else f"{s['nodes']} · {s['vcpu']} vCPU · {s['mem_gib']} GiB"
+
+
+def table(head, rows):
+    th = "".join(f"<th>{esc(h)}</th>" for h in head)
+    body = "".join("<tr>" + "".join(f"<td>{c}</td>" for c in r) + "</tr>" for r in rows)
+    return f"<thead><tr>{th}</tr></thead><tbody>{body}</tbody>"
+
+
+def failure_notes(sc, members):
+    notes = []
+    for t in members:
+        for p, errs in sc["targets"][t]["errors"].items():
+            if not errs:
+                continue
+            qs = sorted(errs, key=qkey)
+            timed_out = [q for q in qs if re.search(r"time(d)?[ _]?out", errs[q], re.I)]
+            failed = [q for q in qs if q not in timed_out]
+            parts = ([f"timed out on {', '.join(timed_out)}"] if timed_out else []) + ([f"failed {', '.join(failed)}"] if failed else [])
+            notes.append(f"{TARGETS[t]['label']}, {PHASES[p].lower()}: {'; '.join(parts)}. Left out of every total here.")
+    return notes
+
+
+def results_html(data):
+    m = data["meta"]
+    out = [f'<div class="doc static-results"><p>Every comparison on this page as a table: TPC-H, TPC-DS and ClickBench, '
+           f'single node and multi-node, cold and warm, in seconds. These are the runs in '
+           f'<a href="{esc(m["repo"])}/tree/{esc(m["commit"])}/results">results/ at {esc(m["commit_short"])}</a> '
+           f'({esc(m["commit_date"])}). In a browser the page draws them as charts '
+           f'and shows Lakeserve from its <a href="nightly.html">latest nightly run</a>. Cold is one pass with every '
+           f'process restarted and every cache emptied; warm is the median of the passes after it. A total is over the '
+           f'statements every engine of that hardware class answers; the geometric mean is over the same statements. '
+           f'<a href="methodology.html">Methodology</a> · <a href="data.json">data.json</a></p>']
+    for suite, s in data["suites"].items():
+        out.append(f'<h2>{esc(s["label"])}</h2><p>{esc(s["statements"])}.</p>')
+        for sf, sc in s["scales"].items():
+            for cls, c in CLASSES.items():
+                members = [t for t in sc["summary"][cls] if t in sc["targets"]]
+                dnf = {t: n for t, n in sc["dnf"].items() if TARGETS[t]["class"] in (cls, "both")}
+                if not members and not dnf:
+                    continue
+                summ = sc["summary"][cls]
+                cell = lambda t, p, k: fmt_s(summ[t].get(p, {}).get(k))
+                key = lambda t: tuple(summ[t].get(p, {}).get("sum", math.inf) for p in ("warm", "cold"))
+                rows = [[esc(TARGETS[t]["label"]), esc(hw_text(t)), esc(TARGETS[t]["version"]),
+                         cell(t, "cold", "sum"), cell(t, "cold", "geo"), cell(t, "warm", "sum"), cell(t, "warm", "geo")]
+                        for t in sorted(members, key=key)]
+                rows += [[esc(TARGETS[t]["label"]), esc(hw_text(t)), esc(TARGETS[t]["version"]), "did not finish", "", "", ""]
+                         for t in dnf]
+                title = s["label"] if len(s["scales"]) == 1 else f"{s['label']} SF={sf}"
+                files = sorted({sc["targets"][t]["file"] for t in members})
+                links = ", ".join(f'<a href="{esc(f)}">{esc(f.rsplit("/", 1)[-1])}</a>' for f in files)
+                notes = failure_notes(sc, members) + [f"{TARGETS[t]['label']}: {n}" for t, n in dnf.items()]
+                out.append(f'<h3>{esc(title)}, {esc(c["label"].lower())}</h3>'
+                           f'<p>{esc(c["detail"])}. Over the {len(sc["common"][cls])} statements every engine answers. '
+                           f'Per-statement times: {links}.</p>'
+                           f'<div class="scroll"><table>{table(["Engine", "Machines", "Version", "Cold total", "Cold geometric mean", "Warm total", "Warm geometric mean"], rows)}</table></div>'
+                           + "".join(f"<p>{esc(n)}</p>" for n in notes))
+    out.append("</div>")
+    return "".join(out)
+
+
+def engines_html(data):
+    """app.js methodologyPage(): the engines table."""
+    return table(["Class", "Engine", "Version", "Machines", "Data"],
+                 [[esc("Both" if s["class"] == "both" else CLASSES[s["class"]]["label"]), esc(s["label"]), esc(s["version"]),
+                   esc(hw_text(t)), esc(s["storage"])] for t, s in TARGETS.items()])
+
+
+def sources_html(data):
+    """app.js methodologyPage(): the sources table."""
+    m = data["meta"]
+    return table(["File", "SHA-256"], [[f'<a href="{esc(m["repo"])}/blob/{esc(m["commit"])}/{esc(f)}">{esc(f)}</a>',
+                                        esc(info["sha256"])] for f, info in data["files"].items()])
+
+
+def fill(page, slots):
+    """Writes HTML into the empty elements of a page, each found by its markup."""
+    text = page.read_text()
+    for empty, full in slots.items():
+        if text.count(empty) != 1:
+            raise SystemExit(f"{page.name}: expected one {empty!r}")
+        text = text.replace(empty, full)
+    page.write_text(text)
+
+
+def prerender(data):
+    m = data["meta"]
+    repo = f'<a id="repo-link" href="{esc(m["repo"])}" rel="noopener">'
+    source = (f'<a href="{esc(m["repo"])}/tree/{esc(m["commit"])}/results">results/ at {esc(m["commit_short"])}</a>'
+              f' · {esc(m["commit_date"])}')
+    fill(DIST / "index.html", {
+        '<a id="repo-link" href="#" rel="noopener">': repo,
+        '<div id="groups"></div>': f'<div id="groups">{results_html(data)}</div>',
+        '<p class="meta" id="meta"></p>': f'<p class="meta" id="meta">Computed from {source} · <a href="methodology.html">Methodology</a></p>',
+    })
+    fill(DIST / "methodology.html", {
+        '<a id="repo-link" href="#" rel="noopener">': repo,
+        '<table id="engines"></table>': f'<table id="engines">{engines_html(data)}</table>',
+        '<pre id="repro"></pre>': f'<pre id="repro">git clone {esc(m["repo"])}\ncd lakeserve-benchmarks\n'
+                                  f'python3 site/build.py --print tpch 100 single warm\npython3 site/build.py --serve</pre>',
+        '<table id="sources"></table>': f'<table id="sources">{sources_html(data)}</table>',
+        '<p class="meta" id="meta"></p>': f'<p class="meta" id="meta">data {source}</p>',
+    })
+    index = f'{m["nightly"].rstrip("/")}/index.json' if m["nightly"] else None
+    fill(DIST / "nightly.html", {
+        '<a id="repo-link" href="#" rel="noopener">': repo,
+        '<p class="lede" id="nightly-note"></p>':
+            '<p class="lede" id="nightly-note">Lakeserve&#x27;s main, built and measured every night on the hardware and '
+            'Iceberg tables of the <a href="./">published results</a>. In a browser this page charts every run'
+            + (f'; the runs are published as JSON: <a href="{esc(index)}">index.json</a> lists each run with its totals per '
+               f'suite, scale and hardware class, and runs/&lt;run&gt;.json holds its per-statement times.' if index else '.')
+            + f' <a href="{esc(m["repo"])}/tree/main/nightly">How it runs</a></p>',
+    })
+
+
 def build(base=None, nightly=NIGHTLY_URL):
     suites = {s: build_suite(s) for s in SUITES}
     files = sorted({c["file"] for s in suites.values() for sc in s["scales"].values() for c in sc["targets"].values()})
@@ -222,6 +363,7 @@ def build(base=None, nightly=NIGHTLY_URL):
         shutil.rmtree(child) if child.is_dir() else child.unlink()
     for name in ("index.html", "methodology.html", "nightly.html", "app.js", "nightly.js", "style.css", "build.py"):
         shutil.copy(SITE / name, DIST / name)
+    prerender(data)
     if base:
         # Relative links resolve under BASE however the page's own URL is spelled (/bench or /bench/).
         for name in ("index.html", "methodology.html", "nightly.html"):
